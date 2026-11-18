@@ -4,7 +4,7 @@ set -Eeuo pipefail
 echo "Restoring AlgoForge files..."
 
 mkdir -p ./apps/api
-cat > ./apps/api/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/package.json <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 {
   "name": "api",
   "version": "1.0.0",
@@ -50,10 +50,10 @@ cat > ./apps/api/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/ai
-cat > ./apps/api/src/ai/context-builder.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/ai/context-builder.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { LIMITS, type AnalysisLanguage, type ExplainContext } from "@algoforge/contracts";
 import { algorithmRepository } from "../repositories/algorithm.repository";
 import { logger, serializeError } from "../utils/logger";
@@ -137,10 +137,10 @@ export function detectIntent(query: string): string {
   return "general";
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src
-cat > ./apps/api/src/app.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/app.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import cors from "cors";
 import { JSON_BODY_LIMIT_BYTES } from "@algoforge/contracts";
 import express from "express";
@@ -213,10 +213,10 @@ app.use(errorHandler);
 
 export { app };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/config
-cat > ./apps/api/src/config/env.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/config/env.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -334,10 +334,10 @@ export const googleOAuthConfig = {
   scopes: ["openid", "email", "profile"],
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/config
-cat > ./apps/api/src/config/redis.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/config/redis.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import Redis from "ioredis";
 import { env } from "./env";
 
@@ -398,10 +398,10 @@ export async function closeRedis(): Promise<void> {
     _healthy = false;
   }
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/admin.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/admin.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/controllers/admin.controller.ts
 
 import { Request, Response } from "express";
@@ -464,10 +464,10 @@ class AdminController {
 
 export const adminController = new AdminController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/algorithm.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/algorithm.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import { Role } from "@algoforge/db";
 import type { AlgorithmListResponse } from "@algoforge/contracts";
@@ -532,10 +532,10 @@ class AlgorithmController {
 
 export const algorithmController = new AlgorithmController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/analysis.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/analysis.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import type { AnalysisHistoryResponse, AnalysisQuotaResponse } from "@algoforge/contracts";
 import { serializeAnalysisRecord, serializeHistoryItem } from "../serializers/analysis";
@@ -590,10 +590,10 @@ class AnalysisController {
 
 export const analysisController = new AnalysisController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/auth.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/auth.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import {
   RETURN_TO_PARAM,
@@ -741,10 +741,10 @@ class AuthController {
 
 export const authController = new AuthController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/category.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/category.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import type { CategoryListResponse } from "@algoforge/contracts";
 import { categoryService } from "../services/category.service";
@@ -791,10 +791,10 @@ class CategoryController {
 
 export const categoryController = new CategoryController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/draft.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/draft.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import type { WorkspaceDraftResponse } from "@algoforge/contracts";
 import { draftService } from "../services/draft.service";
@@ -817,10 +817,10 @@ class DraftController {
 
 export const draftController = new DraftController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/explanation-session.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/explanation-session.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import type { ExplainMessageListResponse, ExplainSessionListResponse, SendMessageResponse } from "@algoforge/contracts";
 import { serializeMessage, serializeSessionDetail, serializeSessionSummary } from "../serializers/explain";
@@ -899,10 +899,10 @@ class ExplanationSessionController {
 
 export const explanationSessionController = new ExplanationSessionController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/meta.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/meta.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import type { CapabilitiesResponse } from "@algoforge/contracts";
 import { capabilitiesService } from "../services/capabilities.service";
@@ -919,10 +919,10 @@ class MetaController {
 
 export const metaController = new MetaController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/search.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/search.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import { SearchQuerySchema, type SearchResponse } from "@algoforge/contracts";
 import { searchService } from "../services/search.service";
@@ -940,10 +940,10 @@ class SearchController {
 
 export const searchController = new SearchController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/share.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/share.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import type { ShareListResponse, ShareType } from "@algoforge/contracts";
 import { serializeShare } from "../serializers/share";
@@ -1007,10 +1007,10 @@ class PublicShareController {
 export const shareController = new ShareController();
 export const publicShareController = new PublicShareController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/user.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/user.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import type { MeResponse } from "@algoforge/contracts";
 import { serializeAuthUser } from "../serializers/auth";
@@ -1038,10 +1038,10 @@ class UserController {
 
 export const userController = new UserController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/controllers
-cat > ./apps/api/src/controllers/visualization.controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/controllers/visualization.controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import type { GenerateVisualizationResponse, ValidateScriptResponse, VisualizationListResponse } from "@algoforge/contracts";
 import { visualizationGenerateService } from "../services/visualization-generate.service";
@@ -1117,10 +1117,10 @@ class VisualizationController {
 
 export const visualizationController = new VisualizationController();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/middleware
-cat > ./apps/api/src/middleware/auth.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/middleware/auth.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/middleware/auth.ts
 
 import { NextFunction, Request, Response } from "express";
@@ -1191,10 +1191,10 @@ export function requireRoles(...roles: Role[]) {
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/middleware
-cat > ./apps/api/src/middleware/csrf.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/middleware/csrf.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { NextFunction, Request, Response } from "express";
 import { authCookies } from "../config/env";
 import { AppError } from "../utils/app-error";
@@ -1214,10 +1214,10 @@ export function requireCsrf(
 
   next();
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/middleware
-cat > ./apps/api/src/middleware/error-handler.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/middleware/error-handler.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { NextFunction, Request, Response } from "express";
 import type { ErrorCode, ErrorDetail, ErrorResponse } from "@algoforge/contracts";
 import { Prisma } from "@algoforge/db";
@@ -1312,10 +1312,10 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
   res.status(mapped.statusCode).json(body);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/middleware
-cat > ./apps/api/src/middleware/not-found.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/middleware/not-found.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 
 export function notFoundHandler(_req: Request, res: Response): void {
@@ -1324,10 +1324,10 @@ export function notFoundHandler(_req: Request, res: Response): void {
   });
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/middleware
-cat > ./apps/api/src/middleware/rate-limit.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/middleware/rate-limit.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { NextFunction, Request, Response } from "express";
 import { getRedisClient } from "../config/redis";
 import { env } from "../config/env";
@@ -1428,10 +1428,10 @@ export function generalRateLimiter(options: { scope?: string; limitPerMinute?: n
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/middleware
-cat > ./apps/api/src/middleware/request-id.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/middleware/request-id.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { randomUUID } from "crypto";
 import { NextFunction, Request, Response } from "express";
 import { REQUEST_ID_HEADER } from "@algoforge/contracts";
@@ -1446,10 +1446,10 @@ export function requestId(req: Request, res: Response, next: NextFunction): void
   next();
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/middleware
-cat > ./apps/api/src/middleware/security-headers.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/middleware/security-headers.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { NextFunction, Request, Response } from "express";
 import { env } from "../config/env";
 
@@ -1478,10 +1478,10 @@ export function securityHeaders(
   next();
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/prompts
-cat > ./apps/api/src/prompts/analysis.prompt.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/prompts/analysis.prompt.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { randomBytes } from "crypto";
 import type { AnalysisLanguage } from "@algoforge/analysis";
 import type { AIMessage } from "../services/providers/ai-provider";
@@ -1669,10 +1669,10 @@ export function buildAnalysisPrompt(
   return `${rules}\n\n${data}`;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/prompts
-cat > ./apps/api/src/prompts/assistant.prompt.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/prompts/assistant.prompt.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { randomBytes } from "crypto";
 import type { AssistantContext } from "../ai/context-builder";
 import type { AIMessage } from "../services/providers/ai-provider";
@@ -1741,10 +1741,10 @@ export function buildAssistantMessages(input: AssistantPromptInput): AIMessage[]
   ];
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/prompts
-cat > ./apps/api/src/prompts/visualize.prompt.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/prompts/visualize.prompt.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { randomBytes } from "crypto";
 import { DS_TYPES, opsOf } from "@algoforge/visualizer-core";
 import type { AnalysisLanguage } from "@algoforge/contracts";
@@ -1848,10 +1848,10 @@ export function buildVisualizeMessages(input: VisualizePromptInput): AIMessage[]
   return messages;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/ai-usage.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/ai-usage.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { prisma, type AiFeature } from "@algoforge/db";
 
 export interface UsageDelta {
@@ -1891,10 +1891,10 @@ export const aiUsageRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/algorithm.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/algorithm.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/repositories/algorithm.repository.ts
 
 import { prisma, Prisma } from "@algoforge/db";
@@ -2059,10 +2059,10 @@ export const algorithmRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/analysis.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/analysis.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/repositories/analysis.repository.ts
 
 import { prisma, Prisma } from "@algoforge/db";
@@ -2181,10 +2181,10 @@ export const analysisRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/audit-log.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/audit-log.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { prisma, Prisma } from "@algoforge/db";
 
 export const auditLogRepository = {
@@ -2213,10 +2213,10 @@ export const auditLogRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/category.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/category.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/repositories/category.repository.ts
 
 import { prisma } from "@algoforge/db";
@@ -2272,10 +2272,10 @@ export const categoryRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/draft.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/draft.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { prisma, Prisma } from "@algoforge/db";
 
 export interface DraftWrite {
@@ -2314,10 +2314,10 @@ export const draftRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/explanation-message.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/explanation-message.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { createHash } from "crypto";
 import { prisma, type Prisma } from "@algoforge/db";
 
@@ -2374,10 +2374,10 @@ export const explanationMessageRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/explanation-session.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/explanation-session.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { prisma } from "@algoforge/db";
 import { AppError } from "../utils/app-error";
 import { explanationMessageRowId } from "./explanation-message.repository";
@@ -2516,10 +2516,10 @@ export const explanationSessionRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/session.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/session.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { prisma } from "@algoforge/db";
 
 const userSelect = {
@@ -2673,10 +2673,10 @@ export const sessionRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/share.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/share.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { prisma, Prisma, type ShareType } from "@algoforge/db";
 
 const activeWhere = (now: Date): Prisma.ShareWhereInput => ({
@@ -2757,10 +2757,10 @@ export const shareRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/user.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/user.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/repositories/user.repository.ts
 
 import { prisma, Role } from "@algoforge/db";
@@ -2852,10 +2852,10 @@ export const userRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/repositories
-cat > ./apps/api/src/repositories/visualization.repository.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/repositories/visualization.repository.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { prisma, Prisma } from "@algoforge/db";
 
 const summarySelect = {
@@ -2971,10 +2971,10 @@ export const visualizationRepository = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/admin.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/admin.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/routes/admin.ts
 
 import { Router } from "express";
@@ -3009,10 +3009,10 @@ router.post(
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/algorithm.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/algorithm.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/routes/algorithm.ts
 
 import { Router } from "express";
@@ -3060,10 +3060,10 @@ router.delete(
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/analysis.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/analysis.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { analysisController } from "../controllers/analysis.controller";
 import { requireAuth } from "../middleware/auth";
@@ -3083,10 +3083,10 @@ router.delete("/:id", requireAuth, requireCsrf, analysisController.deleteAnalysi
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/auth.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/auth.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { authController } from "../controllers/auth.controller";
 import { requireAuth } from "../middleware/auth";
@@ -3112,10 +3112,10 @@ router.post("/logout-all", requireAuth, requireCsrf, authController.logoutAll);
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/category.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/category.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { Role } from "@algoforge/db";
 import { categoryController } from "../controllers/category.controller";
@@ -3149,10 +3149,10 @@ router.delete(
 );
 
 export default router;
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/drafts.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/drafts.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { env } from "../config/env";
 import { draftController as c } from "../controllers/draft.controller";
@@ -3168,10 +3168,10 @@ router.patch("/workspace", requireAuth, requireCsrf, limit, c.save);
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/explanation-session.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/explanation-session.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { explanationSessionController } from "../controllers/explanation-session.controller";
 import { requireAuth } from "../middleware/auth";
@@ -3192,10 +3192,10 @@ router.post("/:id/share", requireAuth, requireCsrf, explanationSessionController
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/health.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/health.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { prisma } from "@algoforge/db";
 import { getRedisClient } from "../config/redis";
@@ -3246,10 +3246,10 @@ router.get("/ready", async (_req, res) => {
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/meta.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/meta.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { metaController } from "../controllers/meta.controller";
 
@@ -3259,10 +3259,10 @@ router.get("/capabilities", metaController.capabilities);
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/openapi.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/openapi.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { buildOpenApiDocument, type OpenApiDocument } from "@algoforge/contracts";
 
@@ -3277,10 +3277,10 @@ router.get("/openapi.json", (req, res) => {
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/search.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/search.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { searchController } from "../controllers/search.controller";
 import { env } from "../config/env";
@@ -3298,10 +3298,10 @@ router.get(
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/share.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/share.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { env } from "../config/env";
 import { publicShareController as c } from "../controllers/share.controller";
@@ -3318,10 +3318,10 @@ router.get("/:shareId", limit, c.resolve);
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/shares.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/shares.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { env } from "../config/env";
 import { shareController as c } from "../controllers/share.controller";
@@ -3338,10 +3338,10 @@ router.delete("/:shareId", requireAuth, requireCsrf, limit, c.revoke);
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/users.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/users.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { userController } from "../controllers/user.controller";
 import { requireAuth } from "../middleware/auth";
@@ -3355,10 +3355,10 @@ router.delete("/me", requireAuth, requireCsrf, generalRateLimiter(), userControl
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/routes
-cat > ./apps/api/src/routes/visualizations.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/routes/visualizations.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Router } from "express";
 import { visualizationController as c } from "../controllers/visualization.controller";
 import { env } from "../config/env";
@@ -3380,10 +3380,10 @@ router.delete("/:id", requireAuth, requireCsrf, limit, c.remove);
 
 export default router;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/serializers
-cat > ./apps/api/src/serializers/admin.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/serializers/admin.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { AdminUser, UserRole } from "@algoforge/contracts";
 import { toIso } from "./dates";
 
@@ -3399,10 +3399,10 @@ export function serializeAdminUser(row: AdminUserRow): AdminUser {
   return { id: row.id, email: row.email, name: row.name, role: row.role, createdAt: toIso(row.createdAt) };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/serializers
-cat > ./apps/api/src/serializers/algorithm.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/serializers/algorithm.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import {
   AlgorithmDetailResponseSchema,
   AlgorithmSummarySchema,
@@ -3467,10 +3467,10 @@ export function serializeAlgorithmDetail(row: NonNullable<AlgorithmDetailRow>, l
   });
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/serializers
-cat > ./apps/api/src/serializers/analysis.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/serializers/analysis.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import {
   AnalysisLanguageSchema,
   parseStoredAnalysisResult,
@@ -3580,10 +3580,10 @@ export function serializeSharedAnalysis(row: SharedAnalysisRow): SharedAnalysisR
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/serializers
-cat > ./apps/api/src/serializers/auth.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/serializers/auth.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { AuthUser, DeviceSession, UserRole } from "@algoforge/contracts";
 import { toIso } from "./dates";
 
@@ -3627,10 +3627,10 @@ export function serializeDeviceSession(row: DeviceSessionRow, currentSessionId: 
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/serializers
-cat > ./apps/api/src/serializers/dates.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/serializers/dates.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /** Every date leaves the API as an ISO 8601 UTC string. Cached rows already hold strings, so both are accepted. */
 export function toIso(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value);
@@ -3638,10 +3638,10 @@ export function toIso(value: Date | string): string {
   return date.toISOString();
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/serializers
-cat > ./apps/api/src/serializers/explain.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/serializers/explain.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import {
   SessionMessageSchema,
   type ExplainSessionDetail,
@@ -3705,10 +3705,10 @@ export function serializeSharedSession(row: SharedSessionRow): SharedExplainSess
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/serializers
-cat > ./apps/api/src/serializers/share.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/serializers/share.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Share } from "@algoforge/contracts";
 import { toIso } from "./dates";
 
@@ -3733,10 +3733,10 @@ export function serializeShare(row: ShareRow, url: string): Share {
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/serializers
-cat > ./apps/api/src/serializers/visualization.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/serializers/visualization.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import {
   AnalysisLanguageSchema,
@@ -3788,10 +3788,10 @@ export function serializeVisualization(row: VisualizationRow): Visualization {
   return { ...serializeVisualizationSummary(row), script: row.script, code: row.code };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src
-cat > ./apps/api/src/server.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/server.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { app } from "./app";
 import { env } from "./config/env";
 import { connectRedis, closeRedis } from "./config/redis";
@@ -3846,10 +3846,10 @@ bootstrap().catch((err) => {
   process.exit(1);
 });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/admin.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/admin.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/services/admin.service.ts
 
 import { Role } from "@algoforge/db";
@@ -3898,10 +3898,10 @@ class AdminService {
 
 export const adminService = new AdminService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/ai-usage.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/ai-usage.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Prisma, type AiFeature } from "@algoforge/db";
 import { aiUsageRepository } from "../repositories/ai-usage.repository";
 
@@ -3942,10 +3942,10 @@ class AiUsageService {
 
 export const aiUsageService = new AiUsageService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/ai.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/ai.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { AnalysisLanguage, AnalysisResult } from "@algoforge/analysis";
 import { env } from "../config/env";
 import { ANALYSIS_PROMPT_VERSION, buildAnalysisMessages } from "../prompts/analysis.prompt";
@@ -4082,10 +4082,10 @@ class AIService {
 
 export const aiService = new AIService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/algorithm
-cat > ./apps/api/src/services/algorithm/cache-keys.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/algorithm/cache-keys.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * All cache key builders for algorithms in one place.
  *
@@ -4104,10 +4104,10 @@ export const algorithmCacheKeys = {
   viz:    (v: number, scope: CacheScope, id: string)                   => `viz:v${v}:${scope}:${id}`,
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/algorithm
-cat > ./apps/api/src/services/algorithm/detail.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/algorithm/detail.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Fetches a single algorithm by id or slug.
  * Unpublished algorithms are invisible (404) to everyone but admins.
@@ -4164,10 +4164,10 @@ export async function getAlgorithmBySlug(
   return result;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/algorithm
-cat > ./apps/api/src/services/algorithm/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/algorithm/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Public surface of the algorithm service.
  * Controllers and other services import from here only.
@@ -4194,10 +4194,10 @@ export const algorithmService = {
   updateAlgorithm,
   deleteAlgorithm,
 };
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/algorithm
-cat > ./apps/api/src/services/algorithm/mutation.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/algorithm/mutation.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Prisma, Difficulty } from "@algoforge/db";
 import type { AlgorithmDetailResponse, CreateAlgorithmRequest, UpdateAlgorithmRequest } from "@algoforge/contracts";
 import { SCRIPT_SCHEMA_VERSION } from "@algoforge/visualizer-core";
@@ -4330,10 +4330,10 @@ async function resolveCategory(categoryIdOrLabel: string) {
   return category;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/algorithm
-cat > ./apps/api/src/services/algorithm/query.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/algorithm/query.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Lists and searches algorithms (cursor pagination).
  * Non-admins only ever see published algorithms, whatever filters they send.
@@ -4394,10 +4394,10 @@ function buildWhere(query: AlgorithmQuery): Prisma.AlgorithmWhereInput {
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/algorithm
-cat > ./apps/api/src/services/algorithm/viz.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/algorithm/viz.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Returns the visualizer script of an algorithm.
  * Unpublished algorithms are invisible (404) to everyone but admins.
@@ -4437,19 +4437,19 @@ export async function getAlgorithmVisualization(
   return result;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/algorithm.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/algorithm.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // Backward-compatible re-export.
 // Implementation has been split into services/algorithm/ sub-modules.
 // Any file that previously imported from this path continues to work.
 export { algorithmService } from "./algorithm/index";
 export type { AlgorithmQuery } from "../types/algorithm.types";
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/analysis.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/analysis.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Analysis service.
  *
@@ -4567,10 +4567,10 @@ class AnalysisService {
 
 export const analysisService = new AnalysisService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/audit.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/audit.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Request } from "express";
 import type { Prisma } from "@algoforge/db";
 import { auditLogRepository } from "../repositories/audit-log.repository";
@@ -4668,10 +4668,10 @@ class AuditService {
 
 export const auditService = new AuditService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/auth.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/auth.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { OAuth2Client } from "google-auth-library";
 import { prisma, Role } from "@algoforge/db";
 import { env, googleOAuthConfig } from "../config/env";
@@ -5008,10 +5008,10 @@ class AuthService {
 
 export const authService = new AuthService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/capabilities.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/capabilities.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { CapabilitiesResponse } from "@algoforge/contracts";
 import { env } from "../config/env";
 import { buildCapabilities } from "../utils/capabilities";
@@ -5026,10 +5026,10 @@ export const capabilitiesService = {
   },
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/category.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/category.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/services/category.service.ts
 
 import {
@@ -5123,10 +5123,10 @@ class CategoryService {
 
 export const categoryService = new CategoryService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/draft.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/draft.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import {
   AnalysisLanguageSchema,
   WorkspaceDraftSchema,
@@ -5164,10 +5164,10 @@ class DraftService {
 
 export const draftService = new DraftService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/explanation-session.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/explanation-session.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { LIMITS, type CreateExplainSessionRequest, type SendMessageRequest } from "@algoforge/contracts";
 import { buildAssistantContext, detectIntent } from "../ai/context-builder";
 import { env } from "../config/env";
@@ -5297,10 +5297,10 @@ class ExplanationSessionService {
 
 export const explanationSessionService = new ExplanationSessionService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/lib
-cat > ./apps/api/src/services/lib/ai-output.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/lib/ai-output.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { AnalysisResultSchema, type AnalysisResult } from "@algoforge/analysis";
 import { AppError } from "../../utils/app-error";
 
@@ -5332,10 +5332,10 @@ export function parseAnalysisOutput(raw: string): AnalysisResult {
   return result.data;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/lib
-cat > ./apps/api/src/services/lib/cache-version.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/lib/cache-version.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Namespace version counters for cache invalidation.
  *
@@ -5371,10 +5371,10 @@ export async function bumpCacheVersion(namespace: string): Promise<void> {
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/lib
-cat > ./apps/api/src/services/lib/layered-cache.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/lib/layered-cache.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Layered cache — L1 (LRU) + L2 (Redis).
  *
@@ -5426,10 +5426,10 @@ export const layeredCache = {
     await redisCache.del(key);
   },
 };
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/lib
-cat > ./apps/api/src/services/lib/lru.cache.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/lib/lru.cache.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * L1 — In-process LRU cache.
  *
@@ -5462,10 +5462,10 @@ export const lruCache = {
     store.delete(key);
   },
 };
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/lib
-cat > ./apps/api/src/services/lib/redis.cache.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/lib/redis.cache.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * L2 — Redis cache.
  *
@@ -5513,16 +5513,16 @@ export const redisCache = {
     }
   },
 };
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/lib
-cat > ./apps/api/src/services/lib/share-cache.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/lib/share-cache.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export const publicShareCacheKey = (shareId: string): string => `share:public:${shareId}`;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/providers
-cat > ./apps/api/src/services/providers/ai-provider.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/providers/ai-provider.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export type AIMessageRole = "system" | "user" | "assistant";
 
 export type AIMessage = {
@@ -5556,10 +5556,10 @@ export interface AIProvider {
   generate(request: AIGenerateRequest): Promise<AIGenerateResponse>;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/providers
-cat > ./apps/api/src/services/providers/gemini-messages.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/providers/gemini-messages.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { AIMessage } from "./ai-provider";
 
 export interface GeminiContent {
@@ -5586,10 +5586,10 @@ export function toGeminiRequest(messages: readonly AIMessage[]): { systemInstruc
   return { ...(system ? { systemInstruction: system } : {}), contents };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/providers
-cat > ./apps/api/src/services/providers/gemini.provider.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/providers/gemini.provider.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { GoogleGenAI } from "@google/genai";
 import { env } from "../../config/env";
 import { AppError } from "../../utils/app-error";
@@ -5657,10 +5657,10 @@ export class GeminiProvider implements AIProvider {
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/providers
-cat > ./apps/api/src/services/providers/provider-factory.test.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/providers/provider-factory.test.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -5710,10 +5710,10 @@ describe("AI provider", () => {
   });
 });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services/providers
-cat > ./apps/api/src/services/providers/provider-factory.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/providers/provider-factory.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { env } from "../../config/env";
 import { AppError } from "../../utils/app-error";
 import type { AIProvider } from "./ai-provider";
@@ -5733,10 +5733,10 @@ export function getAIProvider(): AIProvider {
   return _instance;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/public-share.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/public-share.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { ShareIdSchema, VisualizationStructureSchema, type PublicShareResponse, type ShareType } from "@algoforge/contracts";
 import { analysisRepository } from "../repositories/analysis.repository";
@@ -5831,10 +5831,10 @@ class PublicShareService {
 
 export const publicShareService = new PublicShareService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/quota.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/quota.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { QuotaInfo } from "@algoforge/contracts";
 import { env } from "../config/env";
 import { getRedisClient } from "../config/redis";
@@ -6057,10 +6057,10 @@ class QuotaService {
 
 export const quotaService = new QuotaService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/script.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/script.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { ErrorDetail } from "@algoforge/contracts";
 import { analyzeScript, type ScriptAnalysis } from "@algoforge/visualizer-core";
 import { AppError } from "../utils/app-error";
@@ -6085,10 +6085,10 @@ export function assertValidScript(text: string): ScriptAnalysis {
   throw AppError.badRequest(first ? `Invalid script: ${first.message}` : "Invalid script.", details);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/search.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/search.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { LIMITS, type SearchResult } from "@algoforge/contracts";
 import { algorithmRepository } from "../repositories/algorithm.repository";
 import { visualizationRepository } from "../repositories/visualization.repository";
@@ -6121,10 +6121,10 @@ class SearchService {
 
 export const searchService = new SearchService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/session-cleanup.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/session-cleanup.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { env } from "../config/env";
 import { sessionRepository } from "../repositories/session.repository";
 import { logger, serializeError } from "../utils/logger";
@@ -6170,10 +6170,10 @@ export function startSessionCleanup(): () => void {
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/share.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/share.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { randomBytes } from "crypto";
 import { Prisma, type ShareType } from "@algoforge/db";
 import { env } from "../config/env";
@@ -6253,10 +6253,10 @@ class ShareService {
 
 export const shareService = new ShareService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/user.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/user.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 //# filename: apps/api/src/services/user.service.ts
 
 import { type SafeUser } from "@algoforge/analysis";
@@ -6351,10 +6351,10 @@ class UserService {
 
 export const userService = new UserService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/visualization-generate.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/visualization-generate.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { AnalysisLanguage, GenerateVisualizationResponse } from "@algoforge/contracts";
 import { MAX_SCRIPT_CHARS, type ScriptAnalysis } from "@algoforge/visualizer-core";
 import { env } from "../config/env";
@@ -6462,10 +6462,10 @@ class VisualizationGenerateService {
 
 export const visualizationGenerateService = new VisualizationGenerateService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/services
-cat > ./apps/api/src/services/visualization.service.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/services/visualization.service.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { LIMITS, type CreateVisualizationRequest, type UpdateVisualizationRequest } from "@algoforge/contracts";
 import type { Prisma } from "@algoforge/db";
 import { SCRIPT_SCHEMA_VERSION } from "@algoforge/visualizer-core";
@@ -6546,10 +6546,10 @@ class VisualizationService {
 
 export const visualizationService = new VisualizationService();
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/types
-cat > ./apps/api/src/types/algorithm.types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/types/algorithm.types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // Shared types for the algorithm service modules.
 
 export type AlgorithmQuery = {
@@ -6569,10 +6569,10 @@ export type AlgorithmVisibility = {
   isAdmin: boolean;
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/types
-cat > ./apps/api/src/types/express.d.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/types/express.d.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Role } from "@algoforge/db";
 
 declare global {
@@ -6600,10 +6600,10 @@ declare global {
 
 export {};
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/utils
-cat > ./apps/api/src/utils/ai-cache-keys.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/utils/ai-cache-keys.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { createHash } from "crypto";
 
 /** SHA-256 (hex) of the submitted code. Same formula as the Phase 5 backfill. */
@@ -6638,10 +6638,10 @@ export function deriveTitle(summary: string | null | undefined, code: string): s
   return line ? clip(line, 60) : "Untitled analysis";
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/utils
-cat > ./apps/api/src/utils/app-error.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/utils/app-error.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { ErrorCode, ErrorDetail, QuotaInfo } from "@algoforge/contracts";
 
 export interface ErrorExtras {
@@ -6715,10 +6715,10 @@ export class AppError extends Error {
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/utils
-cat > ./apps/api/src/utils/async-handler.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/utils/async-handler.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { NextFunction, Request, Response } from "express";
 
 type AsyncRouteHandler = (
@@ -6732,10 +6732,10 @@ export function asyncHandler(handler: AsyncRouteHandler) {
     void handler(req, res, next).catch(next);
   };
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/utils
-cat > ./apps/api/src/utils/capabilities.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/utils/capabilities.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { CAPABILITY_LIMITS, type CapabilitiesResponse } from "@algoforge/contracts";
 
 export interface CapabilityInputs {
@@ -6757,10 +6757,10 @@ export function buildCapabilities(input: CapabilityInputs): CapabilitiesResponse
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/utils
-cat > ./apps/api/src/utils/cookies.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/utils/cookies.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response } from "express";
 import { authCookies, env } from "../config/env";
 
@@ -6872,10 +6872,10 @@ export function clearReturnToCookie(res: Response): void {
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/utils
-cat > ./apps/api/src/utils/crypto.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/utils/crypto.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 
 export function randomToken(bytes = 32): string {
@@ -6896,10 +6896,10 @@ export function safeTokenEquals(left: string, right: string): boolean {
 
   return timingSafeEqual(leftBuffer, rightBuffer);
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/utils
-cat > ./apps/api/src/utils/logger.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/utils/logger.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 type Level = "info" | "warn" | "error";
 type Fields = Record<string, unknown>;
 
@@ -6928,10 +6928,10 @@ export function serializeError(err: unknown): Fields {
   return { errorValue: String(err) };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/utils
-cat > ./apps/api/src/utils/pagination.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/utils/pagination.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { PageMeta } from "@algoforge/contracts";
 
 /**
@@ -6945,19 +6945,19 @@ export function paginate<T>(rows: readonly T[], limit: number, cursorOf: (row: T
   return { items, meta: { hasMore, nextCursor: hasMore && last !== undefined ? cursorOf(last) : null } };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/utils
-cat > ./apps/api/src/utils/session-activity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/utils/session-activity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /** True when the stored lastUsedAt is old enough that it is worth writing a new one. */
 export function shouldTouchSession(lastUsedAt: Date, now: Date, minIntervalMs: number): boolean {
   return now.getTime() - lastUsedAt.getTime() >= minIntervalMs;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/utils
-cat > ./apps/api/src/utils/token.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/utils/token.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import jwt, { JwtPayload, SignOptions } from "jsonwebtoken";
 import { Role } from "@algoforge/db";
 import { env } from "../config/env";
@@ -7035,10 +7035,10 @@ export function verifyRefreshToken(token: string): RefreshTokenPayload {
 
   return payload;
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/validation
-cat > ./apps/api/src/validation/algorithm.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/validation/algorithm.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import {
@@ -7119,10 +7119,10 @@ export function validateSlugParam(req: Request, _res: Response, next: NextFuncti
   next();
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/validation
-cat > ./apps/api/src/validation/analysis.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/validation/analysis.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Validation for analysis endpoints.
  *
@@ -7218,10 +7218,10 @@ export function decodeAnalysisCursor(cursor: string): AnalysisCursor {
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/validation
-cat > ./apps/api/src/validation/category.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/validation/category.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import {
   CreateCategoryRequestSchema,
   UpdateCategoryRequestSchema,
@@ -7242,10 +7242,10 @@ export function parseUpdateCategory(value: unknown): UpdateCategoryRequest {
   return result.data;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/validation
-cat > ./apps/api/src/validation/code-limits.test.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/validation/code-limits.test.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // Phase 0b: the shared size gate behaves the same wherever it is used.
 import { describe, expect, it } from "vitest";
 import { checkRunnableCode, countLines, LIMITS } from "@algoforge/contracts";
@@ -7291,10 +7291,10 @@ describe("runnable code gate", () => {
   });
 });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/validation
-cat > ./apps/api/src/validation/common.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/validation/common.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { ZodError } from "zod";
 import type { ErrorDetail } from "@algoforge/contracts";
 import { AppError } from "../utils/app-error";
@@ -7315,10 +7315,10 @@ export function badRequestFromZod(error: ZodError, fallback: string): AppError {
   return AppError.badRequest(error.issues[0]?.message ?? fallback, zodDetails(error));
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/validation
-cat > ./apps/api/src/validation/draft.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/validation/draft.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { SaveWorkspaceDraftRequestSchema, type SaveWorkspaceDraftRequest } from "@algoforge/contracts";
 import { badRequestFromZod } from "./common";
 
@@ -7328,10 +7328,10 @@ export function parseSaveDraft(value: unknown): SaveWorkspaceDraftRequest {
   return r.data;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/validation
-cat > ./apps/api/src/validation/explanation-session.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/validation/explanation-session.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import {
   CreateExplainSessionRequestSchema,
@@ -7420,10 +7420,10 @@ export function parseListMessagesQuery(value: unknown): ListMessagesQuery {
   return { limit: r.data.limit, ...(r.data.cursor ? { afterSeq: Number(r.data.cursor) } : {}) };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/validation
-cat > ./apps/api/src/validation/share.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/validation/share.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import {
   CreateShareRequestSchema,
   ShareIdSchema,
@@ -7455,10 +7455,10 @@ export function parseShareTargetQuery(value: unknown): { type: ShareType; target
   return target;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/validation
-cat > ./apps/api/src/validation/user.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/validation/user.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { UpdateProfileRequestSchema, type UpdateProfileRequest } from "@algoforge/contracts";
 import { AppError } from "../utils/app-error";
 import { badRequestFromZod } from "./common";
@@ -7472,10 +7472,10 @@ export function parseUpdateProfile(value: unknown): UpdateProfileRequest {
   return result.data;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api/src/validation
-cat > ./apps/api/src/validation/visualization.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/src/validation/visualization.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import {
   CreateVisualizationRequestSchema,
@@ -7546,10 +7546,10 @@ export function parseGenerateVisualization(value: unknown): GenerateVisualizatio
   return r.data;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api
-cat > ./apps/api/tsup.config.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/tsup.config.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { defineConfig } from "tsup";
 
 // The API is bundled into one file. Workspace packages (@algoforge/*) export
@@ -7569,10 +7569,10 @@ export default defineConfig({
   noExternal: [/^@algoforge\//],
 });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/api
-cat > ./apps/api/vitest.config.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/api/vitest.config.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -7582,10 +7582,10 @@ export default defineConfig({
   },
 });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web
-cat > ./apps/web/next-env.d.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/next-env.d.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /// <reference types="next" />
 /// <reference types="next/image-types/global" />
 import "./.next/dev/types/routes.d.ts";
@@ -7594,10 +7594,10 @@ import "./.next/dev/types/root-params.d.ts";
 // NOTE: This file should not be edited
 // see https://nextjs.org/docs/app/api-reference/config/typescript for more information.
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web
-cat > ./apps/web/next.config.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/next.config.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import path from "node:path";
 import type { NextConfig } from "next";
 
@@ -7638,10 +7638,10 @@ const nextConfig: NextConfig = {
 
 export default nextConfig;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web
-cat > ./apps/web/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/package.json <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 {
   "name": "@algoforge/web",
   "version": "0.1.0",
@@ -7719,10 +7719,10 @@ cat > ./apps/web/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app/algos
-cat > ./apps/web/src/app/algos/page.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/algos/page.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import Link from "next/link";
@@ -7810,10 +7810,10 @@ export default function AlgorithmsPage() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app/algos/\[slug\]
-cat > ./apps/web/src/app/algos/\[slug\]/page.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/algos/\[slug\]/page.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import Link from "next/link";
@@ -7911,10 +7911,10 @@ export default function AlgorithmPage() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app/dashboard
-cat > ./apps/web/src/app/dashboard/page.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/dashboard/page.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import AlgoforgeDashboard from "@/components/DashBoard/DashBoard";
@@ -7927,10 +7927,10 @@ export default function DashboardPage() {
         </DashboardGate>
     );
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app/dashboard/\[id\]
-cat > ./apps/web/src/app/dashboard/\[id\]/page.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/dashboard/\[id\]/page.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import Link from "next/link";
@@ -8005,10 +8005,10 @@ export default function ReopenAnalysisPage() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app
-cat > ./apps/web/src/app/layout.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/layout.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Metadata } from "next";
 import "./globals.css";
 import {
@@ -8088,10 +8088,10 @@ export default function RootLayout({
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app
-cat > ./apps/web/src/app/page.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/page.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -8139,10 +8139,10 @@ export default function Home() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app/privacy
-cat > ./apps/web/src/app/privacy/page.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/privacy/page.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Metadata } from "next";
 import { PageShell } from "@/components/site/PageShell";
 
@@ -8175,10 +8175,10 @@ export default function PrivacyPage() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app/s/\[shareId\]
-cat > ./apps/web/src/app/s/\[shareId\]/layout.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/s/\[shareId\]/layout.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -8209,10 +8209,10 @@ export default function ShareLayout({ children }: { children: ReactNode }) {
     return children;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app/s/\[shareId\]
-cat > ./apps/web/src/app/s/\[shareId\]/page.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/s/\[shareId\]/page.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import Link from "next/link";
@@ -8257,10 +8257,10 @@ export default function PublicSharePage() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app/terms
-cat > ./apps/web/src/app/terms/page.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/terms/page.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Metadata } from "next";
 import { PageShell } from "@/components/site/PageShell";
 
@@ -8293,10 +8293,10 @@ export default function TermsPage() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/app/visualizer
-cat > ./apps/web/src/app/visualizer/page.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/app/visualizer/page.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import dynamic from "next/dynamic";
 import { ThemeToggle } from "@/components/visualizers/ui";
@@ -8319,10 +8319,10 @@ export default function VisualizerPage() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/account
-cat > ./apps/web/src/components/account/deviceLabel.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/account/deviceLabel.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /** A short, human label for a browser user-agent: "Chrome on Windows". Best effort, never throws. */
 export function describeDevice(userAgent: string | null): string {
     if (!userAgent) return "Unknown device";
@@ -8356,10 +8356,10 @@ export function describeDevice(userAgent: string | null): string {
     return browser ?? os ?? "Unknown device";
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/account
-cat > ./apps/web/src/components/account/DialogShell.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/account/DialogShell.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
@@ -8399,10 +8399,10 @@ export function DialogShell({ open, onClose, title, description, children }: Dia
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/account
-cat > ./apps/web/src/components/account/ProfileDialog.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/account/ProfileDialog.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -8511,10 +8511,10 @@ export default function ProfileDialog({ open, onClose }: { open: boolean; onClos
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/account
-cat > ./apps/web/src/components/account/SettingsDialog.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/account/SettingsDialog.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useState } from "react";
@@ -8658,10 +8658,10 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/auth
-cat > ./apps/web/src/components/auth/FeatureGate.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/auth/FeatureGate.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import type { ReactNode } from "react";
@@ -8716,10 +8716,10 @@ export function FeatureGate({ feature, copy, preview, ready }: FeatureGateProps)
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/auth
-cat > ./apps/web/src/components/auth/GlassCard.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/auth/GlassCard.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { motion } from "framer-motion";
@@ -8766,10 +8766,10 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
 );
 
 GlassCard.displayName = "GlassCard";
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/auth
-cat > ./apps/web/src/components/auth/GoogleButton.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/auth/GoogleButton.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useState, useRef } from "react";
@@ -8890,10 +8890,10 @@ export function GoogleButton({ onLogin }: GoogleButtonProps) {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/auth
-cat > ./apps/web/src/components/auth/GoogleLoginModal.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/auth/GoogleLoginModal.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
@@ -8979,10 +8979,10 @@ export function GoogleLoginModal({ isOpen, onClose, onGoogleLogin, error = null,
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/auth
-cat > ./apps/web/src/components/auth/SignInPrompt.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/auth/SignInPrompt.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { LogIn } from "lucide-react";
@@ -9015,10 +9015,10 @@ export function SignInPrompt({ title, description, className = "" }: SignInPromp
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/CodeEditor
-cat > ./apps/web/src/components/CodeEditor/CodeEditor.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/CodeEditor/CodeEditor.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // filepath: src/components/CodeEditor/CodeEditor.tsx
 "use client";
 
@@ -9446,10 +9446,10 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     );
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/CodeEditor
-cat > ./apps/web/src/components/CodeEditor/constants.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/CodeEditor/constants.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // filepath: src/components/CodeEditor/constants.ts
 import { Language } from './types';
 
@@ -9462,10 +9462,10 @@ export const LANGUAGE_EXTENSIONS: Record<Language, string> = {
   javascript: '.js',
   python: '.py',
 };
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/CodeEditor
-cat > ./apps/web/src/components/CodeEditor/EditorStatusBar.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/CodeEditor/EditorStatusBar.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import styles from "./CodeEditor.module.css";
 import { LANGUAGE_LABELS } from "./constants";
 import type { Language } from "./types";
@@ -9487,10 +9487,10 @@ export function EditorStatusBar({ language, readOnly }: { language: Language; re
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/CodeEditor
-cat > ./apps/web/src/components/CodeEditor/EditorToolbar.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/CodeEditor/EditorToolbar.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // filepath: src/components/CodeEditor/EditorToolbar.tsx
 "use client";
 
@@ -9844,17 +9844,17 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
     );
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/CodeEditor
-cat > ./apps/web/src/components/CodeEditor/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/CodeEditor/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // filepath: src/components/CodeEditor/index.ts
 export { CodeEditor } from './CodeEditor';
 export type { CodeEditorProps, Language } from './types';
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/CodeEditor/lib
-cat > ./apps/web/src/components/CodeEditor/lib/formatters.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/CodeEditor/lib/formatters.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // filepath: src/components/CodeEditor/lib/formatters.ts
 //
 // IMPORTANT: This module is a FORMATTER ONLY — it does NOT compile, execute,
@@ -9972,10 +9972,10 @@ export async function formatCode(code: string, language: Language): Promise<stri
       return code;
   }
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/CodeEditor/lib
-cat > ./apps/web/src/components/CodeEditor/lib/monacoTheme.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/CodeEditor/lib/monacoTheme.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type * as Monaco from 'monaco-editor';
 
 export function registerCustomTheme(monaco: typeof Monaco): void {
@@ -10076,10 +10076,10 @@ export function registerCustomTheme(monaco: typeof Monaco): void {
     },
   });
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/CodeEditor/lib
-cat > ./apps/web/src/components/CodeEditor/lib/pythonProvider.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/CodeEditor/lib/pythonProvider.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // filepath: src/components/CodeEditor/lib/pythonProvider.ts
 import type * as Monaco from 'monaco-editor';
 
@@ -10431,10 +10431,10 @@ export function registerPythonProvider(monaco: typeof Monaco): void {
 
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/CodeEditor
-cat > ./apps/web/src/components/CodeEditor/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/CodeEditor/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // filepath: src/components/CodeEditor/types.ts
 export type Language = 'javascript' | 'python';
 
@@ -10460,10 +10460,10 @@ export interface EditorToolbarProps {
   readOnly: boolean;
   isReady: boolean;
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/AccountAvatar.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/AccountAvatar.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { UserCircleFreeIcons } from "@hugeicons/core-free-icons";
@@ -10507,10 +10507,10 @@ export default function AccountAvatar({ size = 25 }: { size?: number }) {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/AiChatDrawer.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/AiChatDrawer.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10998,10 +10998,10 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
 
 export default AIChatDrawer;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/analysis-history.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/analysis-history.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import React, {
@@ -11955,10 +11955,10 @@ export default function AnalysisHistory({
         </div>
     );
 } 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/Analysis.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/Analysis.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { growthFor } from "@/lib/complexity";
@@ -13178,10 +13178,10 @@ export const ANALYSIS_COPY: FeatureCopy = {
  */
 // The default panel moved to AnalysisFeature.tsx (Phase 7): it chooses between real and sample analysis.
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/AnalysisFeature.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/AnalysisFeature.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -13320,10 +13320,10 @@ export default function AnalysisFeature() {
     return <FeatureGate feature="analysis" copy={ANALYSIS_COPY} preview={<SampleAnalysisPanel language={language} onComplete={noop} />} ready={<RealAnalysisPanel />} />;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/AnalysisHistoryFeature.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/AnalysisHistoryFeature.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -13392,10 +13392,10 @@ export default function RealHistory() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/CodeSizeBadge.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/CodeSizeBadge.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // Phase 0b-2: live code size indicator
 "use client";
 
@@ -13423,10 +13423,10 @@ export function CodeSizeBadge({ className = "" }: { className?: string }) {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/DashBoard.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/DashBoard.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -13531,10 +13531,10 @@ export default function AlgoforgeDashboard() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/DashboardGate.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/DashboardGate.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useSyncExternalStore, type ReactNode } from "react";
@@ -13561,10 +13561,10 @@ export function DashboardGate({ children }: { children: ReactNode }) {
     return <>{children}</>;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/DesktopOnlyScreen.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/DesktopOnlyScreen.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
@@ -13637,10 +13637,10 @@ export function DesktopOnlyScreen() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/FeaturePanel.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/FeaturePanel.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import dynamic from "next/dynamic";
@@ -13683,10 +13683,10 @@ export default function FeaturePanel({ activeFeature }: { activeFeature: Feature
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/Markdown.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/Markdown.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { Check, Copy, FileInput } from "lucide-react";
@@ -13802,10 +13802,10 @@ export function Markdown({ source, onInsert }: { source: string; onInsert?: (cod
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/NotificationsPopover.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/NotificationsPopover.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
@@ -13856,10 +13856,10 @@ export default function NotificationsPopover({ notifications = [] }: { notificat
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/Resize.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/Resize.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent, type RefObject } from "react";
@@ -13950,10 +13950,10 @@ export default function ResizeHandle({ containerRef, value, min, max, defaultVal
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/SampleAnalysis.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/SampleAnalysis.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 /**
@@ -14436,10 +14436,10 @@ export function SampleAnalysisPanel({
 }
 
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/SampleHistory.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/SampleHistory.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { SAMPLE_HISTORY, SAMPLE_META } from "@/data/samples/analysisHistory";
@@ -14452,10 +14452,10 @@ export default function SampleHistory() {
     return <AnalysisHistory items={SAMPLE_HISTORY} meta={SAMPLE_META} sample onLoadMore={noop} />;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/Setting.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/Setting.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -14699,10 +14699,10 @@ export default function SettingsDropdown({
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/ShareModal.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/ShareModal.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
@@ -14945,10 +14945,10 @@ export default function ShareModal({ isOpen, onClose, target, emptyHint }: Share
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/TitleBar.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/TitleBar.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import AccountAvatar from "./AccountAvatar";
@@ -15479,10 +15479,10 @@ export default function TopNav({
         </header>
     );
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/Toolbar.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/Toolbar.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import type { CSSProperties } from "react";
@@ -15660,10 +15660,10 @@ export default function Toolbar({
         </div>
     );
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/DashBoard
-cat > ./apps/web/src/components/DashBoard/WorkspaceEditor.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/DashBoard/WorkspaceEditor.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { CodeEditor } from "../CodeEditor";
@@ -15679,10 +15679,10 @@ export default function WorkspaceEditor() {
     return <CodeEditor height="100%" language={language} value={code} onChange={setCode} onLanguageChange={setLanguage} />;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/DemoVideo.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/DemoVideo.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -15784,10 +15784,10 @@ export default function DemoVideo({ lite = false }: { lite?: boolean }) {
         </div>
     );
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/FinalCTA.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/FinalCTA.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useRef } from "react";
@@ -15912,10 +15912,10 @@ export default function FinalCTA() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/Footer.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/Footer.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import React, { useEffect, useRef } from "react";
@@ -16055,10 +16055,10 @@ const Footer = () => {
 
 export default Footer;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/Hero.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/Hero.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { motion } from "framer-motion";
@@ -16260,10 +16260,10 @@ export default function Hero() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/HorizontalFeatureScroll.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/HorizontalFeatureScroll.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -16419,10 +16419,10 @@ export default function HorizontalFeatureScroll() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/MobileTabletLandingPage.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/MobileTabletLandingPage.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import {
@@ -17427,10 +17427,10 @@ export default function AlgoForgeLanding() {
         </div>
     );
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/Navbar.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/Navbar.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -17562,10 +17562,10 @@ export function SmartNavbar() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/ParticleField.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/ParticleField.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -17897,10 +17897,10 @@ export default function ParticleField({
     return <canvas ref={ref} aria-hidden className={`pointer-events-none h-full w-full ${className}`} />;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/particles.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/particles.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { motion } from "framer-motion";
@@ -17983,10 +17983,10 @@ export default function ParticleBg() {
     </div>
   );
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/shared.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/shared.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
@@ -18131,10 +18131,10 @@ export function Buddy({ size = 72, track = true }: { size?: number; track?: bool
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/UseCases.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/UseCases.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import Link from "next/link";
@@ -18233,10 +18233,10 @@ export default function UseCases() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/LandingPage
-cat > ./apps/web/src/components/LandingPage/WhatYouGet.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/LandingPage/WhatYouGet.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { AiBrain01Icon, MessageMultiple01Icon, PlayIcon, TrendingUp } from "@hugeicons/core-free-icons";
@@ -18362,10 +18362,10 @@ export default function WhatYouGet() {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components
-cat > ./apps/web/src/components/Logo.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/Logo.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 const AlgoForgeLogo = ({ size = 150, ...props }) => {
   return (
     <svg
@@ -18400,10 +18400,10 @@ const AlgoForgeLogo = ({ size = 150, ...props }) => {
 };
 
 export default AlgoForgeLogo;
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components
-cat > ./apps/web/src/components/MotionProvider.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/MotionProvider.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { MotionConfig as FramerMotionConfig } from "framer-motion";
@@ -18418,10 +18418,10 @@ export default function MotionProvider({ children }: { children: React.ReactNode
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/share
-cat > ./apps/web/src/components/share/SharedView.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/share/SharedView.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import Link from "next/link";
@@ -18555,10 +18555,10 @@ export function SharedView({ share }: { share: PublicShareResponse }) {
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/site
-cat > ./apps/web/src/components/site/PageShell.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/site/PageShell.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import Link from "next/link";
 import type { ReactNode } from "react";
 import AlgoForgeLogo from "@/components/Logo";
@@ -18593,10 +18593,10 @@ export function PageShell({ children, wide = false }: { children: ReactNode; wid
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components
-cat > ./apps/web/src/components/SmoothScroll.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/SmoothScroll.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect } from "react";
@@ -18644,10 +18644,10 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     return <div className="root">{children}</div>;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/app-menu.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/app-menu.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
@@ -18684,10 +18684,10 @@ export const AppMenuItem = ({ className, ...props }: React.ComponentProps<typeof
     />
 );
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/badge.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/badge.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -18741,10 +18741,10 @@ function Badge({
 
 export { Badge, badgeVariants }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/button.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/button.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 
@@ -18802,10 +18802,10 @@ function Button({
 
 export { Button, buttonVariants }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/ButtonAnimated.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/ButtonAnimated.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import Link from "next/link";
 
 const CLASS = `
@@ -18830,10 +18830,10 @@ const AnimatedButton = ({ text, href }: { text: string; href?: string }) => (
 
 export default AnimatedButton;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/card.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/card.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -18935,10 +18935,10 @@ export {
   CardContent,
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/comet-card.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/comet-card.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import React, { useRef } from "react";
 import {
@@ -19057,10 +19057,10 @@ export const CometCard = ({
     );
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/dialog.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/dialog.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client"
 
 import * as React from "react"
@@ -19219,10 +19219,10 @@ export {
   DialogTrigger,
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/field.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/field.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client"
 
 import { useMemo } from "react"
@@ -19462,10 +19462,10 @@ export {
   FieldTitle,
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/input.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/input.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import * as React from "react"
 import { Input as InputPrimitive } from "@base-ui/react/input"
 
@@ -19487,10 +19487,10 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
 
 export { Input }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/interactive-hover-button.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/interactive-hover-button.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19521,10 +19521,10 @@ export function InteractiveHoverButton({ children, className, href, ...props }: 
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/label.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/label.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client"
 
 import * as React from "react"
@@ -19546,10 +19546,10 @@ function Label({ className, ...props }: React.ComponentProps<"label">) {
 
 export { Label }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/loader.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/loader.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { motion } from "motion/react";
 
@@ -19755,10 +19755,10 @@ export const LoaderFive = ({ text }: { text: string }) => {
   );
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/resizable-navbar.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/resizable-navbar.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { cn } from "@/lib/utils";
 import { IconMenu2, IconX } from "@tabler/icons-react";
@@ -20057,10 +20057,10 @@ export const NavbarButton = ({
     );
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/SampleChip.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/SampleChip.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export function SampleChip({ className = "" }: { className?: string }) {
     return (
         <span
@@ -20072,10 +20072,10 @@ export function SampleChip({ className = "" }: { className?: string }) {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/scroll-area.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/scroll-area.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import * as React from "react";
@@ -20122,10 +20122,10 @@ ScrollBar.displayName = "ScrollBar";
 
 export { ScrollArea, ScrollBar };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/separator.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/separator.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client"
 
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator"
@@ -20152,10 +20152,10 @@ function Separator({
 
 export { Separator }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/StatusChip.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/StatusChip.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { cn } from "@/lib/utils";
 import { STATUS_LABEL, type FeatureStatus } from "@/lib/featureStatus";
 
@@ -20173,10 +20173,10 @@ export function StatusChip({ status, className }: { status: FeatureStatus; class
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/tabs.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/tabs.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client"
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
@@ -20260,10 +20260,10 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
 
 export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/ui
-cat > ./apps/web/src/components/ui/tooltip.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/ui/tooltip.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client"
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
@@ -20331,16 +20331,16 @@ function TooltipContent({
 
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/array
-cat > ./apps/web/src/components/visualizers/array/arrayEngine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/array/arrayEngine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/array/arrayEngine";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/array
-cat > ./apps/web/src/components/visualizers/array/ArrayStage.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/array/ArrayStage.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { animate, createTimeline, spring, stagger, utils } from "animejs";
@@ -21145,28 +21145,28 @@ export function ArrayStageView({ data, anim, status, showIndex, finishAnimation 
     </section>
   );
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/array
-cat > ./apps/web/src/components/visualizers/array/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/array/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/array/complexity";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/array
-cat > ./apps/web/src/components/visualizers/array/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/array/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/array/types";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/array
-cat > ./apps/web/src/components/visualizers/array/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/array/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/array/validate";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/canvas
-cat > ./apps/web/src/components/visualizers/canvas/canvasStyles.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/canvas/canvasStyles.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * On the shared canvas each structure is drawn bare. The stages mark their own chrome (stat rows,
  * legends, footers, frames) with `data-chrome` / `data-stage`; this hides it without touching any stage code.
@@ -21186,10 +21186,10 @@ export const CANVAS_CSS = `
 [data-canvas-group] [data-stage-board]{max-height:none !important;min-height:0 !important;overflow:visible !important;border:0 !important;border-radius:0 !important}
 `;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/canvas
-cat > ./apps/web/src/components/visualizers/canvas/CanvasViewport.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/canvas/CanvasViewport.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import {
     useCallback,
@@ -21422,10 +21422,10 @@ export function Viewport({ content, children, className }: Props) {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/canvas
-cat > ./apps/web/src/components/visualizers/canvas/Group.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/canvas/Group.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { StoreApi } from "zustand/vanilla";
@@ -21495,10 +21495,10 @@ export function Group({ meta, store, x, y, glide, onSize }: Props) {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/canvas
-cat > ./apps/web/src/components/visualizers/canvas/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/canvas/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export { VisualizerCanvas } from "./VisualizerCanvas";
 export { Viewport } from "./CanvasViewport";
 export { GroupRuntime, EMPTY_VIEW } from "./runtime";
@@ -21508,10 +21508,10 @@ export type { CanvasLayout, Lane, Placed } from "./layout";
 export { centered, fit, zoomAt, panBy, clampK, MIN_K, MAX_K } from "./viewport";
 export type { Point, Size, Transform } from "./viewport";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/canvas
-cat > ./apps/web/src/components/visualizers/canvas/layout.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/canvas/layout.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Point, Size } from "./viewport";
 
 /** One structure on the canvas, as measured. A hidden structure has size 0 x 0. */
@@ -21556,10 +21556,10 @@ export function stackLanes(lanes: readonly Lane[], gap = LANE_GAP): CanvasLayout
     return { placed, size: { w: right, h: bottom } };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/canvas
-cat > ./apps/web/src/components/visualizers/canvas/renderers.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/canvas/renderers.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import type { ReactElement } from "react";
 import { ArrayStageView, type ArrayStageViewProps } from "../array/ArrayStage";
@@ -21666,10 +21666,10 @@ export function renderStage(meta: InstanceMeta, view: GroupView, finish: (token:
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/canvas
-cat > ./apps/web/src/components/visualizers/canvas/runtime.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/canvas/runtime.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Beat } from "../script/compile";
 import type { AnyOutcome } from "../core/types";
 import type { TimelineSink } from "../shared/stage/StageEnv";
@@ -21792,10 +21792,10 @@ export class GroupRuntime implements GroupRunner {
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/canvas
-cat > ./apps/web/src/components/visualizers/canvas/viewport.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/canvas/viewport.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /** Camera math for the shared canvas. Pure: no DOM. */
 
 export interface Size {
@@ -21852,10 +21852,10 @@ export const panBy = (t: Transform, dx: number, dy: number): Transform => ({ ...
 
 export const isSame = (a: Transform, b: Transform): boolean => a.x === b.x && a.y === b.y && a.k === b.k;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/canvas
-cat > ./apps/web/src/components/visualizers/canvas/VisualizerCanvas.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/canvas/VisualizerCanvas.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
@@ -21906,88 +21906,88 @@ export function VisualizerCanvas({ store = visualizer, className }: { store?: St
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core/adapters
-cat > ./apps/web/src/components/visualizers/core/adapters/array.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/adapters/array.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/adapters/array";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core/adapters
-cat > ./apps/web/src/components/visualizers/core/adapters/graph.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/adapters/graph.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/adapters/graph";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core/adapters
-cat > ./apps/web/src/components/visualizers/core/adapters/hash.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/adapters/hash.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/adapters/hash";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core/adapters
-cat > ./apps/web/src/components/visualizers/core/adapters/linear.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/adapters/linear.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/adapters/linear";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core/adapters
-cat > ./apps/web/src/components/visualizers/core/adapters/linkedlist.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/adapters/linkedlist.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/adapters/linkedlist";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core/adapters
-cat > ./apps/web/src/components/visualizers/core/adapters/make.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/adapters/make.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/adapters/make";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core/adapters
-cat > ./apps/web/src/components/visualizers/core/adapters/tree.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/adapters/tree.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/adapters/tree";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core
-cat > ./apps/web/src/components/visualizers/core/ids.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/ids.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/ids";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core
-cat > ./apps/web/src/components/visualizers/core/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/index";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core
-cat > ./apps/web/src/components/visualizers/core/opMeta.generated.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/opMeta.generated.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/opMeta.generated";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core
-cat > ./apps/web/src/components/visualizers/core/registry.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/registry.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/registry";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core
-cat > ./apps/web/src/components/visualizers/core/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/types";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/core
-cat > ./apps/web/src/components/visualizers/core/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/core/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/core/validate";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/engine
-cat > ./apps/web/src/components/visualizers/engine/controller.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/engine/controller.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { findDsType } from "../core/registry";
 import type { Compiled, Frame } from "../script/compile";
 import { playFrame, showSnapshot, type FrameRun } from "./scheduler";
@@ -22091,10 +22091,10 @@ export class PlaybackController {
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/engine
-cat > ./apps/web/src/components/visualizers/engine/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/engine/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export { dwellFor, PlaybackController } from "./controller";
 export { canPlay, canStepBack, canStepForward, currentBeat, currentIndex, currentMessages, failedSteps, frameAt, isPlaying, progressOf } from "./selectors";
 export type { Progress } from "./selectors";
@@ -22106,10 +22106,10 @@ export { initialTransport, MAX_SPEED, MIN_SPEED, reduce, restingStatus, SPEEDS }
 export type { Action, Effect, Status, Step, TransportState } from "./transport";
 export type { BeatHandle, GroupRunner, RunnerLookup } from "./types";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/engine
-cat > ./apps/web/src/components/visualizers/engine/instance.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/engine/instance.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useStore } from "zustand";
 import { createVisualizer, type VisualizerStore } from "./store";
@@ -22121,10 +22121,10 @@ export function useVisualizer<T>(selector: (s: VisualizerStore) => T): T {
     return useStore(visualizer, selector);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/engine
-cat > ./apps/web/src/components/visualizers/engine/scheduler.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/engine/scheduler.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Beat, Frame } from "../script/compile";
 import { Timer } from "./timer";
 import type { BeatHandle, GroupRunner, RunnerLookup } from "./types";
@@ -22245,10 +22245,10 @@ export function showSnapshot(snapshot: Readonly<Record<string, unknown>>, instan
     for (const inst of instances) lookup(inst.id)?.show(Object.prototype.hasOwnProperty.call(snapshot, inst.id) ? snapshot[inst.id] : null);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/engine
-cat > ./apps/web/src/components/visualizers/engine/selectors.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/engine/selectors.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Beat, Compiled, Frame } from "../script/compile";
 import type { TransportState } from "./transport";
 
@@ -22298,10 +22298,10 @@ export const isPlaying = (t: TransportState): boolean => t.status === "playing";
 export const canStepBack = (t: TransportState): boolean => canPlay(t) && currentIndex(t) >= 0;
 export const canStepForward = (t: TransportState): boolean => canPlay(t) && (t.running !== null || t.cursor < t.total - 1);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/engine
-cat > ./apps/web/src/components/visualizers/engine/store.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/engine/store.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Compiled, Frame } from "../script/compile";
 import { dwellFor, PlaybackController } from "./controller";
@@ -22410,10 +22410,10 @@ export function createVisualizer(options: VisualizerOptions = {}): StoreApi<Visu
     });
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/engine
-cat > ./apps/web/src/components/visualizers/engine/testing.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/engine/testing.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Beat } from "../script/compile";
 import type { BeatHandle, GroupRunner } from "./types";
 
@@ -22454,10 +22454,10 @@ export class FakeRunner implements GroupRunner {
 export const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
 
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/engine
-cat > ./apps/web/src/components/visualizers/engine/timer.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/engine/timer.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * A pausable timer whose length is in "authored" milliseconds: at 2x speed it fires in half the time.
  * Used to keep a frame on screen long enough to read its message.
@@ -22536,10 +22536,10 @@ export class Timer {
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/engine
-cat > ./apps/web/src/components/visualizers/engine/transport.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/engine/transport.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * The playback state machine. Pure: (state, action) -> (state, effects). No DOM, no timers, no React.
  * The controller carries out the effects; this file only decides what should happen.
@@ -22711,10 +22711,10 @@ export function reduce(s: TransportState, a: Action): Step {
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/engine
-cat > ./apps/web/src/components/visualizers/engine/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/engine/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Beat } from "../script/compile";
 
 /** A running animation of one beat. `done` settles when it finished OR was cancelled. */
@@ -22742,22 +22742,22 @@ export interface GroupRunner {
 
 export type RunnerLookup = (instance: string) => GroupRunner | undefined;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/graph
-cat > ./apps/web/src/components/visualizers/graph/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/graph/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/graph/complexity";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/graph
-cat > ./apps/web/src/components/visualizers/graph/engine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/graph/engine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/graph/engine";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/graph
-cat > ./apps/web/src/components/visualizers/graph/GraphStage.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/graph/GraphStage.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { stagger, utils } from "animejs";
@@ -23214,52 +23214,52 @@ export function GraphStageView({ data, selV, selE, anim, status, showIds, captio
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/graph
-cat > ./apps/web/src/components/visualizers/graph/layout.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/graph/layout.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/graph/layout";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/graph
-cat > ./apps/web/src/components/visualizers/graph/model.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/graph/model.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/graph/model";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/graph
-cat > ./apps/web/src/components/visualizers/graph/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/graph/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/graph/types";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/graph
-cat > ./apps/web/src/components/visualizers/graph/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/graph/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/graph/validate";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/hash
-cat > ./apps/web/src/components/visualizers/hash/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/hash/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/hash/complexity";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/hash
-cat > ./apps/web/src/components/visualizers/hash/hashEngine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/hash/hashEngine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/hash/hashEngine";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/hash
-cat > ./apps/web/src/components/visualizers/hash/hashing.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/hash/hashing.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/hash/hashing";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/hash
-cat > ./apps/web/src/components/visualizers/hash/HashPipeline.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/hash/HashPipeline.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { fmt } from "./hashEngine";
 import type { Trace } from "./types";
@@ -23365,10 +23365,10 @@ export default function HashPipeline({ trace }: { trace: Trace | null }) {
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/hash
-cat > ./apps/web/src/components/visualizers/hash/HashStage.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/hash/HashStage.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useLayoutEffect, useRef } from "react";
 import { animate, createTimeline, spring, stagger, utils } from "animejs";
@@ -24098,40 +24098,40 @@ export function HashStageView({ kind, data, trace, anim, showIndex, finishAnimat
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/hash
-cat > ./apps/web/src/components/visualizers/hash/tableModel.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/hash/tableModel.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/hash/tableModel";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/hash
-cat > ./apps/web/src/components/visualizers/hash/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/hash/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/hash/types";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/hash
-cat > ./apps/web/src/components/visualizers/hash/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/hash/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/hash/validate";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linear
-cat > ./apps/web/src/components/visualizers/linear/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linear/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linear/complexity";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linear
-cat > ./apps/web/src/components/visualizers/linear/engine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linear/engine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linear/engine";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linear
-cat > ./apps/web/src/components/visualizers/linear/geometry.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linear/geometry.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Kind } from "./types";
 
 /**
@@ -24196,10 +24196,10 @@ export const stageWidth = (kind: Kind, n: number, prevN = 0) =>
     kind === "stack" ? S.LEFT + S.TW + S.GUT + 14 : Q.PADL * 2 + queueSlots(n, prevN) * Q.COL;
 export const stageHeight = (kind: Kind) => (kind === "stack" ? STACK_STAGE_H : QUEUE_STAGE_H);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linear
-cat > ./apps/web/src/components/visualizers/linear/LinearStage.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linear/LinearStage.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useLayoutEffect, useRef } from "react";
 import { animate, createTimeline, spring, stagger, utils } from "animejs";
@@ -24910,40 +24910,40 @@ export function LinearStageView({ kind, data, last, anim, showIndex, finishAnima
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linear
-cat > ./apps/web/src/components/visualizers/linear/model.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linear/model.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linear/model";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linear
-cat > ./apps/web/src/components/visualizers/linear/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linear/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linear/types";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linear
-cat > ./apps/web/src/components/visualizers/linear/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linear/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linear/validate";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linkedlist
-cat > ./apps/web/src/components/visualizers/linkedlist/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linkedlist/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linkedlist/complexity";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linkedlist
-cat > ./apps/web/src/components/visualizers/linkedlist/engine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linkedlist/engine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linkedlist/engine";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linkedlist
-cat > ./apps/web/src/components/visualizers/linkedlist/layout.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linkedlist/layout.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { linkEdge, type Box, type EdgeGeometry } from "../shared/edges";
 import { lengthOf, orderOf, type Edge } from "./model";
 import type { ListState, ListType } from "./types";
@@ -25018,10 +25018,10 @@ export function edgeGeometry(
 }
 export const laneOf = (kind: "next" | "prev", type: ListType) => (kind === "prev" ? 9 : type === "dll" ? -9 : 0);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linkedlist
-cat > ./apps/web/src/components/visualizers/linkedlist/ListStage.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linkedlist/ListStage.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useLayoutEffect, useRef } from "react";
 import { animate, createTimeline, spring, stagger, utils } from "animejs";
@@ -25761,40 +25761,40 @@ function edgeGeometryFor(kind: "next" | "prev", from: Box, to: Box, lane: number
   return linkEdge(from, to, { dir: kind === "next" ? "fwd" : "back", lane, self });
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linkedlist
-cat > ./apps/web/src/components/visualizers/linkedlist/model.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linkedlist/model.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linkedlist/model";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linkedlist
-cat > ./apps/web/src/components/visualizers/linkedlist/steps.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linkedlist/steps.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linkedlist/steps";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linkedlist
-cat > ./apps/web/src/components/visualizers/linkedlist/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linkedlist/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linkedlist/types";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/linkedlist
-cat > ./apps/web/src/components/visualizers/linkedlist/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/linkedlist/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/linkedlist/validate";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/script
-cat > ./apps/web/src/components/visualizers/script/compile.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/script/compile.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/script/compile";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/script
-cat > ./apps/web/src/components/visualizers/script/fixes.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/script/fixes.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Diagnostic } from "../core/types";
 
 /** 1-based line and column -> offset into the text (clamped). Lines are split on "\n" like the parser does. */
@@ -25816,10 +25816,10 @@ export function applyFix(text: string, d: Diagnostic): string | null {
     return text.slice(0, a) + d.fix.replacement + text.slice(Math.max(a, b));
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/script
-cat > ./apps/web/src/components/visualizers/script/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/script/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export { compileScript, compileValue, LIMITS } from "./compile";
 export type { Beat, Compiled, Frame, InstanceMeta } from "./compile";
 export { buildScriptSchema } from "./schema";
@@ -25827,10 +25827,10 @@ export { applyFix, offsetOf } from "./fixes";
 export { toMarkers, countBySeverity } from "./markers";
 export type { MarkerData } from "./markers";
 export { loadScript, saveScript, SCRIPT_KEY } from "./storage";
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/script
-cat > ./apps/web/src/components/visualizers/script/markers.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/script/markers.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Diagnostic } from "../core/types";
 
 /** Monaco's MarkerSeverity values, kept here so this file needs no editor import. */
@@ -25869,28 +25869,28 @@ export function countBySeverity(diagnostics: readonly Diagnostic[]): { errors: n
     return { errors, warnings };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/script
-cat > ./apps/web/src/components/visualizers/script/normalize.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/script/normalize.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/script/normalize";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/script
-cat > ./apps/web/src/components/visualizers/script/parse.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/script/parse.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/script/parse";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/script
-cat > ./apps/web/src/components/visualizers/script/schema.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/script/schema.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/script/schema";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/script
-cat > ./apps/web/src/components/visualizers/script/storage.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/script/storage.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export const SCRIPT_KEY = "algoforge:script:v1";
 
 type Reader = Pick<Storage, "getItem">;
@@ -25922,16 +25922,16 @@ export function saveScript(text: string, storage: Writer | null = browserStorage
         return false;
     }
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/script
-cat > ./apps/web/src/components/visualizers/script/suggest.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/script/suggest.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/script/suggest";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared
-cat > ./apps/web/src/components/visualizers/shared/animationSettings.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/animationSettings.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
@@ -25987,22 +25987,22 @@ export function useReducedMotion(): boolean {
   return override ?? system;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared
-cat > ./apps/web/src/components/visualizers/shared/edges.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/edges.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/shared/edges";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared
-cat > ./apps/web/src/components/visualizers/shared/ids.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/ids.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/shared/ids";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared/stage
-cat > ./apps/web/src/components/visualizers/shared/stage/Caption.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/stage/Caption.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 export interface CaptionData {
@@ -26036,10 +26036,10 @@ export function Caption({ data }: { data: CaptionData | null }) {
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared/stage
-cat > ./apps/web/src/components/visualizers/shared/stage/EdgeG.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/stage/EdgeG.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { COLOR_FADE } from "./tokens";
 import type { EdgeGeo } from "./geometry";
@@ -26102,16 +26102,16 @@ export function EdgeG(p: EdgeGProps) {
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared/stage
-cat > ./apps/web/src/components/visualizers/shared/stage/geometry.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/stage/geometry.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/shared/stage/geometry";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared/stage
-cat > ./apps/web/src/components/visualizers/shared/stage/motion.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/stage/motion.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { animate, createTimeline, spring, stagger, utils } from "animejs";
 import { INK } from "./tokens";
 
@@ -26231,10 +26231,10 @@ export function createMotion(tl: TL, D: number) {
 }
 export type Motion = ReturnType<typeof createMotion>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared/stage
-cat > ./apps/web/src/components/visualizers/shared/stage/NodeDisc.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/stage/NodeDisc.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import type { PointerEvent as RPointerEvent } from "react";
 import { cn } from "@/lib/utils";
@@ -26355,10 +26355,10 @@ export function NodeDisc(p: NodeDiscProps) {
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared/stage
-cat > ./apps/web/src/components/visualizers/shared/stage/StageBoard.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/stage/StageBoard.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useCallback, useEffect, useRef, type MutableRefObject, type ReactNode } from "react";
 
@@ -26442,10 +26442,10 @@ export function StageBoard(p: Props) {
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared/stage
-cat > ./apps/web/src/components/visualizers/shared/stage/StageEnv.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/stage/StageEnv.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { createContext, useContext } from "react";
 import type { createTimeline } from "animejs";
@@ -26469,10 +26469,10 @@ const Ctx = createContext<TimelineSink>(noopSink);
 export const TimelineSinkProvider = Ctx.Provider;
 export const useTimelineSink = (): TimelineSink => useContext(Ctx);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared/stage
-cat > ./apps/web/src/components/visualizers/shared/stage/StageFrame.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/stage/StageFrame.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import type { ReactNode, RefObject } from "react";
 import { cn } from "@/lib/utils";
@@ -26513,16 +26513,16 @@ export function StageFrame({ hostRef, label, stats, badge, children, footer }: S
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared/stage
-cat > ./apps/web/src/components/visualizers/shared/stage/tokens.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/stage/tokens.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/shared/stage/tokens";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared/stage
-cat > ./apps/web/src/components/visualizers/shared/stage/useStageAnimator.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/stage/useStageAnimator.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { createTimeline, stagger, utils } from "animejs";
@@ -26778,10 +26778,10 @@ export function playRestore(c: Ctx<unknown>) {
 }
 export type { El };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/shared
-cat > ./apps/web/src/components/visualizers/shared/styles.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/shared/styles.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export const panel =
   "rounded-2xl border border-primary-foreground/10 bg-card/50 p-5";
 export const panelTitle = "mb-4 text-sm font-semibold tracking-tight";
@@ -26796,28 +26796,28 @@ export const chip =
   "inline-flex h-7 items-center rounded-full border border-primary-foreground/10 px-3 font-mono text-xs transition hover:border-primary-foreground/30 hover:bg-primary-foreground/5 active:scale-[0.97] outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground/20";
 export const chipActive =
   "border-primary-foreground bg-primary-foreground text-primary-background hover:bg-primary-foreground hover:border-primary-foreground";
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/tree
-cat > ./apps/web/src/components/visualizers/tree/bst.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/tree/bst.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/tree/bst";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/tree
-cat > ./apps/web/src/components/visualizers/tree/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/tree/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/tree/complexity";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/tree
-cat > ./apps/web/src/components/visualizers/tree/engine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/tree/engine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/tree/engine";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/tree
-cat > ./apps/web/src/components/visualizers/tree/layout.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/tree/layout.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { straightEdge, type Box, type EdgeGeometry } from "../shared/edges";
 import { lengthOf } from "./model";
 import type { TreeState } from "./types";
@@ -26923,22 +26923,22 @@ export function edgeLabel(from: Box, to: Box, kind: "left" | "right"): [number, 
 
 export const treeSize = (s: TreeState) => lengthOf(s);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/tree
-cat > ./apps/web/src/components/visualizers/tree/model.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/tree/model.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/tree/model";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/tree
-cat > ./apps/web/src/components/visualizers/tree/steps.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/tree/steps.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/tree/steps";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/tree
-cat > ./apps/web/src/components/visualizers/tree/TreeStage.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/tree/TreeStage.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useRef, useState } from "react";
 import { spring, stagger, utils } from "animejs";
@@ -27424,22 +27424,22 @@ export function TreeStageView({ data, last, selectedId, anim, status, showIds, c
 }
 void cn;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/tree
-cat > ./apps/web/src/components/visualizers/tree/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/tree/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/tree/types";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/tree
-cat > ./apps/web/src/components/visualizers/tree/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/tree/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "@algoforge/visualizer-core/src/tree/validate";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/describe.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/describe.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { currentBeat, progressOf } from "../engine/selectors";
 import type { TransportState } from "../engine/transport";
 import type { Compiled } from "../script/compile";
@@ -27466,10 +27466,10 @@ export function valueText(c: Compiled | null, t: TransportState): string {
     return `Step ${position} of ${total}${d.call ? `: ${d.call}` : ""}${d.failed ? " (rejected)" : ""}`;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/hotkeys.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/hotkeys.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { SPEEDS } from "../engine/transport";
 
 export type Command =
@@ -27570,10 +27570,10 @@ export const HOTKEY_HELP: readonly (readonly [string, string])[] = [
     ["?", "This help"],
 ];
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/icons.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/icons.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export type IconName = "play" | "pause" | "back" | "forward" | "restart" | "end" | "replay" | "loop";
 
 const ICONS: Record<IconName, { d: string; stroke?: boolean }> = {
@@ -27596,10 +27596,10 @@ export function Icon({ name }: { name: IconName }) {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export { PlayerChrome } from "./PlayerChrome";
 export { TransportBar } from "./TransportBar";
 export { MessageDock } from "./MessageDock";
@@ -27615,10 +27615,10 @@ export { ThemeToggle } from "./ThemeToggle";
 export { useTheme, resolveTheme, applyTheme } from "./theme";
 export type { Theme } from "./theme";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/inlineCode.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/inlineCode.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export interface Segment {
     text: string;
     code: boolean;
@@ -27634,10 +27634,10 @@ export function splitInlineCode(message: string): Segment[] {
     return parts.map((text, i) => ({ text, code: i % 2 === 1 })).filter((s) => s.text !== "");
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/LazyScriptEditor.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/LazyScriptEditor.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
@@ -27649,10 +27649,10 @@ export const LazyScriptEditor: ComponentType<ScriptEditorProps> = dynamic(() => 
     loading: () => <div aria-busy aria-label="Loading editor" className="h-full animate-pulse rounded-lg bg-primary-foreground/5" />,
 });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/MessageDock.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/MessageDock.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
@@ -27719,10 +27719,10 @@ export function MessageDock({ store = visualizer, details = false, persist = tru
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/PlayerChrome.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/PlayerChrome.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useState } from "react";
 import type { StoreApi } from "zustand/vanilla";
@@ -27762,10 +27762,10 @@ export function PlayerChrome({ store = visualizer }: { store?: StoreApi<Visualiz
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/SavedWork.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/SavedWork.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -27925,10 +27925,10 @@ export function SavedWork({ api }: { api: ScriptApi }) {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/ScriptDrawer.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/ScriptDrawer.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import type { StoreApi } from "zustand/vanilla";
@@ -28088,10 +28088,10 @@ export function ScriptDrawer({ editor: Editor, store = visualizer, dark = true, 
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/ScriptEditor.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/ScriptEditor.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import Editor, { type BeforeMount, type OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
@@ -28285,10 +28285,10 @@ export function ScriptEditor({
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/theme.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/theme.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useCallback, useEffect, useState } from "react";
 
@@ -28334,10 +28334,10 @@ export function useTheme(): readonly [Theme, () => void] {
     return [theme, toggle] as const;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/ThemeToggle.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/ThemeToggle.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { btn } from "../shared/styles";
 import { useTheme } from "./theme";
@@ -28352,10 +28352,10 @@ export function ThemeToggle() {
         </button>
     );
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/TransportBar.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/TransportBar.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
@@ -28718,10 +28718,10 @@ export function ShortcutsHelp({ open, onClose }: { open: boolean; onClose: () =>
         </dialog>
     );
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/useTransportHotkeys.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/useTransportHotkeys.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useEffect, useRef } from "react";
 import type { StoreApi } from "zustand/vanilla";
@@ -28788,10 +28788,10 @@ export function useTransportHotkeys(store: StoreApi<VisualizerStore>, ui: UiHand
     }, [store]);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/components/visualizers/ui
-cat > ./apps/web/src/components/visualizers/ui/VisualizerPanel.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/components/visualizers/ui/VisualizerPanel.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 import { useEffect } from "react";
 import { useStore } from "zustand";
@@ -28831,10 +28831,10 @@ export function VisualizerPanel({ store = visualizer }: Props) {
     );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/data/samples
-cat > ./apps/web/src/data/samples/analysisHistory.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/data/samples/analysisHistory.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { AnalysisHistoryItem, AnalysisHistoryMeta } from "@/components/DashBoard/analysis-history";
 
 export const SAMPLE_HISTORY: AnalysisHistoryItem[] = [
@@ -28868,10 +28868,10 @@ export const SAMPLE_HISTORY: AnalysisHistoryItem[] = [
 ];
 export const SAMPLE_META: AnalysisHistoryMeta = { nextCursor: null, hasMore: false };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/hooks
-cat > ./apps/web/src/hooks/useDebouncedValue.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/hooks/useDebouncedValue.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useState } from "react";
@@ -28885,10 +28885,10 @@ export function useDebouncedValue<T>(value: T, delayMs: number): T {
     return debounced;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/hooks
-cat > ./apps/web/src/hooks/useIsClient.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/hooks/useIsClient.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { useSyncExternalStore } from "react";
 
 const subscribe = () => () => {};
@@ -28896,10 +28896,10 @@ const subscribe = () => () => {};
 /** false on the server and during hydration, true on the client afterwards. */
 export const useIsClient = () => useSyncExternalStore(subscribe, () => true, () => false);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/hooks
-cat > ./apps/web/src/hooks/useIsMobile.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/hooks/useIsMobile.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useState } from "react";
@@ -28919,10 +28919,10 @@ export function useIsMobile(breakpoint = 768) {
     return isMobile;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/analysisStatus.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/analysisStatus.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useCapabilities } from "./query";
@@ -28940,10 +28940,10 @@ export const ANALYSIS_LIVE_COPY = {
     faq: "Yes. Sign in with Google, paste your code in the dashboard and press Analyze. A daily limit applies, and repeating an analysis of the same code is free.",
 } as const;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/api
-cat > ./apps/web/src/lib/api/client.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/api/client.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { CSRF_HEADER_NAME, ERROR_CODES, ErrorResponseSchema, REQUEST_ID_HEADER, RETRY_AFTER_HEADER, type ErrorCode } from "@algoforge/contracts";
 import { API_BASE_URL } from "./config";
@@ -29120,10 +29120,10 @@ export type ApiClient = ReturnType<typeof createApiClient>;
 /** The app-wide client. When a 401 cannot be fixed by refreshing, the AuthProvider is told so it can show the guest state. */
 export const apiClient: ApiClient = createApiClient({ onSessionExpired: notifySessionExpired });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/api
-cat > ./apps/web/src/lib/api/config.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/api/config.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Where the API lives.
  *  - NEXT_PUBLIC_API_URL unset or empty: same-origin ("/api/..."), the default; Phase 4 adds the Next.js rewrite.
@@ -29138,10 +29138,10 @@ export function resolveApiBaseUrl(value: string | undefined): string {
 // A literal process.env access so Next can inline it in client code.
 export const API_BASE_URL: string = resolveApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/api
-cat > ./apps/web/src/lib/api/csrf.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/api/csrf.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { CSRF_COOKIE_NAME } from "@algoforge/contracts";
 
 /** Reads one cookie from a cookie header string. Pure, so it is testable without a DOM. */
@@ -29166,10 +29166,10 @@ export function getCsrfToken(): string | null {
   return readCookie(document.cookie, CSRF_COOKIE_NAME);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/api
-cat > ./apps/web/src/lib/api/endpoints.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/api/endpoints.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import {
   AlgorithmDetailResponseSchema,
   AlgorithmListResponseSchema,
@@ -29305,10 +29305,10 @@ export function createEndpoints(client: ApiClient) {
 
 export const endpoints = createEndpoints(apiClient);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/api
-cat > ./apps/web/src/lib/api/errors.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/api/errors.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { ErrorCode, ErrorDetail, QuotaInfo } from "@algoforge/contracts";
 
 /** The API answered with a non-2xx status. Always carries the typed error envelope when the API sent one. */
@@ -29399,10 +29399,10 @@ export function errorMessage(error: unknown): string {
   return "Something went wrong.";
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/api
-cat > ./apps/web/src/lib/api/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/api/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export { API_BASE_URL, resolveApiBaseUrl } from "./config";
 export { ApiError, NetworkError, ResponseValidationError, errorMessage, isApiError } from "./errors";
 export { getCsrfToken, readCookie } from "./csrf";
@@ -29411,10 +29411,10 @@ export type { ApiClient, ApiClientOptions, QueryParams, RequestOptions } from ".
 export { createEndpoints, endpoints } from "./endpoints";
 export type { PageParams } from "./endpoints";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/assistant
-cat > ./apps/web/src/lib/assistant/algorithmContext.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/assistant/algorithmContext.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 const KEY = "algoforge:assistant:algorithm";
 
 type Reader = Pick<Storage, "getItem">;
@@ -29449,10 +29449,10 @@ export function recallAlgorithm(currentScript: string | null, storage: Reader | 
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/assistant
-cat > ./apps/web/src/lib/assistant/context-core.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/assistant/context-core.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { LIMITS, type AnalysisLanguage, type ExplainContext } from "@algoforge/contracts";
 
 /** Plain data the assistant context is made from. Kept free of stores so it is easy to test. */
@@ -29484,10 +29484,10 @@ export function assembleContext(s: ContextSources): ExplainContext {
   return ctx;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/assistant
-cat > ./apps/web/src/lib/assistant/context.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/assistant/context.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { ExplainContext } from "@algoforge/contracts";
 import { visualizer } from "@/components/visualizers/engine/instance";
 import { currentMessages, progressOf } from "@/components/visualizers/engine/selectors";
@@ -29515,10 +29515,10 @@ export function readSources(): ContextSources {
 
 export const readAssistantContext = (): ExplainContext => assembleContext(readSources());
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/assistant
-cat > ./apps/web/src/lib/assistant/suggestions.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/assistant/suggestions.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { ContextSources } from "./context-core";
 
 const MAX_CHIPS = 3;
@@ -29555,10 +29555,10 @@ export function suggestionsFor(s: ContextSources): string[] {
   return out.slice(0, MAX_CHIPS);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/async.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/async.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /** Resolves true after `ms`, or false right away (timer cleared) when `signal` aborts. */
 export function wait(ms: number, signal?: AbortSignal): Promise<boolean> {
     return new Promise((resolve) => {
@@ -29575,10 +29575,10 @@ export function wait(ms: number, signal?: AbortSignal): Promise<boolean> {
     });
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/auth
-cat > ./apps/web/src/lib/auth/AuthProvider.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/auth/AuthProvider.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -29753,10 +29753,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/auth
-cat > ./apps/web/src/lib/auth/featureState.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/auth/featureState.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { CapabilitiesResponse } from "@algoforge/contracts";
 
 /** The capabilities that gate UI features (a subset of the keys of GET /api/meta/capabilities). */
@@ -29793,10 +29793,10 @@ export function resolveFeatureState(feature: FeatureKey, input: FeatureInputs): 
   return "ready";
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/auth
-cat > ./apps/web/src/lib/auth/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/auth/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export { AuthProvider, useAuth } from "./AuthProvider";
 export type { AuthContextValue, AuthStatus, LoginModalOptions } from "./AuthProvider";
 export { useFeatureState } from "./useFeatureState";
@@ -29805,10 +29805,10 @@ export type { FeatureInputs, FeatureKey, FeatureState } from "./featureState";
 export { AUTH_ERROR_MESSAGES, buildLoginUrl, readAuthError, stripAuthError } from "./loginUrl";
 export { notifySessionExpired, onSessionExpired } from "./sessionEvents";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/auth
-cat > ./apps/web/src/lib/auth/loginUrl.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/auth/loginUrl.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import {
   AUTH_ERROR_PARAM,
   AuthErrorCodeSchema,
@@ -29846,10 +29846,10 @@ export function stripAuthError(href: string): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/auth
-cat > ./apps/web/src/lib/auth/sessionEvents.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/auth/sessionEvents.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 type Listener = () => void;
 
 const listeners = new Set<Listener>();
@@ -29866,10 +29866,10 @@ export function notifySessionExpired(): void {
   for (const listener of [...listeners]) listener();
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/auth
-cat > ./apps/web/src/lib/auth/useFeatureState.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/auth/useFeatureState.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { MOCK_DATA_ENABLED } from "../featureFlags";
@@ -29894,10 +29894,10 @@ export function useFeatureState(feature: FeatureKey, options: { uiReady: boolean
   });
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export type GrowthFn = (n: number) => number;
 /** Upper bound of the chart's y axis; fast-growing classes are clipped here. */
 export const CHART_CAP = 100;
@@ -29956,10 +29956,10 @@ export const canonicalLabel = (raw: string): string | null => {
     return id ? GROWTH[id].label : null;
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/device.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/device.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export function isMobileDevice(): boolean {
     if (typeof navigator === "undefined") return false;
 
@@ -29974,10 +29974,10 @@ export function isMobileDevice(): boolean {
     // iPadOS 13+ reports itself as a Mac
     return nav.platform === "MacIntel" && nav.maxTouchPoints > 1;
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/featureFlags.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/featureFlags.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Development-only switch for fixed sample content (sample report, sample history, preview chat).
  * It never decides whether a feature is AVAILABLE: GET /api/meta/capabilities does
@@ -29991,17 +29991,17 @@ export function resolveMockFlag(nodeEnv: string | undefined, override: string | 
 // Literal process.env accesses so Next can inline them in client code.
 export const MOCK_DATA_ENABLED = resolveMockFlag(process.env.NODE_ENV, process.env.NEXT_PUBLIC_ENABLE_MOCK_DATA);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/featureStatus.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/featureStatus.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export type FeatureStatus = "available" | "preview" | "planned";
 export const STATUS_LABEL: Record<FeatureStatus, string> = { available: "Available", preview: "Preview", planned: "Planned" };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/fonts.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/fonts.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 const FALLBACK = 'ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace';
 type Read = () => string;
 
@@ -30016,10 +30016,10 @@ export function resolveMonoFontFamily(read: Read = readRoot): string {
     return read().trim() || FALLBACK;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/lenis.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/lenis.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type Lenis from "lenis";
 
 let lenis: Lenis | null = null;
@@ -30032,10 +30032,10 @@ export function getLenis() {
     return lenis;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/markdown
-cat > ./apps/web/src/lib/markdown/markdown.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/markdown/markdown.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * A small, safe Markdown subset for assistant answers: headings, paragraphs, lists, fenced code,
  * `code`, **bold**, *italic* and links. The result is a plain AST that React renders as elements,
@@ -30179,10 +30179,10 @@ export function parseBlocks(src: string): Block[] {
   return blocks;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/navEvents.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/navEvents.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /** The dashboard reads ?tab and ?viz. Pages that change them without a remount fire NAV_EVENT. */
 export const NAV_EVENT = "algoforge:navigate";
 
@@ -30204,17 +30204,17 @@ export function dropParams(names: readonly string[]): void {
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/productFacts.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/productFacts.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /** Numbers shown on the landing page. productFacts.test.ts checks them against the real code so they cannot drift. */
 export const PRODUCT_FACTS = { structures: 11, speedRange: "0.25×–4×" } as const;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/query
-cat > ./apps/web/src/lib/query/hooks.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/query/hooks.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -30336,10 +30336,10 @@ export function usePublicShare(shareId: string) {
   });
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/query
-cat > ./apps/web/src/lib/query/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/query/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export { QueryProvider } from "./QueryProvider";
 export { QueryBoundary } from "./QueryBoundary";
 export type { QueryStateLike } from "./QueryBoundary";
@@ -30347,10 +30347,10 @@ export { createQueryClient, retryDelayMs, shouldRetry } from "./queryClient";
 export { queryKeys } from "./keys";
 export { useAlgorithm, useAlgorithmCatalog, useAlgorithms, useAnalysis, useAnalysisHistory, useAnalysisQuota, useCapabilities, useCategories, useExplainSessions, useVisualizations, useTargetShares, usePublicShare } from "./hooks";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/query
-cat > ./apps/web/src/lib/query/keys.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/query/keys.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { AlgorithmListQuery } from "@algoforge/contracts";
 
 /** One place for every cache key, so invalidation stays predictable. */
@@ -30371,10 +30371,10 @@ export const queryKeys = {
   publicShare: (shareId: string) => ["share", "public", shareId] as const,
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/query
-cat > ./apps/web/src/lib/query/QueryBoundary.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/query/QueryBoundary.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import type { ReactNode } from "react";
@@ -30415,10 +30415,10 @@ export function QueryBoundary({ query, children, loadingLabel = "Loading…" }: 
   return <>{children}</>;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/query
-cat > ./apps/web/src/lib/query/queryClient.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/query/queryClient.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { QueryClient } from "@tanstack/react-query";
 import { ApiError, NetworkError } from "../api/errors";
 
@@ -30449,10 +30449,10 @@ export function createQueryClient(): QueryClient {
   });
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/query
-cat > ./apps/web/src/lib/query/QueryProvider.tsx <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/query/QueryProvider.tsx <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useState, type ReactNode } from "react";
@@ -30465,10 +30465,10 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/reducedMotion.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/reducedMotion.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import gsap from "gsap";
 import { useSyncExternalStore } from "react";
 
@@ -30500,10 +30500,10 @@ export function settleIfReduced(targets: Parameters<typeof gsap.set>[0]): boolea
     return true;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/search
-cat > ./apps/web/src/lib/search/items.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/search/items.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { SearchResponse } from "@algoforge/contracts";
 
 export interface SearchResultItem {
@@ -30525,10 +30525,10 @@ export function toSearchItems(response: SearchResponse): SearchResultItem[] {
     }));
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/search
-cat > ./apps/web/src/lib/search/useSearch.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/search/useSearch.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useState } from "react";
@@ -30572,10 +30572,10 @@ export function useSearch(query: string, enabled = true) {
     };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/share
-cat > ./apps/web/src/lib/share/target.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/share/target.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { ShareType } from "@algoforge/contracts";
 
 export interface ShareTarget {
@@ -30614,10 +30614,10 @@ export function shareHintFor(feature: ShareFeature): string {
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/site.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/site.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export const SITE = { name: "AlgoForge", year: new Date().getFullYear() } as const;
 export const DASHBOARD_HREF = "/dashboard";
 
@@ -30629,10 +30629,10 @@ export interface SocialLink {
 /** Add real profile URLs here. The footer renders only what is listed. */
 export const SOCIAL_LINKS: readonly SocialLink[] = [];
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/split.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/split.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export const SPLIT = { min: 25, max: 70, default: 35, key: "algoforge:dashboard:split" } as const;
 
 export const clampPct = (v: number, min: number = SPLIT.min, max: number = SPLIT.max) => Math.min(max, Math.max(min, v));
@@ -30690,10 +30690,10 @@ export function saveSplit(value: number, storage: Writer | null = browserStorage
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export type IconSvgObject =
     | [
           string,
@@ -30708,10 +30708,10 @@ export type IconSvgObject =
           },
       ])[];
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib
-cat > ./apps/web/src/lib/utils.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/utils.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
@@ -30719,10 +30719,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/workspace
-cat > ./apps/web/src/lib/workspace/analysis-run.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/workspace/analysis-run.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { QueryClient } from "@tanstack/react-query";
 import { checkRunnableCode } from "@algoforge/contracts";
 import { endpoints } from "../api/endpoints";
@@ -30760,10 +30760,10 @@ export async function runAnalysis(queryClient: QueryClient): Promise<void> {
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/workspace
-cat > ./apps/web/src/lib/workspace/code-limits.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/workspace/code-limits.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // Phase 0b: frontend side of the code-size gate (editor, analysis, visualizer).
 "use client";
 
@@ -30786,10 +30786,10 @@ export function useCodeLimits(): CodeLimitsState {
   );
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/workspace
-cat > ./apps/web/src/lib/workspace/draft-storage.test.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/workspace/draft-storage.test.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { describe, expect, it } from "vitest";
 import { DRAFT_KEY, clearDraft, loadDraft, parseDraft, saveDraft, type LocalDraft } from "./draft-storage";
 
@@ -30827,10 +30827,10 @@ describe("draft storage", () => {
   });
 });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/workspace
-cat > ./apps/web/src/lib/workspace/draft-storage.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/workspace/draft-storage.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { AnalysisLanguage } from "@algoforge/contracts";
 
 export const DRAFT_KEY = "algoforge:draft:v1";
@@ -30898,10 +30898,10 @@ export function clearDraft(storage: Remover | undefined = browserStorage()): voi
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/workspace
-cat > ./apps/web/src/lib/workspace/failure.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/workspace/failure.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { RunFailure } from "./store";
 import { errorMessage, isApiError } from "../api/errors";
 
@@ -30917,10 +30917,10 @@ export function failureFrom(error: unknown, now: number = Date.now()): RunFailur
   return { message: errorMessage(error), code: null, retryAt: null };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/workspace
-cat > ./apps/web/src/lib/workspace/store.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/workspace/store.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { create } from "zustand";
 import type { AnalysisLanguage, AnalysisResult, ErrorCode } from "@algoforge/contracts";
 
@@ -31082,10 +31082,10 @@ export const useWorkspace = create<WorkspaceStore>()((set) => ({
   reset: () => set(initial()),
 }));
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/workspace
-cat > ./apps/web/src/lib/workspace/useWorkspaceDraft.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/workspace/useWorkspaceDraft.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -31213,10 +31213,10 @@ export function useWorkspaceDraft(): void {
   }, []);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web/src/lib/workspace
-cat > ./apps/web/src/lib/workspace/VisualizerApi.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/src/lib/workspace/VisualizerApi.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -31325,10 +31325,10 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
     return { visualize, loading, error };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./apps/web
-cat > ./apps/web/tailwind.config.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./apps/web/tailwind.config.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Config } from "tailwindcss";
 import tailwindAnimate from "tailwindcss-animate";
 
@@ -31432,10 +31432,10 @@ const config: Config = {
 
 export default config;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p .
-cat > ./package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./package.json <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 {
   "name": "algoforge",
   "version": "1.0.0",
@@ -31479,10 +31479,10 @@ cat > ./package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/analysis
-cat > ./packages/analysis/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/analysis/package.json <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 {
   "name": "@algoforge/analysis",
   "version": "1.0.0",
@@ -31493,15 +31493,15 @@ cat > ./packages/analysis/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f05
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/analysis/src
-cat > ./packages/analysis/src/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/analysis/src/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "./schema";
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/analysis/src
-cat > ./packages/analysis/src/schema.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/analysis/src/schema.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 
 export const AnalysisLanguageSchema = z.enum(["javascript", "python"]);
@@ -31611,10 +31611,10 @@ export type AnalysisRecord = z.infer<typeof AnalysisRecordSchema>;
 export type SharedAnalysis = z.infer<typeof SharedAnalysisSchema>;
 export type AnalysisHistoryItem = z.infer<typeof AnalysisHistoryItemSchema>;
 export type AnalysisHistoryResponse = z.infer<typeof AnalysisHistoryResponseSchema>;
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts
-cat > ./packages/contracts/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/package.json <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 {
   "name": "@algoforge/contracts",
   "version": "1.0.0",
@@ -31637,10 +31637,10 @@ cat > ./packages/contracts/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f0
   }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/admin.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/admin.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { IsoDateTimeSchema, pageQuerySchema, paginatedResponse } from "./common";
 import { UserRoleSchema } from "./auth";
@@ -31665,10 +31665,10 @@ export const AdminRoleChangeResponseSchema = z.object({
 export type AdminUser = z.infer<typeof AdminUserSchema>;
 export type AdminUserListResponse = z.infer<typeof AdminUserListResponseSchema>;
 export type AdminRoleChangeResponse = z.infer<typeof AdminRoleChangeResponseSchema>;
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/algorithms.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/algorithms.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { CursorSchema, paginatedResponse } from "./common";
 import { LIMITS } from "./limits";
@@ -31782,10 +31782,10 @@ export type AlgorithmListQuery = z.input<typeof AlgorithmListQuerySchema>;
 export type CreateAlgorithmRequest = z.infer<typeof CreateAlgorithmRequestSchema>;
 export type UpdateAlgorithmRequest = z.infer<typeof UpdateAlgorithmRequestSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/analysis.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/analysis.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import {
   AnalysisHistoryItemSchema,
@@ -31882,10 +31882,10 @@ export type ShareUrlResponse = z.infer<typeof ShareUrlResponseSchema>;
 export const AnalysisReportSchema = z.object({ language: AnalysisLanguageSchema, result: AnalysisResultSchema });
 export type AnalysisReport = z.infer<typeof AnalysisReportSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/auth.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/auth.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 
 export const UserRoleSchema = z.enum(["USER", "ADMIN"]);
@@ -31920,10 +31920,10 @@ export const AuthStartQuerySchema = z.object({
   returnTo: z.string().optional().describe("Internal path to return to after sign-in. Anything unsafe is replaced by /dashboard."),
 });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/capabilities.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/capabilities.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 
 /** Contract for Phase 4 (GET /api/meta/capabilities). */
@@ -31936,10 +31936,10 @@ export const CapabilitiesResponseSchema = z.object({
 });
 export type CapabilitiesResponse = z.infer<typeof CapabilitiesResponseSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/categories.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/categories.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { IsoDateTimeSchema, listResponse } from "./common";
 
@@ -31968,10 +31968,10 @@ export const UpdateCategoryRequestSchema = CreateCategoryRequestSchema.partial()
 export type CreateCategoryRequest = z.infer<typeof CreateCategoryRequestSchema>;
 export type UpdateCategoryRequest = z.infer<typeof UpdateCategoryRequestSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/common.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/common.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import type { PageSizeLimits } from "./limits";
 
@@ -32003,10 +32003,10 @@ export const IdParamsSchema = z.object({ id: z.string().min(1) });
 export const SlugParamsSchema = z.object({ slug: z.string().min(1) });
 export const ShareIdParamsSchema = z.object({ shareId: z.string().min(1) });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/drafts.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/drafts.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { AnalysisLanguageSchema } from "@algoforge/analysis";
 import { IsoDateTimeSchema } from "./common";
@@ -32030,10 +32030,10 @@ export type WorkspaceDraftResponse = z.infer<typeof WorkspaceDraftResponseSchema
 export type SaveWorkspaceDraftRequest = z.infer<typeof SaveWorkspaceDraftRequestSchema>;
 export type SaveWorkspaceDraftResponse = z.infer<typeof SaveWorkspaceDraftResponseSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/errors.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/errors.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { IsoDateTimeSchema } from "./common";
 
@@ -32105,10 +32105,10 @@ export const ErrorResponseSchema = z.object({
 });
 export type ErrorResponse = z.infer<typeof ErrorResponseSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/explain.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/explain.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { AnalysisLanguageSchema } from "@algoforge/analysis";
 import { IsoDateTimeSchema, pageQuerySchema, paginatedResponse } from "./common";
@@ -32186,10 +32186,10 @@ export type SendMessageRequest = z.infer<typeof SendMessageRequestSchema>;
 export type SendMessageResponse = z.infer<typeof SendMessageResponseSchema>;
 export type SharedExplainSessionResponse = z.infer<typeof SharedExplainSessionResponseSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/health.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/health.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { IsoDateTimeSchema } from "./common";
 
@@ -32200,10 +32200,10 @@ export const ReadyResponseSchema = z.object({
   timestamp: IsoDateTimeSchema,
 });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "./limits";
 export * from "./common";
 export * from "./errors";
@@ -32226,10 +32226,10 @@ export * from "./registry";
 export * from "./routes";
 export * from "./openapi";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/limits.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/limits.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * The single source of truth for every size, length and pagination limit.
  * The API validators, the Express body parser, the shared visualizer compiler and the frontend read these.
@@ -32315,10 +32315,10 @@ export const CAPABILITY_LIMITS = {
   messageMaxChars: LIMITS.message.maxChars,
 } as const;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/openapi.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/openapi.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { ACCESS_COOKIE_NAME, CSRF_HEADER_NAME, REQUEST_ID_HEADER, RETRY_AFTER_HEADER } from "./common";
 import { SCHEMA_REGISTRY } from "./registry";
@@ -32437,10 +32437,10 @@ export function buildOpenApiDocument(options: OpenApiOptions = {}): OpenApiDocum
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/registry.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/registry.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { z } from "zod";
 import { AdminRoleChangeRequestSchema, AdminRoleChangeResponseSchema, AdminUserListResponseSchema, AdminUserSchema } from "./admin";
 import { AlgorithmDetailResponseSchema, AlgorithmExecutionResponseSchema, AlgorithmListResponseSchema, AlgorithmSummarySchema, CreateAlgorithmRequestSchema, UpdateAlgorithmRequestSchema } from "./algorithms";
@@ -32517,10 +32517,10 @@ export const SCHEMA_REGISTRY = {
   ReadyResponse: ReadyResponseSchema,
 } as const satisfies Record<string, z.ZodType>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/return-to.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/return-to.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { AUTH_ERROR_PARAM } from "./auth";
 
 /**
@@ -32580,10 +32580,10 @@ export function appendAuthError(path: string, code: string): string {
   return `${url.pathname}${url.search}`;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/routes.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/routes.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { z } from "zod";
 import { AdminRoleChangeRequestSchema, AdminRoleChangeResponseSchema, AdminUserListQuerySchema, AdminUserListResponseSchema } from "./admin";
 import { AlgorithmDetailResponseSchema, AlgorithmExecutionResponseSchema, AlgorithmLangQuerySchema, AlgorithmListQuerySchema, AlgorithmListResponseSchema, CreateAlgorithmRequestSchema, UpdateAlgorithmRequestSchema } from "./algorithms";
@@ -32699,10 +32699,10 @@ export const routes: readonly RouteDef[] = [
 
 export const toExpressPath = (path: string): string => path.replace(/\{(\w+)\}/g, ":$1");
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/search.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/search.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { LIMITS } from "./limits";
 
@@ -32721,10 +32721,10 @@ export const SearchQuerySchema = z.object({
 export type SearchResult = z.infer<typeof SearchResultSchema>;
 export type SearchResponse = z.infer<typeof SearchResponseSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/shares.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/shares.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { IsoDateTimeSchema, listResponse } from "./common";
 import { SharedAnalysisResponseSchema } from "./analysis";
@@ -32795,10 +32795,10 @@ export type PublicCreator = z.infer<typeof PublicCreatorSchema>;
 export type SharedVisualizationResponse = z.infer<typeof SharedVisualizationResponseSchema>;
 export type PublicShareResponse = z.infer<typeof PublicShareResponseSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/stored-results.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/stored-results.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { AnalysisResultSchema, type AnalysisResult } from "@algoforge/analysis";
 
@@ -32832,10 +32832,10 @@ export function parseStoredAnalysisResult(raw: unknown): ParsedStoredAnalysisRes
   return legacy.success ? { status: "ok", version: 0, result: legacy.data } : { status: "unreadable", version: null, reason: "invalid" };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/users.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/users.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { SafeUserSchema } from "@algoforge/analysis";
 import { IsoDateTimeSchema } from "./common";
@@ -32861,10 +32861,10 @@ export const DeviceSessionSchema = z.object({
 export const DeviceSessionListResponseSchema = z.object({ data: z.array(DeviceSessionSchema) });
 export type DeviceSession = z.infer<typeof DeviceSessionSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/contracts/src
-cat > ./packages/contracts/src/visualizations.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/contracts/src/visualizations.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { z } from "zod";
 import { AnalysisLanguageSchema } from "@algoforge/analysis";
 import { IsoDateTimeSchema, pageQuerySchema, paginatedResponse } from "./common";
@@ -32954,49 +32954,48 @@ export const GenerateVisualizationResponseSchema = z.object({
 export type GenerateVisualizationRequest = z.infer<typeof GenerateVisualizationRequestSchema>;
 export type GenerateVisualizationResponse = z.infer<typeof GenerateVisualizationResponseSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db
-cat > ./packages/db/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/package.json <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 {
-  "name": "@algoforge/db",
-  "version": "1.0.0",
-  "private": true,
-  "main": "./src/index.ts",
-  "scripts": {
-    "migrate": "prisma migrate dev",
-    "generate": "prisma generate",
-    "studio": "prisma studio",
-    "build": "prisma generate",
-    "migrate:dev": "prisma migrate dev",
-    "migrate:deploy": "prisma migrate deploy",
-    "seed": "tsx prisma/seed.ts",
-    "reset": "prisma migrate reset",
-    "typecheck": "tsc --noEmit",
-    "make-admin": "tsx prisma/make-admin.ts",
-    "verify:phase5": "tsx prisma/verify-phase5.ts",
-    "backfill:phase5": "tsx prisma/run-backfill.ts"
-  },
-  "dependencies": {
-    "@prisma/client": "5.22.0",
-    "@algoforge/visualizer-core": "workspace:*"
-  },
-  "devDependencies": {
-    "@algoforge/visualizer-core": "workspace:*",
-    "@types/node": "^24.0.0",
-    "prisma": "^5.22.0",
-    "tsx": "^4.20.0",
-    "typescript": "^5.9.3"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
-  }
+    "name": "@algoforge/db",
+    "version": "1.0.0",
+    "private": true,
+    "main": "./src/index.ts",
+    "scripts": {
+        "migrate": "prisma migrate dev",
+        "generate": "prisma generate",
+        "studio": "prisma studio",
+        "build": "prisma generate",
+        "migrate:dev": "prisma migrate dev",
+        "migrate:deploy": "prisma migrate deploy",
+        "seed": "tsx prisma/seed.ts",
+        "reset": "prisma migrate reset",
+        "typecheck": "tsc --noEmit",
+        "make-admin": "tsx prisma/make-admin.ts",
+        "verify:phase5": "tsx prisma/verify-phase5.ts",
+        "backfill:phase5": "tsx prisma/run-backfill.ts"
+    },
+    "dependencies": {
+        "@prisma/client": "5.22.0",
+        "@algoforge/visualizer-core": "workspace:*"
+    },
+    "devDependencies": {
+        "@types/node": "^24.0.0",
+        "prisma": "^5.22.0",
+        "tsx": "^4.20.0",
+        "typescript": "^5.9.3"
+    },
+    "prisma": {
+        "seed": "tsx prisma/seed.ts"
+    }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/prisma/backfills
-cat > ./packages/db/prisma/backfills/phase5_backfill.sql <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/prisma/backfills/phase5_backfill.sql <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 -- Phase 5 rerunnable backfill. Safe to run any number of times:
 --   * only fills NULLs,
 --   * inserts use ON CONFLICT DO NOTHING,
@@ -33074,10 +33073,10 @@ BEGIN
 END
 $phase5$;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/prisma
-cat > ./packages/db/prisma/make-admin.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/prisma/make-admin.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /* Promotes an existing user to ADMIN.
    Usage: pnpm db:make-admin <email>
    The user must have signed in with Google at least once so the account exists. */
@@ -33123,10 +33122,10 @@ main()
   })
   .finally(() => prisma.$disconnect());
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/prisma/migrations/20260501175040_init
-cat > ./packages/db/prisma/migrations/20260501175040_init/migration.sql <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/prisma/migrations/20260501175040_init/migration.sql <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 -- CreateEnum
 CREATE TYPE "Role" AS ENUM ('USER', 'ADMIN');
 
@@ -33371,10 +33370,10 @@ ALTER TABLE "algorithm_tags" ADD CONSTRAINT "algorithm_tags_algorithm_id_fkey" F
 -- AddForeignKey
 ALTER TABLE "algorithm_tags" ADD CONSTRAINT "algorithm_tags_tag_id_fkey" FOREIGN KEY ("tag_id") REFERENCES "tags"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/prisma/migrations/20261104120000_phase4_auth_sessions
-cat > ./packages/db/prisma/migrations/20261104120000_phase4_auth_sessions/migration.sql <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/prisma/migrations/20261104120000_phase4_auth_sessions/migration.sql <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 -- Phase 4: auth and sessions.
 -- Rollback (manual): DROP INDEX "sessions_expires_at_idx"; DROP INDEX "sessions_rotated_from_id_idx";
 --                    ALTER TABLE "sessions" DROP COLUMN "created_at"; ALTER TABLE "users" DROP COLUMN "last_login_at";
@@ -33391,10 +33390,10 @@ CREATE INDEX "sessions_rotated_from_id_idx" ON "sessions"("rotated_from_id");
 -- CreateIndex
 CREATE INDEX "sessions_expires_at_idx" ON "sessions"("expires_at");
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/prisma/migrations/20261104144224_phase5_data_model
-cat > ./packages/db/prisma/migrations/20261104144224_phase5_data_model/migration.sql <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/prisma/migrations/20261104144224_phase5_data_model/migration.sql <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 -- Phase 5: data model evolution.
 -- ADDITIVE ONLY. Nothing is dropped, truncated or rewritten destructively.
 -- Rollback notes: docs/phase5-data-model.md
@@ -33652,11 +33651,11 @@ BEGIN
 END
 $phase5$;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/prisma/migrations/20261116000000_phase1_foundation
-cat > ./packages/db/prisma/migrations/20261116000000_phase1_foundation/migration.sql <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
--- Phase 1: separate visualization quota, drop the unused context columns, add workspace drafts.
+cat > ./packages/db/prisma/migrations/20261116000000_phase1_foundation/migration.sql <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
+-- Phase 1: separate visualization quota, drop unused context columns, add workspace drafts.
 
 ALTER TYPE "AiFeature" ADD VALUE IF NOT EXISTS 'visualize';
 
@@ -33664,7 +33663,7 @@ ALTER TABLE "explanation_sessions" DROP COLUMN IF EXISTS "context_type";
 ALTER TABLE "explanation_sessions" DROP COLUMN IF EXISTS "context_id";
 DROP TYPE IF EXISTS "ExplanationContextType";
 
-CREATE TABLE "workspace_drafts" (
+CREATE TABLE IF NOT EXISTS "workspace_drafts" (
     "user_id" TEXT NOT NULL,
     "language" TEXT NOT NULL,
     "codes" JSONB NOT NULL,
@@ -33673,14 +33672,20 @@ CREATE TABLE "workspace_drafts" (
     CONSTRAINT "workspace_drafts_pkey" PRIMARY KEY ("user_id")
 );
 
-ALTER TABLE "workspace_drafts"
-    ADD CONSTRAINT "workspace_drafts_user_id_fkey"
-    FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'workspace_drafts_user_id_fkey'
+  ) THEN
+    ALTER TABLE "workspace_drafts"
+      ADD CONSTRAINT "workspace_drafts_user_id_fkey"
+      FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/prisma
-cat > ./packages/db/prisma/run-backfill.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/prisma/run-backfill.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /* Re-runs the Phase 5 backfill. Idempotent. Usage: pnpm db:backfill:phase5
    Run it again right before the Phase 8 / Phase 9 cutovers to pick up rows written since the migration. */
 import { readFileSync } from "node:fs";
@@ -33700,10 +33705,10 @@ main()
   })
   .finally(() => prisma.$disconnect());
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/prisma
-cat > ./packages/db/prisma/schema.prisma <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/prisma/schema.prisma <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // filename: packages/db/prisma/schema.prisma
 
 generator client {
@@ -34064,10 +34069,10 @@ model WorkspaceDraft {
   @@map("workspace_drafts")
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/prisma
-cat > ./packages/db/prisma/seed.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/prisma/seed.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /* Development seed. Idempotent (upserts with fixed ids). Refuses to run in production.
    Creates: 3 categories, 6 published algorithms (3 with visualizer scripts), 2 demo users,
    2 analyses, 2 chat sessions with 6 messages, 2 visualizations (one a fork),
@@ -34075,8 +34080,8 @@ cat > ./packages/db/prisma/seed.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56
    Sessions/accounts are intentionally not seeded (they hold auth tokens). */
 import { createHash } from "crypto";
 import { prisma, Difficulty, Role, Prisma } from "../src/index";
-import { CATALOG_SCRIPTS } from "@algoforge/visualizer-core/src/catalog-scripts";
-import { ... } from '@algoforge/visualizer-core/catalog-scripts';
+import { CATALOG_SCRIPTS } from "@algoforge/visualizer-core/src/catalog-scripts/index";
+
 if (process.env.NODE_ENV === "production") {
   console.error("Refusing to seed: NODE_ENV=production.");
   process.exit(1);
@@ -34221,43 +34226,6 @@ const dfsPy = `def dfs(graph, start, seen=None):
             order.extend(dfs(graph, nxt, seen))
     return order`;
 
-// Visualizer scripts in the frontend's JSON script format (see Phase 6 for the shared compiler).
-const scripts: Record<string, string> = {
-  "bubble-sort": JSON.stringify(
-    [
-      { step: 1, id: "A", ds: "array", op: "initialize", values: [5, 3, 8, 1] },
-      { step: 2, id: "A", op: "swap", indexA: 0, indexB: 1 },
-      { step: 2, message: "5 > 3, so the two are swapped." },
-      { step: 3, id: "A", op: "swap", indexA: 2, indexB: 3 },
-      { step: 3, message: "8 > 1, so they are swapped." },
-    ],
-    null,
-    2,
-  ),
-  "linear-search": JSON.stringify(
-    [
-      { step: 1, id: "A", ds: "array", op: "initialize", values: [4, 8, 15, 16] },
-      { step: 2, id: "A", op: "highlight", index: 0, color: "#FF430F" },
-      { step: 2, message: "Check index 0: 4 is not 15." },
-      { step: 3, id: "A", op: "highlight", index: 2, color: "#17A34A" },
-      { step: 3, message: "Index 2 holds 15: found." },
-    ],
-    null,
-    2,
-  ),
-  "binary-search": JSON.stringify(
-    [
-      { step: 1, id: "A", ds: "array", op: "initialize", values: [1, 3, 5, 7, 9, 11] },
-      { step: 2, id: "A", op: "highlight", index: 2, color: "#FF430F" },
-      { step: 2, message: "mid = 2 holds 5, which is smaller than 9: search the right half." },
-      { step: 3, id: "A", op: "highlight", index: 4, color: "#17A34A" },
-      { step: 3, message: "mid = 4 holds 9: found." },
-    ],
-    null,
-    2,
-  ),
-};
-
 const algorithms = [
   { slug: "bubble-sort", name: "Bubble Sort", categoryId: "sorting", difficulty: Difficulty.beginner,
     description: "Repeatedly swaps adjacent elements that are out of order until the array is sorted.",
@@ -34311,7 +34279,8 @@ async function main() {
   let order = 0;
   for (const a of algorithms) {
     order += 1;
-    const script = CATALOG_SCRIPTS[a.slug] ?? scripts[a.slug] ?? null;
+    const script = CATALOG_SCRIPTS[a.slug] ?? null;
+
     const fields = {
       name: a.name, description: a.description, categoryId: a.categoryId, difficulty: a.difficulty,
       isPublished: true, timeBest: a.timeBest, timeAverage: a.timeAverage, timeWorst: a.timeWorst,
@@ -34421,14 +34390,14 @@ async function main() {
     where: { id: "seed_viz_1" }, update: {},
     create: {
       id: "seed_viz_1", userId: learner.id, title: "Bubble sort, first pass", description: "Two swaps on a four-element array.",
-      script: scripts["bubble-sort"], structures: json(structures), stepCount: 3, schemaVersion: 1,
+      script: CATALOG_SCRIPTS["bubble-sort"], structures: json(structures), stepCount: 3, schemaVersion: 1,
     },
   });
   await prisma.visualization.upsert({
     where: { id: "seed_viz_2" }, update: {},
     create: {
       id: "seed_viz_2", userId: admin.id, title: "Bubble sort (copy)", description: "A fork of the learner's visualization.",
-      script: scripts["bubble-sort"], structures: json(structures), stepCount: 3, schemaVersion: 1, forkedFromId: "seed_viz_1",
+      script: CATALOG_SCRIPTS["bubble-sort"], structures: json(structures), stepCount: 3, schemaVersion: 1, forkedFromId: "seed_viz_1",
     },
   });
   await prisma.share.upsert({
@@ -34463,10 +34432,10 @@ main()
   .catch((e) => { console.error(e); process.exitCode = 1; })
   .finally(() => prisma.$disconnect());
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/prisma
-cat > ./packages/db/prisma/verify-phase5.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/prisma/verify-phase5.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /* Verifies Phase 5 data invariants. Exit code 1 when any check finds violations.
    Usage: pnpm db:verify:phase5 */
 import { prisma } from "../src/index";
@@ -34529,10 +34498,10 @@ main()
   })
   .finally(() => prisma.$disconnect());
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/db/src
-cat > ./packages/db/src/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/db/src/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
@@ -34553,10 +34522,10 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export * from "@prisma/client";
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/forge
-cat > ./packages/forge/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/forge/package.json <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 {
     "name": "@algoforge/forge",
     "version": "1.0.0",
@@ -34567,17 +34536,17 @@ cat > ./packages/forge/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e5
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/forge/src
-cat > ./packages/forge/src/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/forge/src/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export * from "./types";
 export * from "./schemas";
 export * from "./recorder";
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/forge/src
-cat > ./packages/forge/src/recorder.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/forge/src/recorder.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type {
   Step,
   StructureState,
@@ -34765,10 +34734,10 @@ export class ForgeRecorder {
     return (this.state[id] as QueueState).values;
   }
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/forge/src
-cat > ./packages/forge/src/schemas.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/forge/src/schemas.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // filename: packages/forge/src/schemas.ts
 
 import { z } from "zod";
@@ -35060,10 +35029,10 @@ export type AlgorithmListItem = z.infer<typeof AlgorithmListItemSchema>;
 export type AlgorithmDetail = z.infer<typeof AlgorithmDetailSchema>;
 export type AlgorithmExecution = z.infer<typeof AlgorithmExecutionSchema>;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/forge/src
-cat > ./packages/forge/src/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/forge/src/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export type StructureType =
   | "array"
   | "linkedList"
@@ -35257,10 +35226,10 @@ export interface AlgorithmInput {
 }
 
 export type Difficulty = "beginner" | "intermediate" | "advanced";
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core
-cat > ./packages/visualizer-core/package.json <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/package.json <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 {
   "name": "@algoforge/visualizer-core",
   "version": "1.0.0",
@@ -35287,14 +35256,17 @@ cat > ./packages/visualizer-core/package.json <<'__ALGOFORGE_1410758e784033c1f3c
     "./catalog-scripts": {
       "types": "./src/catalog-scripts/index.ts",
       "default": "./src/catalog-scripts/index.ts"
+    },
+    "./src/*": {
+      "types": "./src/*.ts",
+      "default": "./src/*.ts"
     }
   }
 }
-
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src
-cat > ./packages/visualizer-core/src/analyze.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/analyze.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { LIMITS as CONTRACT_LIMITS } from "@algoforge/contracts/src/limits";
 import type { Diagnostic } from "./core/types";
 import { compileScript } from "./script/compile";
@@ -35340,10 +35312,10 @@ export function analyzeScript(text: string): ScriptAnalysis {
   };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/array
-cat > ./packages/visualizer-core/src/array/arrayEngine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/array/arrayEngine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type {
     Anim,
     ArrayState,
@@ -36214,10 +36186,10 @@ export function applyOp(s: ArrayState, op: Op, self: string = ARRAY_ID): Outcome
             );
     }
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/array
-cat > ./packages/visualizer-core/src/array/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/array/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Op } from "./types";
 
 /** Conceptual dynamic-array costs, not measurements. */
@@ -36257,10 +36229,10 @@ export const COMPLEXITY: Record<Op["type"], string> = {
     recolorArrows: "O(arrows): annotation only; no array data is touched.",
     clearArrows: "Annotation only.",
 };
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/array
-cat > ./packages/visualizer-core/src/array/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/array/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Primitive } from "../core/types";
 export type { Primitive };
 
@@ -36386,10 +36358,10 @@ export interface LogEntry {
   after: Primitive[];
   mutated: boolean;
 }
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/array
-cat > ./packages/visualizer-core/src/array/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/array/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { isPrimitive, type Parsed } from "../core/validate";
 import type { Primitive } from "./types";
 
@@ -36411,10 +36383,78 @@ export function parseArrayJson(text: string): Parsed<Primitive[]> {
   return { ok: true, value: v };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
+
+mkdir -p ./packages/visualizer-core/src/catalog-scripts
+cat > ./packages/visualizer-core/src/catalog-scripts/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
+/** Visualizer scripts for the catalog algorithms, keyed by slug. Pure data, no imports. */
+const json = (v: unknown) => JSON.stringify(v, null, 2);
+
+export const CATALOG_SCRIPTS: Record<string, string> = {
+  "bubble-sort": json([
+    { step: 1, id: "A", ds: "array", op: "initialize", values: [5, 3, 8, 1] },
+    { step: 2, id: "A", op: "swap", indexA: 0, indexB: 1 },
+    { step: 2, message: "5 > 3, so the two are swapped." },
+    { step: 3, id: "A", op: "swap", indexA: 2, indexB: 3 },
+    { step: 3, message: "8 > 1, so they are swapped." },
+  ]),
+
+  "linear-search": json([
+    { step: 1, id: "A", ds: "array", op: "initialize", values: [4, 8, 15, 16] },
+    { step: 2, id: "A", op: "highlight", index: 0, color: "#FF430F" },
+    { step: 2, message: "Check index 0: 4 is not 15." },
+    { step: 3, id: "A", op: "highlight", index: 2, color: "#17A34A" },
+    { step: 3, message: "Index 2 holds 15: found." },
+  ]),
+
+  "binary-search": json([
+    { step: 1, id: "A", ds: "array", op: "initialize", values: [1, 3, 5, 7, 9, 11] },
+    { step: 2, id: "A", op: "highlight", index: 2, color: "#FF430F" },
+    { step: 2, message: "mid = 2 holds 5, smaller than 9: search the right half." },
+    { step: 3, id: "A", op: "highlight", index: 4, color: "#17A34A" },
+    { step: 3, message: "mid = 4 holds 9: found." },
+  ]),
+
+  "merge-sort": json([
+    { step: 1, id: "A", ds: "array", op: "initialize", values: [5, 2, 4, 1] },
+    { step: 2, id: "A", op: "swap", indexA: 0, indexB: 1 },
+    { step: 2, message: "Merge [5] and [2] into [2, 5]." },
+    { step: 3, id: "A", op: "swap", indexA: 2, indexB: 3 },
+    { step: 3, message: "Merge [4] and [1] into [1, 4]." },
+    { step: 4, id: "A", op: "update", index: 0, value: 1 },
+    { step: 4, id: "A", op: "update", index: 1, value: 2 },
+    { step: 4, id: "A", op: "update", index: 2, value: 4 },
+    { step: 4, id: "A", op: "update", index: 3, value: 5 },
+    { step: 4, message: "Merge [2, 5] and [1, 4] into [1, 2, 4, 5]." },
+  ]),
+
+  "breadth-first-search": json([
+    { step: 1, id: "G", ds: "graph", op: "initialize", data: { vertices: ["A", "B", "C", "D"], edges: [[0, 1], [0, 2], [1, 3]] } },
+    { step: 1, id: "Q", ds: "queue", op: "enqueue", value: "A" },
+    { step: 1, message: "Start at A: put it in the queue." },
+    { step: 2, id: "Q", op: "dequeue" },
+    { step: 2, id: "G", op: "highlight", color: "#17A34A", vertexId: "v1" },
+    { step: 2, message: "Visit A, then queue its neighbours B and C." },
+    { step: 3, id: "Q", op: "enqueue", value: "B" },
+    { step: 4, id: "Q", op: "enqueue", value: "C" },
+  ]),
+
+  "depth-first-search": json([
+    { step: 1, id: "G", ds: "graph", op: "initialize", data: { vertices: ["A", "B", "C", "D"], edges: [[0, 1], [0, 2], [1, 3]] } },
+    { step: 1, id: "S", ds: "stack", op: "push", value: "A" },
+    { step: 1, message: "Start at A: push it on the stack." },
+    { step: 2, id: "G", op: "highlight", color: "#17A34A", vertexId: "v1" },
+    { step: 2, id: "S", op: "push", value: "B" },
+    { step: 2, message: "Visit A, then go deeper to B." },
+    { step: 3, id: "G", op: "highlight", color: "#17A34A", vertexId: "v2" },
+    { step: 3, id: "S", op: "push", value: "D" },
+    { step: 3, message: "From B go deeper to D." },
+  ]),
+};
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core/adapters
-cat > ./packages/visualizer-core/src/core/adapters/array.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/adapters/array.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { applyOp, createState } from "../../array/arrayEngine";
 import { COMPLEXITY } from "../../array/complexity";
 import type { ArrayState, Op } from "../../array/types";
@@ -36423,10 +36463,10 @@ import { makeAdapter } from "./make";
 export const arrayAdapter = makeAdapter<ArrayState, Op>("array", { single: ["arr"], pair: ["arr1", "arr2"] }, COMPLEXITY, (s, op, self) => applyOp(s, op, self));
 export const createArray = (): ArrayState => createState([]);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core/adapters
-cat > ./packages/visualizer-core/src/core/adapters/graph.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/adapters/graph.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { COMPLEXITY } from "../../graph/complexity";
 import { applyOp } from "../../graph/engine";
 import { DEFAULT_PROPS, emptyGraph } from "../../graph/model";
@@ -36436,10 +36476,10 @@ import { makeAdapter } from "./make";
 export const graphAdapter = makeAdapter<GraphState, GraphOp>("graph", { single: ["graph"], pair: ["graph1", "graph2"] }, COMPLEXITY, (s, op, self) => applyOp(s, op, self));
 export const createGraph = (): GraphState => emptyGraph(DEFAULT_PROPS);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core/adapters
-cat > ./packages/visualizer-core/src/core/adapters/hash.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/adapters/hash.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { COMPLEXITY } from "../../hash/complexity";
 import { applyOp } from "../../hash/hashEngine";
 import { DEFAULT_CAPACITY } from "../../hash/hashing";
@@ -36450,10 +36490,10 @@ import { makeAdapter } from "./make";
 export const hashAdapter = makeAdapter<TableState, HashOp>("hash", { single: [], pair: null }, COMPLEXITY, (s, op) => applyOp(s, op));
 export const createHash = (kind: Kind): TableState => createTable(kind, DEFAULT_CAPACITY, []);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core/adapters
-cat > ./packages/visualizer-core/src/core/adapters/linear.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/adapters/linear.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { COMPLEXITY } from "../../linear/complexity";
 import { applyOp } from "../../linear/engine";
 import { createState } from "../../linear/model";
@@ -36463,10 +36503,10 @@ import { makeAdapter } from "./make";
 export const linearAdapter = makeAdapter<LinearState, LinearOp>("linear", { single: [], pair: null }, COMPLEXITY, (s, op) => applyOp(s, op));
 export const createLinear = (kind: Kind): LinearState => createState(kind, []);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core/adapters
-cat > ./packages/visualizer-core/src/core/adapters/linkedlist.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/adapters/linkedlist.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { COMPLEXITY } from "../../linkedlist/complexity";
 import { applyOp } from "../../linkedlist/engine";
 import { createList } from "../../linkedlist/model";
@@ -36476,10 +36516,10 @@ import { makeAdapter } from "./make";
 export const linkedListAdapter = makeAdapter<ListState, ListOp>("linkedlist", { single: ["list"], pair: ["list1", "list2"] }, COMPLEXITY, (s, op, self) => applyOp(s, op, self));
 export const createLinkedList = (type: ListType): ListState => createList(type, []);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core/adapters
-cat > ./packages/visualizer-core/src/core/adapters/make.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/adapters/make.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { OP_ARGS } from "../opMeta.generated";
 import type { AnyAdapter, AnyOutcome, ArgMeta, OpMeta, RawOp, Refs } from "../types";
 
@@ -36511,10 +36551,10 @@ export function makeAdapter<S, O>(family: Family, refs: Refs, complexity: Readon
     };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core/adapters
-cat > ./packages/visualizer-core/src/core/adapters/tree.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/adapters/tree.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { COMPLEXITY } from "../../tree/complexity";
 import { applyOp } from "../../tree/engine";
 import { emptyTree } from "../../tree/model";
@@ -36524,10 +36564,10 @@ import { makeAdapter } from "./make";
 export const treeAdapter = makeAdapter<TreeState, TreeOp>("tree", { single: ["tree"], pair: ["tree1", "tree2"] }, COMPLEXITY, (s, op, self) => applyOp(s, op, self));
 export const createTree = (type: TreeType): TreeState => emptyTree(type);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core
-cat > ./packages/visualizer-core/src/core/ids.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/ids.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Element ids on the shared canvas are namespaced by instance: "A:e1".
  * Two arrays both own an "e1" internally; the canvas never sees a collision.
@@ -36544,18 +36584,18 @@ export function splitNsId(ns: string): { instance: string; id: string } {
 /** Valid instance ids: a letter, then letters, digits, _ or -. No ":" so namespacing stays unambiguous. */
 export const INSTANCE_ID_RE = /^[A-Za-z][A-Za-z0-9_-]{0,15}$/;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core
-cat > ./packages/visualizer-core/src/core/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 export { INSTANCE_ID_RE, nsId, splitNsId } from "./ids";
 export { ADAPTERS, DS_NAMES, DS_TYPES, findDsType, opsOf } from "./registry";
 export type { AnyAdapter, AnyOutcome, ArgKind, ArgMeta, Diagnostic, DsType, Explain, OpMeta, Primitive, RawOp, Refs } from "./types";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core
-cat > ./packages/visualizer-core/src/core/opMeta.generated.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/opMeta.generated.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 // AUTO-GENERATED by scripts/gen-op-meta.mjs from each lab's Op union. Do not edit by hand.
 import type { ArgMeta } from "./types";
 
@@ -37927,10 +37967,10 @@ export const OP_ARGS: Record<"array" | "linear" | "linkedlist" | "tree" | "hash"
   }
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core
-cat > ./packages/visualizer-core/src/core/registry.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/registry.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { arrayAdapter, createArray } from "./adapters/array";
 import { createGraph, graphAdapter } from "./adapters/graph";
 import { createHash, hashAdapter } from "./adapters/hash";
@@ -37978,10 +38018,10 @@ export function opsOf(type: DsType): Readonly<Record<string, OpMeta>> {
     return Object.fromEntries(Object.entries(type.adapter.ops).filter(([name]) => !hidden.includes(name)));
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core
-cat > ./packages/visualizer-core/src/core/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /** Shared contracts for the unified visualizer. Pure types: no DOM, no React. */
 
 export type Primitive = string | number | boolean | null;
@@ -38066,10 +38106,10 @@ export interface Diagnostic {
     fix?: { label: string; replacement: string };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/core
-cat > ./packages/visualizer-core/src/core/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/core/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Primitive } from "./types";
 
 /** Shared input validation. Everything is parsed with JSON.parse; never eval / Function. */
@@ -38110,10 +38150,10 @@ export function parseOptionalInteger(text: string, label = "index"): Parsed<numb
     return text.trim() === "" ? ok(undefined) : parseInteger(text, label);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/graph
-cat > ./packages/visualizer-core/src/graph/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/graph/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { OpType } from "./types";
 
 /**
@@ -38156,10 +38196,10 @@ export const COMPLEXITY: Record<OpType, string> = {
     moveMarkToIndex: "O(1): re-attach the marker.",
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/graph
-cat > ./packages/visualizer-core/src/graph/engine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/graph/engine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { HEX_RE, isPrimitive } from "../core/validate";
 import { lowestFreeId } from "../shared/ids";
 import { G, nextPosition } from "./layout";
@@ -38647,10 +38687,10 @@ export function applyOp(s: GraphState, op: GraphOp, self: string = GRAPH_ID): Ou
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/graph
-cat > ./packages/visualizer-core/src/graph/layout.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/graph/layout.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Box } from "../shared/edges";
 import { NODE_D } from "../shared/stage/tokens";
 import type { Pos } from "./types";
@@ -38694,10 +38734,10 @@ export function nextPosition(taken: Pos[]): Pos {
     return best;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/graph
-cat > ./packages/visualizer-core/src/graph/model.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/graph/model.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { circlePositions } from "./layout";
 import type { Edge, GraphProps, GraphState, InitSpec } from "./types";
 
@@ -38915,10 +38955,10 @@ export function summaryOf(s: GraphState): string {
     return `${propsText(s.props)} · ${vertexCount(s)} V, ${edgeCount(s)} E\nvertices: ${vs}\nedges: ${es}`;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/graph
-cat > ./packages/visualizer-core/src/graph/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/graph/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Primitive } from "../core/types";
 export type { Primitive };
 
@@ -39066,10 +39106,10 @@ export interface LogEntry {
     mutated: boolean;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/graph
-cat > ./packages/visualizer-core/src/graph/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/graph/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { isPrimitive, parseValue, type Parsed } from "../core/validate";
 import { MAX_EDGES, MAX_VERTICES } from "./model";
 import type { InitEdge, InitSpec, Primitive } from "./types";
@@ -39150,10 +39190,10 @@ export function parseInitial(text: string): Parsed<InitSpec> {
     return ok({ vertices: vs.value, edges });
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/hash
-cat > ./packages/visualizer-core/src/hash/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/hash/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { OpType } from "./types";
 
 /** Conceptual hash-table costs, not measurements. */
@@ -39184,10 +39224,10 @@ export const COMPLEXITY: Record<OpType, string> = {
     clearArrows: "Annotation only; no contents are touched.",
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/hash
-cat > ./packages/visualizer-core/src/hash/hashEngine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/hash/hashEngine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { HEX_RE, isPrimitive } from "../core/validate";
 import {
     CAPACITY_CHOICES,
@@ -39820,10 +39860,10 @@ export function applyOp(s: TableState, op: HashOp): Outcome {
 
 export { describe };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/hash
-cat > ./packages/visualizer-core/src/hash/hashing.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/hash/hashing.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Primitive } from "./types";
 
 /**
@@ -39896,10 +39936,10 @@ export const exceedsMaxLoad = (size: number, capacity: number): boolean =>
 export const fmtLoad = (size: number, capacity: number): string =>
     loadFactor(size, capacity).toFixed(3).replace(/0+$/, "").replace(/\.$/, ".0");
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/hash
-cat > ./packages/visualizer-core/src/hash/tableModel.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/hash/tableModel.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import {
     MAX_CAPACITY,
     bucketOf,
@@ -40090,10 +40130,10 @@ export function describe(s: TableState): string {
     return `size ${sizeOf(s)} · capacity ${s.capacity} · load ${fmtLoad(sizeOf(s), s.capacity)}\n${parts.length ? parts.join("   ") : "(empty)"}`;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/hash
-cat > ./packages/visualizer-core/src/hash/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/hash/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Primitive } from "../core/types";
 export type { Primitive };
 
@@ -40238,10 +40278,10 @@ export interface LogEntry {
     mutated: boolean;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/hash
-cat > ./packages/visualizer-core/src/hash/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/hash/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import {
     isPrimitive,
     parseInteger,
@@ -40325,10 +40365,10 @@ export function parseInitial(kind: Kind, text: string): Parsed<KV[]> {
     return ok(out);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src
-cat > ./packages/visualizer-core/src/index.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/index.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * The one visualizer compiler. Pure TypeScript: no DOM, no React, no Node APIs.
  * The browser (editor, canvas) and the API (validation on save) both import it,
@@ -40342,10 +40382,10 @@ export type { Diagnostic } from "./core/types";
 export { analyzeScript, MAX_SCRIPT_CHARS, SCRIPT_SCHEMA_VERSION } from "./analyze";
 export type { ScriptAnalysis, ScriptStructure } from "./analyze";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linear
-cat > ./packages/visualizer-core/src/linear/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linear/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { OpType } from "./types";
 
 /** Conceptual costs, not measurements. */
@@ -40369,10 +40409,10 @@ export const COMPLEXITY: Record<OpType, string> = {
     clearArrows: "Annotation only.",
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linear
-cat > ./packages/visualizer-core/src/linear/engine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linear/engine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { HEX_RE, isPrimitive } from "../core/validate";
 import {
     ARROW_DEFAULT_COLOR,
@@ -40679,10 +40719,10 @@ export function applyOp(s: LinearState, op: LinearOp): Outcome {
 
 export { describe, inWord };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linear
-cat > ./packages/visualizer-core/src/linear/model.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linear/model.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Item, Kind, LinearState, Primitive } from "./types";
 
 /** Pure data model helpers: no DOM, no React, no animation. */
@@ -40762,10 +40802,10 @@ export const hasAnnotations = (s: LinearState) =>
 
 export type { Item };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linear
-cat > ./packages/visualizer-core/src/linear/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linear/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Primitive } from "../core/types";
 export type { Primitive };
 
@@ -40866,10 +40906,10 @@ export interface LogEntry {
     mutated: boolean;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linear
-cat > ./packages/visualizer-core/src/linear/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linear/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { isPrimitive, parseInteger, parseValue, type Parsed } from "../core/validate";
 import { MAX_ITEMS } from "./model";
 import type { Primitive } from "./types";
@@ -40906,10 +40946,10 @@ export function parseInitial(text: string): Parsed<Primitive[]> {
     return ok(v);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linkedlist
-cat > ./packages/visualizer-core/src/linkedlist/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linkedlist/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { OpType } from "./types";
 
 /** Conceptual costs, not measurements. */
@@ -40949,10 +40989,10 @@ export const COMPLEXITY: Record<OpType, string> = {
     clearArrows: "Annotation only.",
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linkedlist
-cat > ./packages/visualizer-core/src/linkedlist/engine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linkedlist/engine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { HEX_RE, isPrimitive } from "../core/validate";
 import {
     ARROW_DEFAULT_COLOR,
@@ -41449,10 +41489,10 @@ export function applyOp(s: ListState, op: ListOp, self: string = LIST_ID): Outco
 
 export { describe, hasAnnotations };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linkedlist
-cat > ./packages/visualizer-core/src/linkedlist/model.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linkedlist/model.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { freshIds } from "../shared/ids";
 import type { ListState, ListType, LNode, Primitive } from "./types";
 
@@ -41616,10 +41656,10 @@ export function describe(s: ListState): string {
 export const indexOfId = (s: ListState, id: string) => orderOf(s).indexOf(id);
 export const hasAnnotations = (s: ListState) => s.markers.length > 0 || s.arrows.length > 0 || Object.keys(s.highlights).length > 0;
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linkedlist
-cat > ./packages/visualizer-core/src/linkedlist/steps.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linkedlist/steps.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { edgesOf, type Edge } from "./model";
 import type { ListState, Step } from "./types";
 
@@ -41699,10 +41739,10 @@ export function buildSteps(before: ListState, after: ListState, hint: StepHint):
     return steps;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linkedlist
-cat > ./packages/visualizer-core/src/linkedlist/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linkedlist/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Primitive } from "../core/types";
 export type { Primitive };
 
@@ -41836,10 +41876,10 @@ export interface LogEntry {
     mutated: boolean;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/linkedlist
-cat > ./packages/visualizer-core/src/linkedlist/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/linkedlist/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { isPrimitive, parseInteger, parseValue, type Parsed } from "../core/validate";
 import { MAX_NODES } from "./model";
 import type { Primitive } from "./types";
@@ -41874,10 +41914,10 @@ export function parseInitial(text: string): Parsed<Primitive[]> {
     return ok(v);
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/script
-cat > ./packages/visualizer-core/src/script/compile.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/script/compile.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { LIMITS as CONTRACT_LIMITS } from "@algoforge/contracts/src/limits";
 import { INSTANCE_ID_RE } from "../core/ids";
 import { DS_NAMES, findDsType, opsOf } from "../core/registry";
@@ -42222,10 +42262,10 @@ export function compileValue(value: unknown): Compiled {
     return compileScript(JSON.stringify(value, null, 2));
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/script
-cat > ./packages/visualizer-core/src/script/normalize.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/script/normalize.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { INSTANCE_ID_RE } from "../core/ids";
 import type { Diagnostic } from "../core/types";
 import { didYouMean } from "./suggest";
@@ -42411,10 +42451,10 @@ function readEntry(obj: JObject, index: number, lines: LineIndex, diagnostics: D
     return entry;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/script
-cat > ./packages/visualizer-core/src/script/parse.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/script/parse.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Diagnostic } from "../core/types";
 
 /**
@@ -42662,10 +42702,10 @@ export class LineIndex {
     }
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/script
-cat > ./packages/visualizer-core/src/script/schema.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/script/schema.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { DS_NAMES, DS_TYPES, opsOf } from "../core/registry";
 import type { ArgMeta } from "../core/types";
 import { INSTANCE_ID_RE } from "../core/ids";
@@ -42771,10 +42811,10 @@ export function buildScriptSchema(): Json {
     };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/script
-cat > ./packages/visualizer-core/src/script/suggest.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/script/suggest.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /** "Did you mean ...?" helpers. */
 
 function distance(a: string, b: string): number {
@@ -42811,10 +42851,10 @@ export const didYouMean = (name: string, candidates: readonly string[]): string 
     return c ? ` Did you mean "${c}"?` : "";
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/shared
-cat > ./packages/visualizer-core/src/shared/edges.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/shared/edges.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Pure edge geometry (no DOM, no React). Straight and curved arrows between two boxes,
  * with the arrowhead as two separate "wing" paths so it can be drawn on after the shaft.
@@ -42897,10 +42937,10 @@ export function annotationArc(from: Box, to: Box): EdgeGeometry {
     };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/shared
-cat > ./packages/visualizer-core/src/shared/ids.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/shared/ids.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /**
  * Id allocation shared by the node-based labs (linked list, tree, and later graph).
  * A new node always takes the LOWEST free number: delete n6 and the next new node is n6 again,
@@ -42914,10 +42954,10 @@ export function lowestFreeId(used: Iterable<string>, prefix = "n"): string {
 /** `count` ids for a structure that is being rebuilt from scratch: n1, n2, … */
 export const freshIds = (count: number, prefix = "n"): string[] => Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/shared/stage
-cat > ./packages/visualizer-core/src/shared/stage/geometry.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/shared/stage/geometry.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Box } from "../edges";
 
 export interface EdgeGeo {
@@ -42983,19 +43023,19 @@ export function edgeCurve(a: Box, b: Box, o: { directed: boolean; bend?: number;
     };
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/shared/stage
-cat > ./packages/visualizer-core/src/shared/stage/tokens.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/shared/stage/tokens.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 /** One palette and one node size for every lab, so they look like the same product. */
 export const INK = { accent: "#FF430F", blue: "#0070F3", green: "#17A34A", purple: "#7928CA", red: "#E5484D", amber: "#D97706" } as const;
 export const NODE_D = 56;
 export const COLOR_FADE = "stroke 320ms ease";
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/tree
-cat > ./packages/visualizer-core/src/tree/bst.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/tree/bst.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Primitive, TNode, TreeState } from "./types";
 
 /**
@@ -43084,10 +43124,10 @@ export function leftmost(nodes: Record<string, TNode>, id: string): string {
     return cur;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/tree
-cat > ./packages/visualizer-core/src/tree/complexity.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/tree/complexity.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { OpType } from "./types";
 
 const H = "O(h), where h is the tree's height. A balanced BST has h ≈ log n; a lopsided one can have h = n.";
@@ -43134,10 +43174,10 @@ export const COMPLEXITY: Record<OpType, string> = {
     clearArrows: "Annotation only.",
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/tree
-cat > ./packages/visualizer-core/src/tree/engine.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/tree/engine.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { HEX_RE, isPrimitive } from "../core/validate";
 import { BST_RULE, bstViolations, compare, leftmost, placeBst, whyNotKey } from "./bst";
 import {
@@ -43757,10 +43797,10 @@ function compareKeyless(v: Primitive): boolean {
 export { describe };
 export type { TreeType };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/tree
-cat > ./packages/visualizer-core/src/tree/model.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/tree/model.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { InitSpec, Primitive, Shape, TreeState, TreeType } from "./types";
 import { bstViolations, placeBst } from "./bst";
 
@@ -44041,10 +44081,10 @@ export const pathOf = (s: TreeState, id: string): string => {
     return out;
 };
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/tree
-cat > ./packages/visualizer-core/src/tree/steps.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/tree/steps.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { edgesOf, type Edge } from "./model";
 import type { Step, TreeState } from "./types";
 
@@ -44121,10 +44161,10 @@ export function buildSteps(before: TreeState, after: TreeState, hint: StepHint):
     return steps;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/tree
-cat > ./packages/visualizer-core/src/tree/types.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/tree/types.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import type { Primitive } from "../core/types";
 export type { Primitive };
 
@@ -44273,10 +44313,10 @@ export interface LogEntry {
     mutated: boolean;
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core/src/tree
-cat > ./packages/visualizer-core/src/tree/validate.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/src/tree/validate.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { isPrimitive, parseInteger, parseValue, type Parsed } from "../core/validate";
 import { MAX_NODES, MAX_PATH } from "./model";
 import type { InitSpec, Primitive, Shape, TreeType } from "./types";
@@ -44348,15 +44388,15 @@ export function parseInitial(type: TreeType, text: string): Parsed<InitSpec> {
     return fail("The value must be a JSON array of values or an object describing the tree.");
 }
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 mkdir -p ./packages/visualizer-core
-cat > ./packages/visualizer-core/vitest.config.ts <<'__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__'
+cat > ./packages/visualizer-core/vitest.config.ts <<'__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__'
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({ test: { environment: "node", include: ["src/**/*.test.ts"] } });
 
-__ALGOFORGE_1410758e784033c1f3cc901f052e56aa__
+__ALGOFORGE_9742a2b41847d8155d6fa4f532a0799e__
 
 
 echo "All AlgoForge files restored successfully."
