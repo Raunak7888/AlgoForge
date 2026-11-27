@@ -1,7 +1,7 @@
 import type { CapabilitiesResponse } from "@algoforge/contracts";
 
 /** The capabilities that gate UI features (a subset of the keys of GET /api/meta/capabilities). */
-export type FeatureKey = "analysis" | "assistant" | "sharing" | "savedWork";
+export type FeatureKey = "analysis" | "assistant" | "sharing" | "savedWork" | "visualize";
 
 /**
  *  loading        still finding out who the visitor is or what the server can do

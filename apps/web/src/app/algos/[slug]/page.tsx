@@ -5,8 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { PageShell } from "@/components/site/PageShell";
 import { visualizer } from "@/components/visualizers/engine/instance";
-import { compileScript } from "@/components/visualizers/script/compile";
-import { saveScript } from "@/components/visualizers/script/storage";
 import { rememberAlgorithm } from "@/lib/assistant/algorithmContext";
 import { btn, btnPrimary } from "@/components/visualizers/shared/styles";
 import { isApiError } from "@/lib/api/errors";
@@ -36,10 +34,10 @@ export default function AlgorithmPage() {
     // The visualizer reads the script saved in this browser; the store is loaded too so the canvas is ready at once.
     const open = () => {
         if (!a?.script) return;
-        saveScript(a.script);
         useWorkspace.getState().setSavedVisualization(null);
         rememberAlgorithm(a.slug, a.script);
-        visualizer.getState().load(compileScript(a.script));
+        // One call updates the store (canvas and editor text) and the browser copy.
+        visualizer.getState().loadScriptText(a.script);
         router.push("/dashboard?tab=visualizer");
     };
 

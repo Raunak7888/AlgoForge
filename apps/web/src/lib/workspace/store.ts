@@ -76,6 +76,13 @@ export interface OpenedAnalysis {
   title: string | null;
 }
 
+/** The saved visualization the editor is bound to. `script` is the text last saved or opened: the baseline for "unsaved changes". */
+export interface SavedVisualizationRef {
+  id: string;
+  title: string;
+  script?: string;
+}
+
 export interface WorkspaceStore {
   language: AnalysisLanguage;
   codes: Record<AnalysisLanguage, string>;
@@ -87,7 +94,7 @@ export interface WorkspaceStore {
   /** When the editor content last changed (epoch ms). Null until the person edits, opens something or a draft is restored. */
   draftAt: number | null;
   /** The saved visualization the editor is bound to (what Share targets on the Visualizer tab). */
-  savedVisualization: { id: string; title: string } | null;
+  savedVisualization: SavedVisualizationRef | null;
 
   setCode: (code: string) => void;
   restoreDraft: (draft: { language: AnalysisLanguage; codes: Record<AnalysisLanguage, string>; updatedAt: number }) => void;
@@ -99,7 +106,7 @@ export interface WorkspaceStore {
   resetRun: () => void;
   forgetAnalysis: (id: string) => void;
   selectAnalysis: (id: string | null) => void;
-  setSavedVisualization: (v: { id: string; title: string } | null) => void;
+  setSavedVisualization: (v: SavedVisualizationRef | null) => void;
   reset: () => void;
 }
 
@@ -109,7 +116,7 @@ const initial = () => ({
   run: IDLE_RUN,
   lastOpenedId: null as string | null,
   selectedAnalysisId: null as string | null,
-  savedVisualization: null as { id: string; title: string } | null,
+  savedVisualization: null as SavedVisualizationRef | null,
   draftAt: null as number | null,
 });
 

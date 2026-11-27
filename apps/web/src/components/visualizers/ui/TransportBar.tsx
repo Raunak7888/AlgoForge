@@ -26,10 +26,12 @@ import { SPEEDS } from "../engine/transport";
 import { btn } from "../shared/styles";
 import { describeStep, valueText } from "./describe";
 import { HOTKEY_HELP } from "./hotkeys";
+import { useFeatureState } from "@/lib/auth";
 import { useVisualize } from "../../../lib/workspace/VisualizerApi";
 
 
 const MAX_ALL_TICKS = 200;
+const VISUALIZE_UNAVAILABLE = "Visualize needs the AI service, which is not configured on this server. You can still write or paste a script in the Script panel and press Run.";
 const on = "bg-primary-foreground text-primary-background hover:bg-primary-foreground";
 
 type BtnProps = {
@@ -69,6 +71,8 @@ export type TransportOptions = {
     onPersist: () => void;
     help: boolean;
     onHelp: () => void;
+    /** Show the Visualize (AI) button. Default true; public shared views pass false. */
+    showVisualize?: boolean;
 };
 
 /** Play, pause, step, replay, restart, jump, loop, speed, display options, and a slider with one tick per step. */
@@ -76,6 +80,12 @@ export function TransportBar({ store = visualizer, options }: { store?: StoreApi
     const t = useStore(store, (s) => s.transport);
     const compiled = useStore(store, (s) => s.compiled);
     const { visualize, loading, error } = useVisualize(store);
+    // No AI on the server: the button is disabled with a reason and never starts a request that would answer 503.
+    // Guests stay enabled (the click opens the sign-in prompt).
+    const visualizeState = useFeatureState("visualize", { uiReady: true });
+    const visualizeUnavailable = visualizeState === "unavailable" || visualizeState === "preview";
+    const visualizeBlocked = visualizeUnavailable || visualizeState === "loading";
+    const showVisualize = options.showVisualize ?? true;
     const act = () => store.getState();
     const dragging = useRef(false);
 
@@ -167,17 +177,26 @@ export function TransportBar({ store = visualizer, options }: { store?: StoreApi
                 <Btn label="Details: show the operation call under the narration" keys="M" icon={CodeIcon} onClick={options.onDetails} pressed={options.details} />
                 <Btn label="Keep narration: stay visible on steps that have none" icon={PinIcon} onClick={options.onPersist} pressed={options.persist} />
                 <Btn label="Keyboard shortcuts" keys="?" icon={KeyboardIcon} onClick={options.onHelp} expanded={options.help} controls="player-keys" />
+                {showVisualize && (
                 <button
                     type="button"
-                    className={cn(btnPrimary, "h-7 whitespace-nowrap px-2.5 text-xs")}
-                    onClick={visualize}
+                    className={cn(btnPrimary, "h-7 whitespace-nowrap px-2.5 text-xs", visualizeBlocked && "cursor-not-allowed opacity-50")}
+                    onClick={visualizeBlocked ? undefined : visualize}
                     disabled={loading}
+                    aria-disabled={visualizeBlocked || undefined}
+                    aria-describedby={visualizeUnavailable ? "visualize-unavailable" : undefined}
                     aria-busy={loading}
                     aria-label="Visualize algorithm"
-                    title="Convert the code in the editor into an animation"
+                    title={visualizeUnavailable ? VISUALIZE_UNAVAILABLE : visualizeBlocked ? "Checking what this server can do" : "Convert the code in the editor into an animation"}
                 >
                     {loading ? "Visualizing…" : "Visualize"}
                 </button>
+                )}
+                {showVisualize && visualizeUnavailable && (
+                    <span id="visualize-unavailable" className="sr-only">
+                        {VISUALIZE_UNAVAILABLE}
+                    </span>
+                )}
             </div>
 
             {error && (

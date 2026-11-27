@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/lib/workspace/store";
 import type { VisualizerStore } from "../../components/visualizers/engine";
 import { visualizer } from "../../components/visualizers/engine/instance";
-import { compileScript, saveScript } from "../../components/visualizers/script";
+import { compileScript } from "../../components/visualizers/script";
 
 export class VisualizeError extends Error {
     constructor(message: string) {
@@ -89,8 +89,8 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
             }
             if (ctl.signal.aborted) return;
 
-            store.getState().load(compiled);
-            saveScript(text);
+            // The script was validated above, so an invalid answer never replaces what is on the canvas.
+            store.getState().loadScriptText(text);
             useWorkspace.getState().setSavedVisualization(null); // a fresh script is not a saved item yet
         } catch (e) {
             if ((e as Error).name === "AbortError") return;

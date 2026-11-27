@@ -1,5 +1,7 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+/* R2-MANAGED: ScriptDrawer. The visualizer store owns the script text (scriptText); this component only keeps local editing state. */
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ComponentType, type ReactNode } from "react";
+import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
 import { cn } from "@/lib/utils";
 import type { Diagnostic } from "../core/types";
@@ -8,14 +10,17 @@ import type { VisualizerStore } from "../engine/store";
 import { compileScript } from "../script/compile";
 import { applyFix } from "../script/fixes";
 import { countBySeverity } from "../script/markers";
-import { saveScript } from "../script/storage";
-import { btn, btnPrimary, inputCls } from "../shared/styles";
+import { btn, btnPrimary } from "../shared/styles";
+import { ExamplesMenu } from "./ExamplesMenu";
 import type { EditorHandle, ScriptEditorProps } from "./ScriptEditor";
+import { checkImportedScript, downloadTextFile, exportFileName, isJsonText, MAX_IMPORT_BYTES } from "./scriptFile";
 
 export interface ScriptApi {
-    /** The script text in the editor right now. */
+    /** The text in the editor right now (can be ahead of the store while the person types). */
     text: string;
-    /** Replace the editor text and run it. */
+    /** The script the store holds: what the canvas shows and what was last run or loaded. */
+    scriptText: string;
+    /** Load a script through the store (the single source of truth). The editor follows. */
     load: (text: string) => void;
 }
 
@@ -27,52 +32,59 @@ interface Props {
     store?: StoreApi<VisualizerStore>;
     dark?: boolean;
     defaultOpen?: boolean;
+    /** Used for the name of exported files (the saved visualization's title). */
+    title?: string | null;
 }
 
 const LINT_MS = 300;
-const SAVE_MS = 400;
 const dot: Record<Diagnostic["severity"], string> = { error: "bg-destructive", warning: "bg-amber-500", info: "bg-sky-500" };
 
 /**
- * Script drawer: a JSON editor with problems, quick fixes, examples and Run.
- * Typing only lints (the canvas does not rebuild); Run (button or Ctrl/Cmd+Enter) loads the script into the one visualizer store.
+ * Script drawer: a JSON editor with problems, quick fixes, examples, import / export and Run.
+ * Typing only lints (the canvas does not rebuild); Run (button or Ctrl/Cmd+Enter) loads the text through
+ * store.loadScriptText. Whenever the store's script changes from outside (open, example, import, Visualize)
+ * the editor text follows it.
  */
-export function ScriptDrawer({ editor: Editor, store = visualizer, dark = true, defaultOpen = false, extras }: Props) {
+export function ScriptDrawer({ editor: Editor, store = visualizer, dark = true, defaultOpen = false, extras, title }: Props) {
+    const scriptText = useStore(store, (s) => s.scriptText);
     const [open, setOpen] = useState(defaultOpen);
-    const [text, setText] = useState("");
+    const [text, setText] = useState(scriptText);
+    const [syncedWith, setSyncedWith] = useState(scriptText);
     const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
-    const [ran, setRan] = useState<{ ok: boolean; steps: number } | null>(null);
+    const [ran, setRan] = useState<{ script: string; ok: boolean; steps: number } | null>(null);
+    const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
     const textRef = useRef(text);
     useEffect(() => {
         textRef.current = text;
     }, [text]);
     const handle = useRef<EditorHandle | null>(null);
-    const hydrated = useRef(false);
+    const fileRef = useRef<HTMLInputElement | null>(null);
     const onReady = useCallback((h: EditorHandle) => {
         handle.current = h;
     }, []);
 
-    const runText = useCallback(
+    // The store changed from outside (or after our own Run): take its text. Only a change of the store's
+    // script triggers this, so unrelated renders never overwrite what the person is typing.
+    if (syncedWith !== scriptText) {
+        setSyncedWith(scriptText);
+        setText(scriptText);
+    }
+
+    /** Load text through the store. An empty editor never replaces (or erases) the current script. */
+    const apply = useCallback(
         (t: string) => {
-            const c = compileScript(t);
-            store.getState().load(c);
+            if (t.trim() === "") {
+                setDiagnostics(compileScript(t).diagnostics);
+                return;
+            }
+            const c = store.getState().loadScriptText(t);
+            setText(t);
             setDiagnostics(c.diagnostics);
-            setRan({ ok: c.ok, steps: c.frames.length });
+            setRan({ script: t, ok: c.ok, steps: c.frames.length });
         },
         [store],
     );
-    const run = useCallback(() => runText(textRef.current), [runText]);
-
-    // Start with a blank editor; saved scripts load only when the user explicitly opens them.
-    useEffect(() => {
-        hydrated.current = true;
-    }, []);
-
-    useEffect(() => {
-        if (!hydrated.current) return;
-        const id = setTimeout(() => saveScript(text), SAVE_MS);
-        return () => clearTimeout(id);
-    }, [text]);
+    const run = useCallback(() => apply(textRef.current), [apply]);
 
     // Live validation only lints; it never rebuilds the canvas.
     useEffect(() => {
@@ -98,27 +110,92 @@ export function ScriptDrawer({ editor: Editor, store = visualizer, dark = true, 
         if (next !== null) setText(next);
     };
 
-    const loadText = (t: string) => {
-        setText(t);
-        runText(t);
+    const exportScript = () => {
+        // Export what the canvas shows: pending edits are run first so the file is never a stale copy.
+        if (text.trim() !== "" && text !== store.getState().scriptText) apply(text);
+        const current = store.getState().scriptText;
+        if (current.trim() === "") {
+            setNotice({ ok: false, text: "There is no script to export yet." });
+            return;
+        }
+        if (!isJsonText(current)) {
+            setNotice({ ok: false, text: "The script is not valid JSON yet, so it cannot be exported. Fix the problems and press Run." });
+            return;
+        }
+        const name = exportFileName(title);
+        downloadTextFile(name, current);
+        setNotice({ ok: true, text: `Exported ${name}.` });
     };
+
+    const importFile = async (e: ChangeEvent<HTMLInputElement>) => {
+        const input = e.currentTarget;
+        const file = input.files?.[0];
+        input.value = ""; // the same file can be chosen again
+        if (!file) return;
+        if (file.size > MAX_IMPORT_BYTES) {
+            setNotice({ ok: false, text: `${file.name} is too large to be a script.` });
+            return;
+        }
+        let raw: string;
+        try {
+            raw = await file.text();
+        } catch {
+            setNotice({ ok: false, text: `${file.name} could not be read.` });
+            return;
+        }
+        const check = checkImportedScript(raw);
+        if (!check.ok) {
+            setNotice({ ok: false, text: check.error }); // the current script stays untouched
+            return;
+        }
+        apply(check.text);
+        setNotice({ ok: true, text: `Imported ${file.name}.` });
+    };
+
+    const api: ScriptApi = { text, scriptText, load: apply };
+    const shownRan = ran !== null && ran.script === scriptText ? ran : null;
+    const pendingEdit = text.trim() !== "" && text !== scriptText;
     const { errors, warnings } = countBySeverity(diagnostics);
 
     return (
         <section aria-label="Script" className="flex flex-col gap-3 rounded-2xl border border-primary-foreground/10 bg-card/50 p-3">
             <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className={cn(btn, "font-semibold")} aria-expanded={open} aria-controls="script-body" onClick={() => setOpen((o) => !o)}>
-                    Script {open ? "▾" : "▸"}
+                    Script {open ? "\u25be" : "\u25b8"}
                 </button>
                 <button type="button" className={btnPrimary} onClick={run} aria-keyshortcuts="Control+Enter Meta+Enter" title="Run (Ctrl/Cmd+Enter)">
                     Run
                 </button>
-                {extras?.({ text, load: loadText })}
-                <span role="status" aria-live="polite" className={cn("ml-auto text-xs", errors > 0 || (ran && !ran.ok) ? "text-destructive" : "text-muted-foreground")}>
-                    {errors > 0 ? `${errors} error${errors === 1 ? "" : "s"}` : ran?.ok ? `Ready · ${ran.steps} step${ran.steps === 1 ? "" : "s"}` : ""}
-                    {warnings > 0 ? `${errors > 0 ? " · " : ""}${warnings} warning${warnings === 1 ? "" : "s"}` : ""}
+                <ExamplesMenu api={api} />
+                <button type="button" className={btn} onClick={() => fileRef.current?.click()} title="Load a script from a .json file">
+                    Import
+                </button>
+                <input ref={fileRef} type="file" accept=".json" className="hidden" aria-label="Import script file" onChange={(e) => void importFile(e)} />
+                <button type="button" className={btn} onClick={exportScript} disabled={text.trim() === "" && scriptText.trim() === ""} title="Download the script as a .algoforge.json file">
+                    Export
+                </button>
+                {extras?.(api)}
+                {pendingEdit && (
+                    <span data-script-dirty className="text-xs text-muted-foreground">
+                        Edited, press Run
+                    </span>
+                )}
+                <span
+                    role="status"
+                    aria-live="polite"
+                    data-script-status
+                    className={cn("ml-auto text-xs", errors > 0 || (shownRan && !shownRan.ok) ? "text-destructive" : "text-muted-foreground")}
+                >
+                    {errors > 0 ? `${errors} error${errors === 1 ? "" : "s"}` : shownRan?.ok ? `Ready \u00b7 ${shownRan.steps} step${shownRan.steps === 1 ? "" : "s"}` : ""}
+                    {warnings > 0 ? `${errors > 0 ? " \u00b7 " : ""}${warnings} warning${warnings === 1 ? "" : "s"}` : ""}
                 </span>
             </div>
+
+            {notice && (
+                <p role={notice.ok ? "status" : "alert"} className={cn("text-xs", notice.ok ? "text-muted-foreground" : "text-destructive")}>
+                    {notice.text}
+                </p>
+            )}
 
             {open && (
                 <div id="script-body" className="flex flex-col gap-3">

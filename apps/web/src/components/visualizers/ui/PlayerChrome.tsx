@@ -8,7 +8,7 @@ import { ShortcutsHelp, TransportBar } from "./TransportBar";
 import { useTransportHotkeys } from "./useTransportHotkeys";
 
 /** Everything under the canvas, kept compact so the canvas gets the space: narration (only when present), one transport row, shortcut help. */
-export function PlayerChrome({ store = visualizer }: { store?: StoreApi<VisualizerStore> }) {
+export function PlayerChrome({ store = visualizer, showVisualize = true }: { store?: StoreApi<VisualizerStore>; showVisualize?: boolean }) {
     const [details, setDetails] = useState(false);
     const [persist, setPersist] = useState(true);
     const [help, setHelp] = useState(false);
@@ -30,6 +30,7 @@ export function PlayerChrome({ store = visualizer }: { store?: StoreApi<Visualiz
                     onPersist: () => setPersist((p) => !p),
                     help,
                     onHelp: toggleHelp,
+                    showVisualize,
                 }}
             />
             <ShortcutsHelp open={help} onClose={() => setHelp(false)} />
