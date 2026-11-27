@@ -3,44 +3,73 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, master]
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  DATABASE_URL: postgresql://ci:ci@localhost:5433/ci
+permissions:
+  contents: read
 
 jobs:
-  api:
-    name: API (typecheck, lint, build)
+  ci:
+    name: Install, typecheck, lint, test, build
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm db:generate
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm build:api
+    timeout-minutes: 30
 
-  web:
-    name: Web (typecheck, build)
-    runs-on: ubuntu-latest
-    # Remove continue-on-error once the web app is green in CI.
-    continue-on-error: true
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: algoforge
+          POSTGRES_PASSWORD: algoforge
+          POSTGRES_DB: algoforge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U algoforge -d algoforge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    # Dummy values only: no real credentials or production secrets are used in CI.
+    env:
+      DATABASE_URL: postgresql://algoforge:algoforge@localhost:5432/algoforge?schema=public
+      REDIS_URL: redis://localhost:6379
+      API_URL: http://localhost:4000
+      GOOGLE_CLIENT_ID: ci-google-client-id
+      GOOGLE_CLIENT_SECRET: ci-google-client-secret
+      JWT_ACCESS_SECRET: ci-access-secret-0000000000000000000000
+      JWT_REFRESH_SECRET: ci-refresh-secret-000000000000000000000
+
     steps:
       - uses: actions/checkout@v4
+
+      # pnpm version comes from the "packageManager" field in package.json.
       - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck:web
-      - run: pnpm build:web
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply database migrations
+        run: pnpm db:migrate:deploy
+
+      # `pnpm ci` is pnpm's built-in command; `pnpm run ci` runs the repository script:
+      # db:generate, typecheck, typecheck:web, lint, lint:web, test, build:api, build:web.
+      - name: Run the CI script
+        run: pnpm run ci

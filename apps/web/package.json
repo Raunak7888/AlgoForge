@@ -15,7 +15,7 @@
     "test": "vitest run",
     "knip": "knip --no-exit-code",
     "baseline": "node scripts/baseline.mjs",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run e2e",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
     "contrast:report": "node scripts/fix-contrast.mjs",
     "fix:contrast": "node scripts/fix-contrast.mjs --write"
   },

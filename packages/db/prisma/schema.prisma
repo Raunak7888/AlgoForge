@@ -273,7 +273,7 @@ model Algorithm {
   timeAverage     String?    @map("time_average")
   timeWorst       String?    @map("time_worst")
   spaceComplexity String?    @map("space_complexity")
-  // Phase 5 additions (script replaces forge in Phase 6; forge stays until then)
+  // Phase 5 additions (visualizer script)
   script          String?
   scriptVersion   Int        @default(1) @map("script_version")
   sortOrder       Int        @default(0) @map("sort_order")
@@ -285,7 +285,6 @@ model Algorithm {
   category     Category       @relation(fields: [categoryId], references: [id])
   createdBy    User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
   displayCodes DisplayCode[]
-  forge        ForgeConfig?
   tags         AlgorithmTag[]
 
   @@index([categoryId])
@@ -310,19 +309,6 @@ model DisplayCode {
   @@unique([algorithmId, language])
   @@index([algorithmId])
   @@map("display_codes")
-}
-
-model ForgeConfig {
-  id          String @id @default(uuid())
-  algorithmId String @unique @map("algorithm_id")
-  forgeCode   Json   @map("forge_code")
-  inputSchema Json   @map("input_schema")
-  guardRanges Json   @map("guard_ranges")
-  version     Int    @default(1)
-
-  algorithm Algorithm @relation(fields: [algorithmId], references: [id], onDelete: Cascade)
-
-  @@map("forge_configs")
 }
 
 model Tag {

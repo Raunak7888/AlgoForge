@@ -23,7 +23,7 @@ export interface AnalysisOutput {
 interface GenerateOptions {
   timeoutMs: number;
   maxOutputTokens: number;
-  /** Budget for one provider attempt (one key on one model). Defaults to half of timeoutMs. */
+  /** Budget for one provider attempt. Defaults to half of timeoutMs. */
   attemptTimeoutMs?: number;
   /** Aborts the provider request when the caller goes away (for example the HTTP client disconnected). */
   signal?: AbortSignal;
@@ -35,7 +35,7 @@ const MIN_RETRY_MS = 10_000;
 const NO_USAGE: AIUsage = { tokensIn: 0, tokensOut: 0 };
 const addUsage = (a: AIUsage, b: AIUsage): AIUsage => ({ tokensIn: a.tokensIn + b.tokensIn, tokensOut: a.tokensOut + b.tokensOut });
 
-/** One provider attempt gets half of the call budget, so rotation can still reach a second model. */
+/** Default per-attempt budget: half of the call budget. The Gemini provider makes a single attempt and ignores it, so the overall call timeout is what applies. */
 function defaultAttemptTimeout(totalMs: number): number {
   return Math.max(15_000, Math.floor(totalMs / 2));
 }
