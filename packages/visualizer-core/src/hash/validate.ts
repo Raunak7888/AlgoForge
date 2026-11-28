@@ -41,17 +41,7 @@ export function parseCapacity(text: string): Parsed<number> {
  * HashSet: a JSON array of primitives [1, "1", true, null]
  * Duplicates are allowed in the input: later ones update / are ignored, exactly like set()/add().
  */
-export function parseInitial(kind: Kind, text: string): Parsed<KV[]> {
-    let v: unknown;
-    try {
-        v = JSON.parse(text);
-    } catch {
-        return fail(
-            kind === "map"
-                ? 'Invalid JSON. Example: {"apple": 1} or [["a", 1], [2, null]]'
-                : 'Invalid JSON. Example: [1, "1", true, null]',
-        );
-    }
+export function coerceHashInit(kind: Kind, v: unknown): Parsed<KV[]> {
     const out: KV[] = [];
     if (kind === "set") {
         if (!Array.isArray(v)) return fail("A HashSet needs a JSON array of values.");
@@ -79,4 +69,19 @@ export function parseInitial(kind: Kind, text: string): Parsed<KV[]> {
     if (unique > MAX_ENTRIES)
         return fail(`At most ${MAX_ENTRIES} distinct entries are supported.`);
     return ok(out);
+}
+
+/** Text form of coerceHashInit (the labs' input boxes). */
+export function parseInitial(kind: Kind, text: string): Parsed<KV[]> {
+    let v: unknown;
+    try {
+        v = JSON.parse(text);
+    } catch {
+        return fail(
+            kind === "map"
+                ? 'Invalid JSON. Example: {"apple": 1} or [["a", 1], [2, null]]'
+                : 'Invalid JSON. Example: [1, "1", true, null]',
+        );
+    }
+    return coerceHashInit(kind, v);
 }

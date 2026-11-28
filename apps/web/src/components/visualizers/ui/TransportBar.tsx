@@ -79,7 +79,7 @@ export type TransportOptions = {
 export function TransportBar({ store = visualizer, options }: { store?: StoreApi<VisualizerStore>; options: TransportOptions }) {
     const t = useStore(store, (s) => s.transport);
     const compiled = useStore(store, (s) => s.compiled);
-    const { visualize, loading, error } = useVisualize(store);
+    const { visualize, loading, error, warning } = useVisualize(store);
     // No AI on the server: the button is disabled with a reason and never starts a request that would answer 503.
     // Guests stay enabled (the click opens the sign-in prompt).
     const visualizeState = useFeatureState("visualize", { uiReady: true });
@@ -202,6 +202,11 @@ export function TransportBar({ store = visualizer, options }: { store?: StoreApi
             {error && (
                 <p role="alert" className="basis-full text-xs text-destructive">
                     {error}
+                </p>
+            )}
+            {warning && !error && (
+                <p role="status" data-visualize-warning className="basis-full text-xs text-amber-600 dark:text-amber-400">
+                    {warning}
                 </p>
             )}
         </div>

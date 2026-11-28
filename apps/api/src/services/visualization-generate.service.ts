@@ -7,7 +7,7 @@ import { hashNormalizedCode } from "../utils/ai-cache-keys";
 import { logger, serializeError } from "../utils/logger";
 import { aiService } from "./ai.service";
 import { aiUsageService } from "./ai-usage.service";
-import { sanitizeJson } from "./lib/ai-output";
+import { sanitizeJsonValue } from "./lib/ai-output";
 import { layeredCache } from "./lib/layered-cache";
 import { quotaService } from "./quota.service";
 import { checkScript } from "./script.service";
@@ -28,7 +28,7 @@ interface Evaluated {
 const cacheKey = (language: AnalysisLanguage, code: string) => `ai:viz:${VISUALIZE_PROMPT_VERSION}:${language}:${hashNormalizedCode(code).slice(0, 32)}`;
 
 function evaluate(raw: string): Evaluated {
-  const text = sanitizeJson(raw);
+  const text = sanitizeJsonValue(raw);
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -49,6 +49,7 @@ const toResponse = (script: string, analysis: ScriptAnalysis, cached: boolean): 
   stepCount: analysis.stepCount,
   structures: analysis.structures,
   cached,
+  warnings: analysis.rejectedOps,
 });
 
 class VisualizationGenerateService {

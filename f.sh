@@ -1,1946 +1,1976 @@
 #!/usr/bin/env bash
-# =============================================================================
-# phase2.sh - AlgoForge R2: Finish Visualizer UX (Git Bash compatible)
-#
-#   ./phase2.sh                 apply R2, then run validation
-#   ./phase2.sh --no-validate   apply only
-#   ./phase2.sh --rollback [d]  restore the files changed by a previous run
-#                               (default: the newest .phase2-backup/r2-* folder)
-#
-# Design: every edit is defined once inside apply_all(). It runs twice: first as a
-# DRY RUN (checks every expected source pattern, touches nothing), then for real.
-# If anything fails while applying, the files changed so far are restored.
-# =============================================================================
+# phase3.sh - AlgoForge R3: Catalog and Prompt Correctness (R3-T1 .. R3-T10).
+# Run from the repository root in Git Bash:   bash phase3.sh [--skip-validate] [--skip-build]
+# - Pass 1 is a dry run: every edit anchor is checked first; nothing is written if any check fails.
+# - Pass 2 applies the edits. Every modified file is first copied to .phase3-backup/<timestamp>/.
+# - Never commits, resets, cleans or pushes. Safe to re-run: applied edits are detected and skipped.
 set -Eeuo pipefail
 
-MODE="apply"
-DO_VALIDATE=1
-ROLLBACK_DIR=""
-
-usage() {
-  sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
-}
-
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --no-validate) DO_VALIDATE=0 ;;
-    --rollback)
-      MODE="rollback"
-      next="${2:-}"
-      if [[ -n "$next" && "${next:0:2}" != "--" ]]; then ROLLBACK_DIR="$next"; shift; fi
-      ;;
-    -h|--help) usage; exit 0 ;;
-    *) echo "[ERROR] Unknown option: $1" >&2; exit 2 ;;
+SKIP_VALIDATE=0; SKIP_BUILD=0
+for a in "$@"; do
+  case "$a" in
+    --skip-validate) SKIP_VALIDATE=1;;
+    --skip-build) SKIP_BUILD=1;;
+    -h|--help) sed -n '2,7p' "$0"; exit 0;;
+    *) echo "Unknown option: $a" >&2; exit 1;;
   esac
-  shift
 done
 
-# ----------------------------------------------------------------------------- logging
-info()  { echo "[INFO] $*"; }
-warn()  { echo "[WARN] $*"; }
-APPLYING=0
-BACKUP_DIR=""
-MANIFEST=""
-WORK=""
+TS="$(date +%Y%m%d-%H%M%S)"
+BACKUP_DIR=".phase3-backup/$TS"
+WORK="$BACKUP_DIR/_work"
+DRY=1
+CONFLICTS=(); MODIFIED=(); CREATED=(); CHECK_RESULTS=(); CHECK_FAILED=0
+declare -A FILE_TODO FILE_SKIP NEW_TODO
 
-rollback_dir() {
-  local dir="$1" manifest="$1/manifest.txt" kind path
-  [[ -f "$manifest" ]] || { echo "[ERROR] No manifest in $dir" >&2; return 1; }
-  while IFS=' ' read -r kind path; do
-    [[ -n "${kind:-}" ]] || continue
-    case "$kind" in
-      M) cp -p "$dir/files/$path" "$path" && echo "[ROLLBACK] restored $path" ;;
-      C) rm -f -- "$path" && echo "[ROLLBACK] removed $path" ;;
-    esac
-  done < "$manifest"
-}
-
-die() {
-  echo "[ERROR] $*" >&2
-  if [[ "$APPLYING" -eq 1 ]]; then
-    APPLYING=0
-    echo "[ERROR] Restoring the files changed by this run..." >&2
-    rollback_dir "$BACKUP_DIR" || echo "[ERROR] Automatic rollback failed. Originals are in $BACKUP_DIR/files" >&2
-  fi
-  exit 1
-}
-
-on_err() {
-  local rc=$? line="$1" cmd="$2"
-  trap - ERR
-  echo "[ERROR] Unexpected failure (exit $rc) at line $line: $cmd" >&2
-  if [[ "$APPLYING" -eq 1 ]]; then
-    APPLYING=0
-    echo "[ERROR] Restoring the files changed by this run..." >&2
-    rollback_dir "$BACKUP_DIR" || echo "[ERROR] Automatic rollback failed. Originals are in $BACKUP_DIR/files" >&2
-  fi
-  exit "$rc"
-}
-trap 'on_err $LINENO "$BASH_COMMAND"' ERR
-cleanup() { if [[ -n "$WORK" && -d "$WORK" ]]; then rm -rf "$WORK"; fi; }
+trap 'echo "ERROR: phase3.sh failed at line $LINENO. Backups (if any): $BACKUP_DIR" >&2' ERR
+cleanup() { rm -rf "$WORK" 2>/dev/null || true; rmdir "$BACKUP_DIR" ".phase3-backup" 2>/dev/null || true; }
 trap cleanup EXIT
 
-# ----------------------------------------------------------------------------- repository root
-echo "[CHECK] Validating repository"
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "Not inside a Git repository. Run this from the AlgoForge repo."
-cd "$ROOT"
-for p in package.json pnpm-workspace.yaml apps/web/src apps/api/src packages/contracts/src packages/visualizer-core/src; do
-  [[ -e "$p" ]] || die "Wrong directory? '$p' is missing in $ROOT"
+die() { echo "ERROR: $*" >&2; exit 1; }
+say() { if (( DRY == 0 )); then echo "$*"; fi; return 0; }
+
+# ---------------------------------------------------------------- preflight
+for p in package.json pnpm-workspace.yaml apps/api/package.json apps/web/package.json \
+         packages/visualizer-core/package.json packages/contracts/package.json packages/db/prisma/seed.ts; do
+  [[ -e "$p" ]] || die "'$p' not found. Run this from the AlgoForge repository root."
 done
-grep -q '"name": "algoforge"' package.json || die "package.json is not the AlgoForge root manifest."
+grep -q '"name": "algoforge"' package.json || die "package.json is not the AlgoForge root."
+[[ -d .git ]] || die "No .git directory here: run from the repository root."
+for t in git node pnpm; do command -v "$t" >/dev/null 2>&1 || die "Required tool not found: $t"; done
+node -e 'process.exit(+process.versions.node.split(".")[0] >= 20 ? 0 : 1)' || die "Node 20 or newer is required."
+[[ -z "$(git diff --name-only --diff-filter=U)" ]] || die "There are unmerged paths. Resolve the merge first."
+echo "Branch: $(git branch --show-current)   Node: $(node -v)"
+if [[ -e scripts/gen-op-meta.mjs ]]; then echo "Note: scripts/gen-op-meta.mjs exists; opMeta.generated.ts is NOT touched by this script."
+else echo "Note: scripts/gen-op-meta.mjs does not exist; opMeta.generated.ts is left alone (no generator is invented)."; fi
 
-if [[ "$MODE" == "rollback" ]]; then
-  if [[ -z "$ROLLBACK_DIR" ]]; then
-    ROLLBACK_DIR="$(ls -1d .phase2-backup/r2-* 2>/dev/null | sort | tail -n 1 || true)"
-  fi
-  [[ -n "$ROLLBACK_DIR" && -d "$ROLLBACK_DIR" ]] || die "No backup folder found to roll back."
-  info "Rolling back from $ROLLBACK_DIR"
-  rollback_dir "$ROLLBACK_DIR" || die "Rollback failed."
-  echo "[SUCCESS] Rollback finished."
-  exit 0
-fi
-
-echo "[INFO] Starting R2 implementation"
-
-# ----------------------------------------------------------------------------- tools
-for t in git node pnpm grep cp mkdir date sort tail sed rm dirname; do
-  command -v "$t" >/dev/null 2>&1 || die "Required tool not found on PATH: $t"
-done
-info "node $(node -v) | pnpm $(pnpm -v 2>/dev/null || echo '?') | git $(git --version | awk '{print $3}')"
-info "branch: $(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '?')"
-[[ -d node_modules ]] || warn "node_modules not found: run 'pnpm install' before validation."
-
-info "git status --short:"
-if [[ -n "$(git status --short)" ]]; then git status --short | sed 's/^/        /'; else echo "        (clean)"; fi
-
-TARGETS=(
-  "apps/web/src/components/visualizers/engine/store.ts"
-  "apps/web/src/components/visualizers/engine/instance.ts"
-  "apps/web/src/components/visualizers/ui/ScriptDrawer.tsx"
-  "apps/web/src/components/visualizers/ui/SavedWork.tsx"
-  "apps/web/src/components/visualizers/ui/VisualizerPanel.tsx"
-  "apps/web/src/components/visualizers/ui/TransportBar.tsx"
-  "apps/web/src/components/visualizers/ui/PlayerChrome.tsx"
-  "apps/web/src/components/share/SharedView.tsx"
-  "apps/web/src/app/algos/[slug]/page.tsx"
-  "apps/web/src/lib/workspace/VisualizerApi.ts"
-  "apps/web/src/lib/workspace/store.ts"
-  "apps/web/src/lib/assistant/context.ts"
-  "apps/web/src/lib/auth/featureState.ts"
-  "packages/contracts/src/capabilities.ts"
-  "apps/api/src/utils/capabilities.ts"
-  "packages/visualizer-core/src/catalog-scripts/index.ts"
-  "packages/visualizer-core/package.json"
-)
-for f in "${TARGETS[@]}"; do [[ -f "$f" ]] || die "Expected file is missing: $f"; done
-if [[ -n "$(git status --porcelain -- "${TARGETS[@]}")" ]]; then
-  warn "Some R2 target files already have uncommitted changes (kept in backups, pattern checks still apply):"
-  git status --short -- "${TARGETS[@]}" | sed 's/^/        /'
-fi
-
-grep -q '"./catalog-scripts"' packages/visualizer-core/package.json || die "visualizer-core no longer exports ./catalog-scripts"
-grep -q 'export const CATALOG_SCRIPTS' packages/visualizer-core/src/catalog-scripts/index.ts || die "CATALOG_SCRIPTS export not found"
-grep -q 'export const STARTER_CODE' apps/web/src/lib/workspace/store.ts || die "STARTER_CODE export not found in the workspace store"
-grep -q 'aiConfigured' apps/api/src/utils/capabilities.ts || die "aiConfigured not found in apps/api/src/utils/capabilities.ts"
-
-# ----------------------------------------------------------------------------- work dir + edit helper
-mkdir -p .phase2-backup
-WORK=".phase2-backup/.work-$$"
 mkdir -p "$WORK"
-SPEC="$WORK/spec.txt"
 
-cat > "$WORK/edit.mjs" <<'NODE_EOF'
+# ---------------------------------------------------------------- node edit helper
+cat > "$WORK/edit.mjs" <<'EOF_R3'
 import fs from "node:fs";
-
-const [mode, file, specFile] = process.argv.slice(2);
-const fail = (msg) => { console.error("[ERROR] " + msg); process.exit(1); };
-
-const raw = fs.readFileSync(file, "utf8");
-const crlf = raw.includes("\r\n");
-let text = raw.replace(/\r\n/g, "\n");
-const spec = fs.readFileSync(specFile, "utf8").replace(/\r\n/g, "\n");
-
-const blocks = [];
-const re = /@@OLD\n([\s\S]*?)\n@@NEW\n([\s\S]*?)\n@@END(?:\n|$)/g;
-let m;
-while ((m = re.exec(spec)) !== null) blocks.push({ old: m[1], neu: m[2] });
-if (blocks.length === 0) fail("edit spec has no blocks for " + file);
-
-const count = (hay, needle) => {
-  let n = 0, i = 0;
-  while ((i = hay.indexOf(needle, i)) !== -1) { n++; i += needle.length; }
-  return n;
+import path from "node:path";
+const [mode, file, marker, dry, backupDir] = process.argv.slice(2);
+const MAX_REGION = 6000;
+const die = (m) => { process.stderr.write(m + "\n"); process.exit(2); };
+const preview = (s) => s.split("\n").slice(0, 3).join("\n").slice(0, 240);
+const stdin = fs.readFileSync(0, "utf8").replace(/\r\n/g, "\n").replace(/\n$/, "");
+const sections = stdin.split("\n%%%%\n");
+const need = { once: 2, between: 3, from: 2, append: 1 }[mode];
+if (!need || sections.length !== need) die(`${file}: bad edit specification (mode ${mode}, ${sections.length} sections)`);
+if (!fs.existsSync(file)) die(`${file}: file not found`);
+const orig = fs.readFileSync(file, "utf8");
+const eol = orig.includes("\r\n") ? "\r\n" : "\n";
+let text = orig.replace(/\r\n/g, "\n");
+if (marker && text.includes(marker)) { console.log("SKIP"); process.exit(0); }
+const unique = (needle, label) => {
+  if (!needle) die(`${file}: empty ${label} anchor`);
+  const n = text.split(needle).length - 1;
+  if (n === 0) die(`${file}: ${label} anchor not found. Expected text:\n${preview(needle)}`);
+  if (n > 1) die(`${file}: ${label} anchor is ambiguous (${n} matches):\n${preview(needle)}`);
+  return text.indexOf(needle);
 };
-
-let pending = 0;
-blocks.forEach((b, idx) => {
-  const label = file + " block " + (idx + 1);
-  const applied = b.old.includes(b.neu)
-    ? (!text.includes(b.old) && text.includes(b.neu))
-    : text.includes(b.neu);
-  if (applied) return;
-  const n = count(text, b.old);
-  if (n === 0) fail(label + ": expected source pattern not found (the file differs from the analyzed code). First line: " + b.old.split("\n")[0].trim());
-  if (n > 1) fail(label + ": pattern is ambiguous (" + n + " matches).");
-  const at = text.indexOf(b.old);
-  text = text.slice(0, at) + b.neu + text.slice(at + b.old.length);
-  pending++;
-});
-
-if (mode === "check") process.exit(pending > 0 ? 10 : 0);
-if (mode === "apply") {
-  if (pending > 0) {
-    const tmp = file + ".r2tmp";
-    fs.writeFileSync(tmp, crlf ? text.replace(/\n/g, "\r\n") : text);
-    fs.renameSync(tmp, file);
-  }
-  process.exit(0);
+let next;
+if (mode === "once") {
+  const i = unique(sections[0], "find");
+  next = text.slice(0, i) + sections[1] + text.slice(i + sections[0].length);
+} else if (mode === "between") {
+  const i = unique(sections[0], "start");
+  const j = text.indexOf(sections[1], i + sections[0].length);
+  if (j < 0) die(`${file}: end anchor not found after the start anchor:\n${preview(sections[1])}`);
+  if (j - i > MAX_REGION) die(`${file}: the region to replace is unexpectedly large (${j - i} chars)`);
+  next = text.slice(0, i) + sections[2] + text.slice(j);
+} else if (mode === "from") {
+  const i = unique(sections[0], "start");
+  if (text.length - i > MAX_REGION) die(`${file}: the region to replace is unexpectedly large (${text.length - i} chars)`);
+  next = text.slice(0, i) + sections[1] + "\n";
+} else {
+  next = (text.endsWith("\n") ? text : text + "\n") + sections[0] + "\n";
 }
-fail("unknown mode " + mode);
-NODE_EOF
-
-# ----------------------------------------------------------------------------- bookkeeping + file helpers
-CREATED=(); MODIFIED=(); SKIPPED=(); BACKED_UP=()
-CMD_RUN=(); CMD_PASS=(); CMD_FAIL=()
-DRY=0
-
-backup_file() {
-  local f="$1" dest="$BACKUP_DIR/files/$1"
-  [[ -f "$f" ]] || return 0
-  if [[ ! -e "$dest" ]]; then
-    mkdir -p "$(dirname "$dest")"
-    cp -p "$f" "$dest"
-    echo "M $f" >> "$MANIFEST"
-    BACKED_UP+=("$f")
-  fi
-}
-
-task() { if [[ $DRY -eq 0 ]]; then echo "[TASK] $*"; fi; }
-
-# edit_file <path>   (stdin: @@OLD / @@NEW / @@END blocks)
-edit_file() {
-  local f="$1" rc=0
-  cat > "$SPEC"
-  [[ -f "$f" ]] || die "Expected file is missing: $f"
-  node "$WORK/edit.mjs" check "$f" "$SPEC" || rc=$?
-  case "$rc" in
-    0) if [[ $DRY -eq 0 ]]; then SKIPPED+=("$f"); info "already applied: $f"; fi; return 0 ;;
-    10) ;;
-    *) die "Cannot apply R2 edits to $f (its source differs from the analyzed code)." ;;
-  esac
-  if [[ $DRY -eq 1 ]]; then return 0; fi
-  backup_file "$f"
-  node "$WORK/edit.mjs" apply "$f" "$SPEC" || die "Failed while editing $f"
-  MODIFIED+=("$f")
-  info "modified: $f"
-}
-
-# replace_file <path> <marker> <anchor>...   (stdin: the new complete file)
-replace_file() {
-  local f="$1" marker="$2" a
-  shift 2
-  cat > "$WORK/new.txt"
-  [[ -f "$f" ]] || die "Expected file is missing: $f"
-  if grep -qF -- "$marker" "$f"; then
-    if [[ $DRY -eq 0 ]]; then SKIPPED+=("$f"); info "already applied: $f"; fi
-    return 0
-  fi
-  for a in "$@"; do
-    grep -qF -- "$a" "$f" || die "$f no longer matches the analyzed code (missing: $a)"
-  done
-  if [[ $DRY -eq 1 ]]; then return 0; fi
-  backup_file "$f"
-  cp "$WORK/new.txt" "$f"
-  MODIFIED+=("$f")
-  info "rewritten: $f"
-}
-
-# create_file <path> <marker>   (stdin: the file)
-create_file() {
-  local f="$1" marker="$2"
-  cat > "$WORK/new.txt"
-  if [[ -e "$f" ]]; then
-    if grep -qF -- "$marker" "$f"; then
-      if [[ $DRY -eq 0 ]]; then SKIPPED+=("$f"); info "already applied: $f"; fi
-      return 0
-    fi
-    die "Conflict: $f already exists and was not created by this script. Resolve it manually."
-  fi
-  if [[ $DRY -eq 1 ]]; then return 0; fi
-  mkdir -p "$(dirname "$f")"
-  cp "$WORK/new.txt" "$f"
-  echo "C $f" >> "$MANIFEST"
-  CREATED+=("$f")
-  info "created: $f"
-}
-
-# =============================================================================
-# apply_all: every R2 change, in dependency order
-# =============================================================================
-apply_all() {
-
-  # ---------------------------------------------------------------- R2-T1
-  task "Applying R2-T1 (scriptText + loadScriptText in the visualizer store)"
-  edit_file "apps/web/src/components/visualizers/engine/store.ts" <<'R2_EOF'
-@@OLD
-import type { Compiled, Frame } from "../script/compile";
-@@NEW
-import { compileScript, type Compiled, type Frame } from "../script/compile";
-import { saveScript } from "../script/storage";
-@@END
-@@OLD
-    compiled: Compiled | null;
-    transport: TransportState;
-@@NEW
-    compiled: Compiled | null;
-    /** The script text behind `compiled`: the single source of truth for the current script. */
-    scriptText: string;
-    transport: TransportState;
-@@END
-@@OLD
-    load(compiled: Compiled | null): void;
-@@NEW
-    load(compiled: Compiled | null): void;
-    /**
-     * Compile `text`, load it, remember it as the current script and persist it. Every caller that holds
-     * script text (open, examples, import, Visualize, Run) goes through here, so the editor, the canvas
-     * and the browser copy always agree.
-     */
-    loadScriptText(text: string): Compiled;
-@@END
-@@OLD
-    onError?: (instance: string, error: unknown) => void;
-}
-@@NEW
-    onError?: (instance: string, error: unknown) => void;
-    /** Write the script text to this browser's storage in loadScriptText (default true). Private stores, such as a shared link, turn it off. */
-    persist?: boolean;
-}
-@@END
-@@OLD
-    const runners = new Map<string, GroupRunner>();
-@@NEW
-    const runners = new Map<string, GroupRunner>();
-    const persist = options.persist ?? true;
-@@END
-@@OLD
-            compiled: null,
-            transport: initialTransport,
-@@NEW
-            compiled: null,
-            scriptText: "",
-            transport: initialTransport,
-@@END
-@@OLD
-            play: go({ type: "play" }),
-@@NEW
-            loadScriptText(text) {
-                const compiled = compileScript(text);
-                get().load(compiled);
-                set({ scriptText: text });
-                if (persist && text.trim() !== "") saveScript(text); // never persist an empty script
-                return compiled;
-            },
-            play: go({ type: "play" }),
-@@END
-R2_EOF
-
-  # The global store restores the last script after a reload (Acceptance 3).
-  edit_file "apps/web/src/components/visualizers/engine/instance.ts" <<'R2_EOF'
-@@OLD
-import { createVisualizer, type VisualizerStore } from "./store";
-@@NEW
-import { loadScript } from "../script/storage";
-import { createVisualizer, type VisualizerStore } from "./store";
-@@END
-@@OLD
-export const visualizer = createVisualizer();
-@@NEW
-export const visualizer = createVisualizer();
-
-// Restore the script of the last session so a reload keeps it (browser only: the server has no storage).
-if (typeof window !== "undefined") {
-    const saved = loadScript();
-    if (saved !== null && saved.trim() !== "") visualizer.getState().loadScriptText(saved);
-}
-@@END
-R2_EOF
-
-  # ---------------------------------------------------------------- R2-T2
-  task "Applying R2-T2 (route every script load through loadScriptText)"
-  edit_file "apps/web/src/app/algos/[slug]/page.tsx" <<'R2_EOF'
-@@OLD
-import { visualizer } from "@/components/visualizers/engine/instance";
-import { compileScript } from "@/components/visualizers/script/compile";
-import { saveScript } from "@/components/visualizers/script/storage";
-@@NEW
-import { visualizer } from "@/components/visualizers/engine/instance";
-@@END
-@@OLD
-        saveScript(a.script);
-        useWorkspace.getState().setSavedVisualization(null);
-        rememberAlgorithm(a.slug, a.script);
-        visualizer.getState().load(compileScript(a.script));
-@@NEW
-        useWorkspace.getState().setSavedVisualization(null);
-        rememberAlgorithm(a.slug, a.script);
-        // One call updates the store (canvas and editor text) and the browser copy.
-        visualizer.getState().loadScriptText(a.script);
-@@END
-R2_EOF
-
-  edit_file "apps/web/src/components/share/SharedView.tsx" <<'R2_EOF'
-@@OLD
-import { useEffect, useMemo, useState } from "react";
-@@NEW
-import { useEffect, useState } from "react";
-import { useStore } from "zustand";
-@@END
-@@OLD
-import { createVisualizer } from "@/components/visualizers/engine";
-import { compileScript } from "@/components/visualizers/script/compile";
-import { saveScript } from "@/components/visualizers/script/storage";
-@@NEW
-import { createVisualizer } from "@/components/visualizers/engine";
-import { visualizer } from "@/components/visualizers/engine/instance";
-@@END
-@@OLD
-    // A private store: it never touches the viewer's own visualizer or saved script.
-    const [store] = useState(() => createVisualizer());
-    const compiled = useMemo(() => compileScript(data.script), [data.script]);
-    useEffect(() => {
-        store.getState().load(compiled);
-    }, [store, compiled]);
-@@NEW
-    // A private store (persist: false): it never touches the viewer's own visualizer or saved script.
-    const [store] = useState(() => createVisualizer({ persist: false }));
-    const compiled = useStore(store, (s) => s.compiled);
-    useEffect(() => {
-        store.getState().loadScriptText(data.script);
-    }, [store, data.script]);
-@@END
-@@OLD
-        saveScript(data.script); // becomes the viewer's local script; they can save it to their own account
-@@NEW
-        // The viewer's explicit choice: only now does the script reach their own (global) store and browser copy.
-        visualizer.getState().loadScriptText(data.script);
-@@END
-@@OLD
-{!compiled.ok && <p role="alert"
-@@NEW
-{compiled && !compiled.ok && <p role="alert"
-@@END
-@@OLD
-<PlayerChrome store={store} />
-@@NEW
-<PlayerChrome store={store} showVisualize={false} />
-@@END
-R2_EOF
-
-  edit_file "apps/web/src/lib/workspace/VisualizerApi.ts" <<'R2_EOF'
-@@OLD
-import { compileScript, saveScript } from "../../components/visualizers/script";
-@@NEW
-import { compileScript } from "../../components/visualizers/script";
-@@END
-@@OLD
-            store.getState().load(compiled);
-            saveScript(text);
-@@NEW
-            // The script was validated above, so an invalid answer never replaces what is on the canvas.
-            store.getState().loadScriptText(text);
-@@END
-R2_EOF
-
-  # ---------------------------------------------------------------- R2-T3
-  task "Applying R2-T3 (ScriptDrawer synchronised with the store, no own autosave)"
-  replace_file "apps/web/src/components/visualizers/ui/ScriptDrawer.tsx" "R2-MANAGED" \
-    "export function ScriptDrawer" "saveScript(text)" "export interface ScriptApi" <<'R2_EOF'
-"use client";
-/* R2-MANAGED: ScriptDrawer. The visualizer store owns the script text (scriptText); this component only keeps local editing state. */
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ComponentType, type ReactNode } from "react";
-import { useStore } from "zustand";
-import type { StoreApi } from "zustand/vanilla";
-import { cn } from "@/lib/utils";
-import type { Diagnostic } from "../core/types";
-import { visualizer } from "../engine/instance";
-import type { VisualizerStore } from "../engine/store";
-import { compileScript } from "../script/compile";
-import { applyFix } from "../script/fixes";
-import { countBySeverity } from "../script/markers";
-import { btn, btnPrimary } from "../shared/styles";
-import { ExamplesMenu } from "./ExamplesMenu";
-import type { EditorHandle, ScriptEditorProps } from "./ScriptEditor";
-import { checkImportedScript, downloadTextFile, exportFileName, isJsonText, MAX_IMPORT_BYTES } from "./scriptFile";
-
-export interface ScriptApi {
-    /** The text in the editor right now (can be ahead of the store while the person types). */
-    text: string;
-    /** The script the store holds: what the canvas shows and what was last run or loaded. */
-    scriptText: string;
-    /** Load a script through the store (the single source of truth). The editor follows. */
-    load: (text: string) => void;
-}
-
-interface Props {
-    /** Extra controls rendered in the header, for example saved work. */
-    extras?: (api: ScriptApi) => ReactNode;
-    /** Pass LazyScriptEditor in the app. Tests pass a plain textarea. */
-    editor: ComponentType<ScriptEditorProps>;
-    store?: StoreApi<VisualizerStore>;
-    dark?: boolean;
-    defaultOpen?: boolean;
-    /** Used for the name of exported files (the saved visualization's title). */
-    title?: string | null;
-}
-
-const LINT_MS = 300;
-const dot: Record<Diagnostic["severity"], string> = { error: "bg-destructive", warning: "bg-amber-500", info: "bg-sky-500" };
-
-/**
- * Script drawer: a JSON editor with problems, quick fixes, examples, import / export and Run.
- * Typing only lints (the canvas does not rebuild); Run (button or Ctrl/Cmd+Enter) loads the text through
- * store.loadScriptText. Whenever the store's script changes from outside (open, example, import, Visualize)
- * the editor text follows it.
- */
-export function ScriptDrawer({ editor: Editor, store = visualizer, dark = true, defaultOpen = false, extras, title }: Props) {
-    const scriptText = useStore(store, (s) => s.scriptText);
-    const [open, setOpen] = useState(defaultOpen);
-    const [text, setText] = useState(scriptText);
-    const [syncedWith, setSyncedWith] = useState(scriptText);
-    const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
-    const [ran, setRan] = useState<{ script: string; ok: boolean; steps: number } | null>(null);
-    const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
-    const textRef = useRef(text);
-    useEffect(() => {
-        textRef.current = text;
-    }, [text]);
-    const handle = useRef<EditorHandle | null>(null);
-    const fileRef = useRef<HTMLInputElement | null>(null);
-    const onReady = useCallback((h: EditorHandle) => {
-        handle.current = h;
-    }, []);
-
-    // The store changed from outside (or after our own Run): take its text. Only a change of the store's
-    // script triggers this, so unrelated renders never overwrite what the person is typing.
-    if (syncedWith !== scriptText) {
-        setSyncedWith(scriptText);
-        setText(scriptText);
-    }
-
-    /** Load text through the store. An empty editor never replaces (or erases) the current script. */
-    const apply = useCallback(
-        (t: string) => {
-            if (t.trim() === "") {
-                setDiagnostics(compileScript(t).diagnostics);
-                return;
-            }
-            const c = store.getState().loadScriptText(t);
-            setText(t);
-            setDiagnostics(c.diagnostics);
-            setRan({ script: t, ok: c.ok, steps: c.frames.length });
-        },
-        [store],
-    );
-    const run = useCallback(() => apply(textRef.current), [apply]);
-
-    // Live validation only lints; it never rebuilds the canvas.
-    useEffect(() => {
-        const id = setTimeout(() => setDiagnostics(text.trim() === "" ? [] : compileScript(text).diagnostics), LINT_MS);
-        return () => clearTimeout(id);
-    }, [text]);
-
-    // Ctrl/Cmd+Enter outside the editor (inside it, the editor's own command handles it).
-    useEffect(() => {
-        if (!open) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
-            if ((e.target as HTMLElement | null)?.closest?.(".monaco-editor")) return;
-            e.preventDefault();
-            run();
-        };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [open, run]);
-
-    const fix = (d: Diagnostic) => {
-        const next = applyFix(textRef.current, d);
-        if (next !== null) setText(next);
-    };
-
-    const exportScript = () => {
-        // Export what the canvas shows: pending edits are run first so the file is never a stale copy.
-        if (text.trim() !== "" && text !== store.getState().scriptText) apply(text);
-        const current = store.getState().scriptText;
-        if (current.trim() === "") {
-            setNotice({ ok: false, text: "There is no script to export yet." });
-            return;
-        }
-        if (!isJsonText(current)) {
-            setNotice({ ok: false, text: "The script is not valid JSON yet, so it cannot be exported. Fix the problems and press Run." });
-            return;
-        }
-        const name = exportFileName(title);
-        downloadTextFile(name, current);
-        setNotice({ ok: true, text: `Exported ${name}.` });
-    };
-
-    const importFile = async (e: ChangeEvent<HTMLInputElement>) => {
-        const input = e.currentTarget;
-        const file = input.files?.[0];
-        input.value = ""; // the same file can be chosen again
-        if (!file) return;
-        if (file.size > MAX_IMPORT_BYTES) {
-            setNotice({ ok: false, text: `${file.name} is too large to be a script.` });
-            return;
-        }
-        let raw: string;
-        try {
-            raw = await file.text();
-        } catch {
-            setNotice({ ok: false, text: `${file.name} could not be read.` });
-            return;
-        }
-        const check = checkImportedScript(raw);
-        if (!check.ok) {
-            setNotice({ ok: false, text: check.error }); // the current script stays untouched
-            return;
-        }
-        apply(check.text);
-        setNotice({ ok: true, text: `Imported ${file.name}.` });
-    };
-
-    const api: ScriptApi = { text, scriptText, load: apply };
-    const shownRan = ran !== null && ran.script === scriptText ? ran : null;
-    const pendingEdit = text.trim() !== "" && text !== scriptText;
-    const { errors, warnings } = countBySeverity(diagnostics);
-
-    return (
-        <section aria-label="Script" className="flex flex-col gap-3 rounded-2xl border border-primary-foreground/10 bg-card/50 p-3">
-            <div className="flex flex-wrap items-center gap-2">
-                <button type="button" className={cn(btn, "font-semibold")} aria-expanded={open} aria-controls="script-body" onClick={() => setOpen((o) => !o)}>
-                    Script {open ? "\u25be" : "\u25b8"}
-                </button>
-                <button type="button" className={btnPrimary} onClick={run} aria-keyshortcuts="Control+Enter Meta+Enter" title="Run (Ctrl/Cmd+Enter)">
-                    Run
-                </button>
-                <ExamplesMenu api={api} />
-                <button type="button" className={btn} onClick={() => fileRef.current?.click()} title="Load a script from a .json file">
-                    Import
-                </button>
-                <input ref={fileRef} type="file" accept=".json" className="hidden" aria-label="Import script file" onChange={(e) => void importFile(e)} />
-                <button type="button" className={btn} onClick={exportScript} disabled={text.trim() === "" && scriptText.trim() === ""} title="Download the script as a .algoforge.json file">
-                    Export
-                </button>
-                {extras?.(api)}
-                {pendingEdit && (
-                    <span data-script-dirty className="text-xs text-muted-foreground">
-                        Edited, press Run
-                    </span>
-                )}
-                <span
-                    role="status"
-                    aria-live="polite"
-                    data-script-status
-                    className={cn("ml-auto text-xs", errors > 0 || (shownRan && !shownRan.ok) ? "text-destructive" : "text-muted-foreground")}
-                >
-                    {errors > 0 ? `${errors} error${errors === 1 ? "" : "s"}` : shownRan?.ok ? `Ready \u00b7 ${shownRan.steps} step${shownRan.steps === 1 ? "" : "s"}` : ""}
-                    {warnings > 0 ? `${errors > 0 ? " \u00b7 " : ""}${warnings} warning${warnings === 1 ? "" : "s"}` : ""}
-                </span>
-            </div>
-
-            {notice && (
-                <p role={notice.ok ? "status" : "alert"} className={cn("text-xs", notice.ok ? "text-muted-foreground" : "text-destructive")}>
-                    {notice.text}
-                </p>
-            )}
-
-            {open && (
-                <div id="script-body" className="flex flex-col gap-3">
-                    <div className="h-72 overflow-hidden rounded-xl border border-primary-foreground/10">
-                        <Editor value={text} onChange={setText} onRun={run} diagnostics={diagnostics} dark={dark} onReady={onReady} />
-                    </div>
-
-                    <div aria-label="Problems" className="flex flex-col gap-1">
-                        <h3 className="text-xs font-semibold">Problems {diagnostics.length > 0 ? `(${diagnostics.length})` : ""}</h3>
-                        {diagnostics.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">No problems.</p>
-                        ) : (
-                            <ul className="flex max-h-40 flex-col overflow-y-auto">
-                                {diagnostics.map((d, i) => (
-                                    <li key={i} data-problem={d.severity} className="flex items-start gap-2 border-b border-primary-foreground/10 py-1.5 text-xs last:border-0">
-                                        <span aria-label={d.severity} className={cn("mt-1 h-1.5 w-1.5 shrink-0 rounded-full", dot[d.severity])} />
-                                        <button type="button" className="min-w-0 flex-1 text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary-foreground/20" onClick={() => handle.current?.reveal(d.line, d.column)}>
-                                            <span className="font-mono text-muted-foreground">
-                                                {d.line}:{d.column}
-                                            </span>{" "}
-                                            {d.message}
-                                        </button>
-                                        {d.fix && (
-                                            <button type="button" className={cn(btn, "h-6 shrink-0 px-2 text-xs")} onClick={() => fix(d)}>
-                                                {d.fix.label}
-                                            </button>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                </div>
-            )}
-        </section>
-    );
-}
-R2_EOF
-
-  # ---------------------------------------------------------------- R2-T4
-  task "Applying R2-T4 (mount ScriptDrawer in VisualizerPanel)"
-  replace_file "apps/web/src/components/visualizers/ui/VisualizerPanel.tsx" "R2-MANAGED" \
-    "export function VisualizerPanel" "parkPlayback" "PlayerChrome" <<'R2_EOF'
-"use client";
-/* R2-MANAGED: VisualizerPanel = script drawer (collapsible) above the canvas, player controls at the bottom. */
-import { useEffect } from "react";
-import type { StoreApi } from "zustand/vanilla";
-import { useWorkspace } from "@/lib/workspace/store";
-import { VisualizerCanvas } from "../canvas";
-import { visualizer } from "../engine/instance";
-import type { VisualizerStore } from "../engine/store";
-import { LazyScriptEditor } from "./LazyScriptEditor";
-import { PlayerChrome } from "./PlayerChrome";
-import { SavedWork } from "./SavedWork";
-import { ScriptDrawer } from "./ScriptDrawer";
-
-interface Props {
-    store?: StoreApi<VisualizerStore>;
-}
-
-const CANVAS_CLASS =
-    "relative min-h-[260px] w-full flex-1 touch-none select-none overflow-hidden rounded-2xl border border-neutral-500/25 bg-neutral-500/5 outline-none focus-visible:ring-2 focus-visible:ring-neutral-500/40";
-
-/** Rest on the last finished step when the panel leaves the screen. */
-export function parkPlayback(store: StoreApi<VisualizerStore>): void {
-    const s = store.getState();
-    const t = s.transport;
-    if (t.running !== null) s.seek(t.cursor);
-}
-
-export function VisualizerPanel({ store = visualizer }: Props) {
-    const savedTitle = useWorkspace((s) => s.savedVisualization?.title ?? null);
-
-    useEffect(() => () => parkPlayback(store), [store]);
-
-    return (
-        <div data-visualizer-panel className="flex h-full min-h-0 w-full flex-col gap-1.5 overflow-hidden p-1.5">
-            {/* The drawer grows only while its editor is open (h-72 lives inside it) and scrolls instead of squeezing the canvas away. */}
-            <div data-script-drawer className="max-h-[45vh] shrink-0 overflow-y-auto">
-                <ScriptDrawer editor={LazyScriptEditor} store={store} dark title={savedTitle} extras={(api) => <SavedWork api={api} />} />
-            </div>
-            <div className="relative flex min-h-0 flex-1 flex-col">
-                <VisualizerCanvas store={store} className={CANVAS_CLASS} />
-            </div>
-            <div className="shrink-0">
-                <PlayerChrome store={store} />
-            </div>
-        </div>
-    );
-}
-R2_EOF
-
-  # ---------------------------------------------------------------- R2-T5
-  task "Applying R2-T5 (SavedWork: code/language, rename, unsaved changes, save as new)"
-  edit_file "apps/web/src/lib/workspace/store.ts" <<'R2_EOF'
-@@OLD
-export interface WorkspaceStore {
-@@NEW
-/** The saved visualization the editor is bound to. `script` is the text last saved or opened: the baseline for "unsaved changes". */
-export interface SavedVisualizationRef {
-  id: string;
-  title: string;
-  script?: string;
-}
-
-export interface WorkspaceStore {
-@@END
-@@OLD
-  savedVisualization: { id: string; title: string } | null;
-@@NEW
-  savedVisualization: SavedVisualizationRef | null;
-@@END
-@@OLD
-  setSavedVisualization: (v: { id: string; title: string } | null) => void;
-@@NEW
-  setSavedVisualization: (v: SavedVisualizationRef | null) => void;
-@@END
-@@OLD
-  savedVisualization: null as { id: string; title: string } | null,
-@@NEW
-  savedVisualization: null as SavedVisualizationRef | null,
-@@END
-R2_EOF
-
-  replace_file "apps/web/src/components/visualizers/ui/SavedWork.tsx" "R2-MANAGED" \
-    "export function SavedWork({ api }: { api: ScriptApi })" "endpoints.createVisualization" <<'R2_EOF'
-"use client";
-/* R2-MANAGED: SavedWork. Save / update (with code and language), rename, open, delete, "save as new", unsaved-changes indicator. */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { LIMITS, type AnalysisLanguage, type Visualization } from "@algoforge/contracts";
-import { endpoints } from "@/lib/api/endpoints";
-import { errorMessage } from "@/lib/api/errors";
-import { useAuth, useFeatureState } from "@/lib/auth";
-import { dropParams, NAV_EVENT, readDashboardParams } from "@/lib/navEvents";
-import { queryKeys } from "@/lib/query/keys";
-import { useVisualizations } from "@/lib/query/hooks";
-import { STARTER_CODE, useWorkspace } from "@/lib/workspace/store";
-import { btn, inputCls } from "../shared/styles";
-import type { ScriptApi } from "./ScriptDrawer";
-
-/** A message that is already written for people (not an API error). */
-class NoteError extends Error {}
-
-/** The editor's source code and language, or null when there is nothing worth storing (empty or over the API limit). */
-function readSource(): { code: string; language: AnalysisLanguage } | null {
-    const { language, codes } = useWorkspace.getState();
-    const code = codes[language] ?? "";
-    if (code.trim() === "" || code.length > LIMITS.code.maxChars) return null;
-    return { code, language };
-}
-
-/**
- * Put the source code a visualization was saved with back in the editor. Typed work is never replaced
- * silently: the person is asked first unless the editor still holds the starter code or nothing.
- */
-function restoreSource(v: Visualization): void {
-    if (v.code === null || v.language === null) return;
-    const lang = v.language;
-    const current = useWorkspace.getState().codes[lang] ?? "";
-    if (current !== v.code) {
-        const untouched = current.trim() === "" || current === STARTER_CODE[lang];
-        if (!untouched && !window.confirm(`Replace the ${lang} code in the editor with the source saved with "${v.title}"?`)) return;
-    }
-    useWorkspace.getState().setLanguage(lang);
-    if (current !== v.code) useWorkspace.getState().setCode(v.code);
-}
-
-/** Save, open, rename and delete visualizations. Signed-in only; guests keep the browser copy and get a sign-in nudge. */
-export function SavedWork({ api }: { api: ScriptApi }) {
-    const { openLoginModal } = useAuth();
-    const state = useFeatureState("savedWork", { uiReady: true });
-    const ready = state === "ready";
-    const qc = useQueryClient();
-    const apiRef = useRef(api);
-    useEffect(() => {
-        apiRef.current = api;
-    });
-
-    const [open, setOpen] = useState(false);
-    const current = useWorkspace((s) => s.savedVisualization);
-    const setCurrent = useWorkspace((s) => s.setSavedVisualization);
-    const [title, setTitle] = useState(() => useWorkspace.getState().savedVisualization?.title ?? "");
-    const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-    const [opening, setOpening] = useState<string | null>(null);
-    const busy = useRef(false);
-    const list = useVisualizations({ enabled: ready && open });
-    const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
-
-    const trimmed = title.trim();
-    const unsaved = current !== null && current.script !== undefined && api.scriptText !== current.script;
-
-    const fail = useCallback((error: unknown) => {
-        setNote({ ok: false, text: error instanceof NoteError ? error.message : errorMessage(error) });
-    }, []);
-
-    const openById = useCallback(
-        async (id: string) => {
-            if (busy.current) return;
-            busy.current = true;
-            setOpening(id);
-            try {
-                const v = await endpoints.visualization(id);
-                apiRef.current.load(v.script); // through the store: the editor and the canvas follow
-                restoreSource(v);
-                setCurrent({ id: v.id, title: v.title, script: v.script });
-                setTitle(v.title);
-                setNote({ ok: true, text: `Opened "${v.title}".` });
-            } catch (error) {
-                fail(error);
-            } finally {
-                busy.current = false;
-                setOpening(null);
-            }
-        },
-        [setCurrent, fail],
-    );
-
-    // ?viz=<id> (from search results or a link) opens that saved visualization once.
-    useEffect(() => {
-        if (!ready) return;
-        const check = () => {
-            const { viz } = readDashboardParams();
-            if (!viz) return;
-            dropParams(["viz"]);
-            void openById(viz);
-        };
-        check();
-        window.addEventListener(NAV_EVENT, check);
-        window.addEventListener("popstate", check);
-        return () => {
-            window.removeEventListener(NAV_EVENT, check);
-            window.removeEventListener("popstate", check);
-        };
-    }, [ready, openById]);
-
-    const save = useMutation({
-        mutationFn: async (asNew: boolean) => {
-            const name = title.trim() || "Untitled visualization";
-            if (name.length > LIMITS.title.maxChars) throw new NoteError(`The title can have at most ${LIMITS.title.maxChars} characters.`);
-            const script = apiRef.current.text;
-            if (script.trim() === "") throw new NoteError("Write or load a script first.");
-            const source = readSource();
-            const body = { title: name, script, ...(source ?? {}) };
-            if (current && !asNew) return endpoints.updateVisualization(current.id, body);
-            return endpoints.createVisualization(body);
-        },
-        onSuccess: (v) => {
-            setCurrent({ id: v.id, title: v.title, script: v.script });
-            setTitle(v.title);
-            setNote({ ok: true, text: "Saved." });
-            // Saving makes the saved text the current script, so the store, the canvas and the baseline agree.
-            if (apiRef.current.scriptText !== v.script) apiRef.current.load(v.script);
-            void qc.invalidateQueries({ queryKey: queryKeys.visualizations() });
-        },
-        onError: fail,
-    });
-
-    const rename = useMutation({
-        mutationFn: async (name: string) => {
-            if (!current) throw new NoteError("Open or save a visualization first.");
-            if (name === "") throw new NoteError("Enter a title.");
-            if (name.length > LIMITS.title.maxChars) throw new NoteError(`The title can have at most ${LIMITS.title.maxChars} characters.`);
-            return endpoints.updateVisualization(current.id, { title: name }); // title only: the script is not saved by a rename
-        },
-        onSuccess: (v) => {
-            const prev = useWorkspace.getState().savedVisualization;
-            if (prev && prev.id === v.id) setCurrent({ ...prev, title: v.title });
-            setTitle(v.title);
-            setNote({ ok: true, text: "Renamed." });
-            void qc.invalidateQueries({ queryKey: queryKeys.visualizations() });
-        },
-        onError: fail, // the saved state is only touched on success
-    });
-
-    const remove = useMutation({
-        mutationFn: (id: string) => endpoints.deleteVisualization(id),
-        onSuccess: (_data, id) => {
-            if (useWorkspace.getState().savedVisualization?.id === id) setCurrent(null);
-            setNote({ ok: true, text: "Deleted." });
-            void qc.invalidateQueries({ queryKey: queryKeys.visualizations() });
-        },
-        onError: fail,
-    });
-
-    if (state === "needs-account") {
-        return (
-            <button
-                type="button"
-                className={btn}
-                onClick={() => openLoginModal({ message: "Sign in to save your visualizations to your account. Without an account your script stays in this browser." })}
-            >
-                Sign in to save
-            </button>
-        );
-    }
-    if (!ready) return null;
-
-    const canRename = current !== null && trimmed !== "" && trimmed !== current.title && trimmed.length <= LIMITS.title.maxChars && !rename.isPending;
-
-    return (
-        <>
-            <label className="sr-only" htmlFor="viz-title">
-                Title
-            </label>
-            <input id="viz-title" className={`${inputCls} h-8 w-44 py-0`} placeholder="Title" value={title} maxLength={LIMITS.title.maxChars} onChange={(e) => setTitle(e.target.value)} />
-            {current && (
-                <button type="button" className={btn} disabled={!canRename} onClick={() => rename.mutate(trimmed)} title="Rename the saved visualization">
-                    {rename.isPending ? "Renaming..." : "Rename"}
-                </button>
-            )}
-            <button type="button" className={btn} disabled={save.isPending} onClick={() => save.mutate(false)}>
-                {save.isPending ? "Saving..." : current ? "Save" : "Save to account"}
-            </button>
-            {current && (
-                <button type="button" className={btn} disabled={save.isPending} onClick={() => save.mutate(true)}>
-                    Save as new
-                </button>
-            )}
-            <button type="button" className={btn} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-                My work {open ? "\u25be" : "\u25b8"}
-            </button>
-            {unsaved && (
-                <span role="status" data-unsaved className="text-xs text-amber-500">
-                    {"\u25cf"} Unsaved changes
-                </span>
-            )}
-            {note && (
-                <span role="status" className={`text-xs ${note.ok ? "text-muted-foreground" : "text-destructive"}`}>
-                    {note.text}
-                </span>
-            )}
-            {open && (
-                <div className="basis-full rounded-xl border border-primary-foreground/10 p-2">
-                    {list.isPending ? (
-                        <p className="p-2 text-xs text-muted-foreground">Loading...</p>
-                    ) : rows.length === 0 ? (
-                        <p className="p-2 text-xs text-muted-foreground">Nothing saved yet.</p>
-                    ) : (
-                        <ul className="flex max-h-48 flex-col overflow-y-auto">
-                            {rows.map((r) => (
-                                <li key={r.id} className="flex items-center gap-2 border-b border-primary-foreground/10 py-1.5 text-xs last:border-0">
-                                    <span className="min-w-0 flex-1 truncate">
-                                        {r.title} <span className="text-muted-foreground">{"\u00b7"} {r.stepCount} steps</span>
-                                    </span>
-                                    <button type="button" className={`${btn} h-6 px-2 text-xs`} disabled={opening !== null} onClick={() => void openById(r.id)}>
-                                        {opening === r.id ? "Opening..." : "Open"}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={`${btn} h-6 px-2 text-xs`}
-                                        disabled={remove.isPending}
-                                        onClick={() => {
-                                            if (window.confirm(`Delete "${r.title}"? This cannot be undone.`)) remove.mutate(r.id);
-                                        }}
-                                    >
-                                        Delete
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                    {list.hasNextPage && (
-                        <button type="button" className={`${btn} mt-2 h-6 px-2 text-xs`} onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-                            Load more
-                        </button>
-                    )}
-                </div>
-            )}
-        </>
-    );
-}
-R2_EOF
-
-  # ---------------------------------------------------------------- R2-T6
-  task "Applying R2-T6 (showVisualize prop through PlayerChrome, TransportBar, SharedView)"
-  edit_file "apps/web/src/components/visualizers/ui/PlayerChrome.tsx" <<'R2_EOF'
-@@OLD
-export function PlayerChrome({ store = visualizer }: { store?: StoreApi<VisualizerStore> }) {
-@@NEW
-export function PlayerChrome({ store = visualizer, showVisualize = true }: { store?: StoreApi<VisualizerStore>; showVisualize?: boolean }) {
-@@END
-@@OLD
-                    onHelp: toggleHelp,
-@@NEW
-                    onHelp: toggleHelp,
-                    showVisualize,
-@@END
-R2_EOF
-
-  # ---------------------------------------------------------------- R2-T7
-  task "Applying R2-T7 (visualize capability: contract, API, feature state, TransportBar)"
-  edit_file "packages/contracts/src/capabilities.ts" <<'R2_EOF'
-@@OLD
-  savedWork: z.boolean(),
-@@NEW
-  savedWork: z.boolean(),
-  /** Code -> visualization with AI. Follows the AI configuration, like analysis and the assistant. */
-  visualize: z.boolean(),
-@@END
-R2_EOF
-
-  edit_file "apps/api/src/utils/capabilities.ts" <<'R2_EOF'
-@@OLD
-    savedWork: true,
-@@NEW
-    savedWork: true,
-    visualize: input.aiConfigured,
-@@END
-R2_EOF
-
-  edit_file "apps/web/src/lib/auth/featureState.ts" <<'R2_EOF'
-@@OLD
-export type FeatureKey = "analysis" | "assistant" | "sharing" | "savedWork";
-@@NEW
-export type FeatureKey = "analysis" | "assistant" | "sharing" | "savedWork" | "visualize";
-@@END
-R2_EOF
-
-  # TransportBar carries both T6 (showVisualize) and T7 (capability gate).
-  edit_file "apps/web/src/components/visualizers/ui/TransportBar.tsx" <<'R2_EOF'
-@@OLD
-const MAX_ALL_TICKS = 200;
-@@NEW
-const MAX_ALL_TICKS = 200;
-const VISUALIZE_UNAVAILABLE = "Visualize needs the AI service, which is not configured on this server. You can still write or paste a script in the Script panel and press Run.";
-@@END
-@@OLD
-import { useVisualize } from "../../../lib/workspace/VisualizerApi";
-@@NEW
-import { useFeatureState } from "@/lib/auth";
-import { useVisualize } from "../../../lib/workspace/VisualizerApi";
-@@END
-@@OLD
-    help: boolean;
-    onHelp: () => void;
-};
-@@NEW
-    help: boolean;
-    onHelp: () => void;
-    /** Show the Visualize (AI) button. Default true; public shared views pass false. */
-    showVisualize?: boolean;
-};
-@@END
-@@OLD
-    const { visualize, loading, error } = useVisualize(store);
-@@NEW
-    const { visualize, loading, error } = useVisualize(store);
-    // No AI on the server: the button is disabled with a reason and never starts a request that would answer 503.
-    // Guests stay enabled (the click opens the sign-in prompt).
-    const visualizeState = useFeatureState("visualize", { uiReady: true });
-    const visualizeUnavailable = visualizeState === "unavailable" || visualizeState === "preview";
-    const visualizeBlocked = visualizeUnavailable || visualizeState === "loading";
-    const showVisualize = options.showVisualize ?? true;
-@@END
-@@OLD
-                <button
-                    type="button"
-                    className={cn(btnPrimary, "h-7 whitespace-nowrap px-2.5 text-xs")}
-                    onClick={visualize}
-                    disabled={loading}
-                    aria-busy={loading}
-                    aria-label="Visualize algorithm"
-                    title="Convert the code in the editor into an animation"
-                >
-@@NEW
-                {showVisualize && (
-                <button
-                    type="button"
-                    className={cn(btnPrimary, "h-7 whitespace-nowrap px-2.5 text-xs", visualizeBlocked && "cursor-not-allowed opacity-50")}
-                    onClick={visualizeBlocked ? undefined : visualize}
-                    disabled={loading}
-                    aria-disabled={visualizeBlocked || undefined}
-                    aria-describedby={visualizeUnavailable ? "visualize-unavailable" : undefined}
-                    aria-busy={loading}
-                    aria-label="Visualize algorithm"
-                    title={visualizeUnavailable ? VISUALIZE_UNAVAILABLE : visualizeBlocked ? "Checking what this server can do" : "Convert the code in the editor into an animation"}
-                >
-@@END
-@@OLD
-                </button>
-            </div>
-
-            {error && (
-@@NEW
-                </button>
-                )}
-                {showVisualize && visualizeUnavailable && (
-                    <span id="visualize-unavailable" className="sr-only">
-                        {VISUALIZE_UNAVAILABLE}
-                    </span>
-                )}
-            </div>
-
-            {error && (
-@@END
-R2_EOF
-
-  # ---------------------------------------------------------------- R2-T8
-  task "Applying R2-T8 (ExamplesMenu)"
-  create_file "apps/web/src/components/visualizers/ui/ExamplesMenu.tsx" "R2-MANAGED" <<'R2_EOF'
-"use client";
-/* R2-MANAGED: catalog examples in the script drawer header. */
-import { useId } from "react";
-import { CATALOG_SCRIPTS } from "@algoforge/visualizer-core/catalog-scripts";
-import { inputCls } from "../shared/styles";
-import type { ScriptApi } from "./ScriptDrawer";
-
-/** Human-readable titles for the catalog keys. A key without an entry falls back to its prettified slug. */
-export const EXAMPLE_TITLES: Readonly<Record<string, string>> = {
-    "bubble-sort": "Bubble sort",
-    "linear-search": "Linear search",
-    "binary-search": "Binary search",
-    "merge-sort": "Merge sort",
-    "breadth-first-search": "Breadth-first search",
-    "depth-first-search": "Depth-first search",
-};
-
-export function exampleTitle(key: string): string {
-    return EXAMPLE_TITLES[key] ?? key.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
-}
-
-/** Picking an example calls api.load(text): the script goes through the store, and the editor and canvas follow. */
-export function ExamplesMenu({ api }: { api: Pick<ScriptApi, "load"> }) {
-    const id = useId();
-    const keys = Object.keys(CATALOG_SCRIPTS);
-    return (
-        <>
-            <label className="sr-only" htmlFor={id}>
-                Load an example
-            </label>
-            <select
-                id={id}
-                value=""
-                className={`${inputCls} h-8 w-40 py-0`}
-                onChange={(e) => {
-                    const text = CATALOG_SCRIPTS[e.target.value];
-                    if (text) api.load(text);
-                }}
-            >
-                <option value="">Examples</option>
-                {keys.map((key) => (
-                    <option key={key} value={key}>
-                        {exampleTitle(key)}
-                    </option>
-                ))}
-            </select>
-        </>
-    );
-}
-R2_EOF
-
-  # ---------------------------------------------------------------- R2-T9
-  task "Applying R2-T9 (script import / export helpers)"
-  create_file "apps/web/src/components/visualizers/ui/scriptFile.ts" "R2-MANAGED" <<'R2_EOF'
-/* R2-MANAGED: pure helpers for importing and exporting script files (used by ScriptDrawer). */
-import { LIMITS } from "@algoforge/contracts";
-import { compileScript } from "../script/compile";
-
-/** UTF-8 uses at most 4 bytes per character, so a bigger file can never fit LIMITS.script.maxChars. */
-export const MAX_IMPORT_BYTES = LIMITS.script.maxChars * 4;
-
-/** "<title>.algoforge.json" with a name that is safe on every operating system. */
-export function exportFileName(title: string | null | undefined): string {
-    const cleaned = (title ?? "")
-        .normalize("NFKD")
-        .replace(/[^\w\- ]+/g, "")
-        .trim()
-        .replace(/\s+/g, "-")
-        .replace(/-{2,}/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 60)
-        .replace(/-+$/g, "");
-    const base = cleaned === "" ? "visualization" : /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(cleaned) ? `visualization-${cleaned}` : cleaned;
-    return `${base}.algoforge.json`;
-}
-
-export type ImportCheck = { ok: true; text: string } | { ok: false; error: string };
-
-const fail = (error: string): ImportCheck => ({ ok: false, error });
-
-/** Validates the content of an imported file. Nothing is loaded here: the caller loads `text` only when ok. */
-export function checkImportedScript(raw: string): ImportCheck {
-    const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
-    if (text.trim() === "") return fail("The file is empty.");
-    if (text.length > LIMITS.script.maxChars) {
-        return fail(`The file has ${text.length.toLocaleString("en-US")} characters; the limit is ${LIMITS.script.maxChars.toLocaleString("en-US")}.`);
-    }
-    let parsed: unknown;
-    try {
-        parsed = JSON.parse(text);
-    } catch (e) {
-        return fail(`The file is not valid JSON${e instanceof Error ? `: ${e.message}` : "."}`);
-    }
-    if (typeof parsed !== "object" || parsed === null) {
-        return fail('A script file must contain a JSON array of steps (or an object with a "script" array).');
-    }
-    const compiled = compileScript(text);
-    if (!compiled.ok) {
-        const first = compiled.diagnostics.find((d) => d.severity === "error");
-        return fail(first ? `The file is not a valid script (line ${first.line}): ${first.message}` : "The file is not a valid script.");
-    }
-    if (compiled.frames.length === 0) return fail("The script has no steps.");
-    return { ok: true, text };
-}
-
-export function isJsonText(text: string): boolean {
-    try {
-        JSON.parse(text);
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-/** Starts a browser download of `text` as `filename`. */
-export function downloadTextFile(filename: string, text: string): void {
-    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-R2_EOF
-
-  # ---------------------------------------------------------------- R2-T10
-  task "Applying R2-T10 (tests)"
-  create_file "apps/web/src/components/visualizers/engine/store.test.ts" "R2-MANAGED" <<'R2_EOF'
-/* R2-MANAGED: store.loadScriptText */
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const saveScript = vi.hoisted(() => vi.fn(() => true));
-vi.mock("../script/storage", () => ({ saveScript, loadScript: () => null, SCRIPT_KEY: "test" }));
-
-import { createVisualizer } from "./store";
-
-const SCRIPT = JSON.stringify([
-    { step: 1, id: "A", ds: "array", op: "initialize", values: [3, 1, 2] },
-    { step: 2, id: "A", op: "swap", indexA: 0, indexB: 1 },
-]);
-const OTHER = JSON.stringify([{ step: 1, id: "A", ds: "array", op: "initialize", values: [9, 8] }]);
-
-describe("visualizer store: loadScriptText", () => {
-    beforeEach(() => saveScript.mockClear());
-
-    it("starts without a script", () => {
-        expect(createVisualizer().getState().scriptText).toBe("");
-    });
-
-    it("compiles the text, loads it and remembers it", () => {
-        const store = createVisualizer();
-        const compiled = store.getState().loadScriptText(SCRIPT);
-        expect(compiled.ok).toBe(true);
-        const s = store.getState();
-        expect(s.compiled).toBe(compiled);
-        expect(s.compiled?.frames.length).toBe(2);
-        expect(s.scriptText).toBe(SCRIPT);
-        expect(s.transport.status).toBe("ready");
-        expect(s.transport.total).toBe(2);
-    });
-
-    it("goes through the existing load()", () => {
-        const store = createVisualizer();
-        const load = vi.spyOn(store.getState(), "load");
-        store.getState().loadScriptText(SCRIPT);
-        expect(load).toHaveBeenCalledTimes(1);
-        expect(load.mock.calls[0][0]?.frames.length).toBe(2);
-    });
-
-    it("persists the text once through saveScript", () => {
-        const store = createVisualizer();
-        store.getState().loadScriptText(SCRIPT);
-        expect(saveScript).toHaveBeenCalledTimes(1);
-        expect(saveScript).toHaveBeenCalledWith(SCRIPT);
-    });
-
-    it("does not persist in a private store (persist: false), but still updates it", () => {
-        const store = createVisualizer({ persist: false });
-        store.getState().loadScriptText(SCRIPT);
-        expect(saveScript).not.toHaveBeenCalled();
-        expect(store.getState().scriptText).toBe(SCRIPT);
-    });
-
-    it("follows the compiler's validation: invalid text loads as invalid", () => {
-        const store = createVisualizer();
-        const compiled = store.getState().loadScriptText("not json");
-        expect(compiled.ok).toBe(false);
-        expect(store.getState().transport.status).toBe("invalid");
-        expect(store.getState().scriptText).toBe("not json");
-    });
-
-    it("never persists an empty script", () => {
-        const store = createVisualizer();
-        store.getState().loadScriptText("   ");
-        expect(saveScript).not.toHaveBeenCalled();
-    });
-
-    it("resets playback like load() does", () => {
-        const store = createVisualizer();
-        store.getState().loadScriptText(SCRIPT);
-        store.getState().seekTo(1);
-        expect(store.getState().transport.cursor).toBe(1);
-        store.getState().loadScriptText(OTHER);
-        const t = store.getState().transport;
-        expect(t.cursor).toBe(-1);
-        expect(t.total).toBe(1);
-    });
-});
-R2_EOF
-
-  create_file "apps/web/src/components/visualizers/ui/ScriptDrawer.test.ts" "R2-MANAGED" <<'R2_EOF'
-/* R2-MANAGED: ScriptDrawer with a textarea stub editor */
-import { act, createElement, type ChangeEvent, type ComponentType } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import type { StoreApi } from "zustand/vanilla";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CATALOG_SCRIPTS } from "@algoforge/visualizer-core/catalog-scripts";
-
-const saveScript = vi.hoisted(() => vi.fn(() => true));
-vi.mock("../script/storage", () => ({ saveScript, loadScript: () => null, SCRIPT_KEY: "test" }));
-
-import { createVisualizer, type VisualizerStore } from "../engine/store";
-import type { ScriptEditorProps } from "./ScriptEditor";
-import { ScriptDrawer } from "./ScriptDrawer";
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const A = JSON.stringify([
-    { step: 1, id: "A", ds: "array", op: "initialize", values: [3, 1, 2] },
-    { step: 2, id: "A", op: "swap", indexA: 0, indexB: 1 },
-]);
-const B = JSON.stringify([{ step: 1, id: "A", ds: "array", op: "initialize", values: [7, 8, 9] }]);
-
-const StubEditor: ComponentType<ScriptEditorProps> = ({ value, onChange }) =>
-    createElement("textarea", {
-        "aria-label": "Script editor",
-        value,
-        onChange: (e: ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value),
-    });
-
-let mounted: { root: Root; container: HTMLElement } | null = null;
-
-async function mount(store: StoreApi<VisualizerStore>) {
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const root = createRoot(container);
-    mounted = { root, container };
-    await act(async () => {
-        root.render(createElement(ScriptDrawer, { editor: StubEditor, store, defaultOpen: true }));
-    });
-    return container;
-}
-
-const area = (c: HTMLElement) => c.querySelector("textarea") as HTMLTextAreaElement;
-const status = (c: HTMLElement) => c.querySelector("[data-script-status]")?.textContent ?? "";
-const runButton = (c: HTMLElement) => Array.from(c.querySelectorAll("button")).find((b) => b.textContent === "Run") as HTMLButtonElement;
-
-async function type(el: HTMLTextAreaElement, value: string) {
-    await act(async () => {
-        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(el, value);
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-}
-async function click(el: HTMLElement) {
-    await act(async () => {
-        el.click();
-    });
-}
-
-describe("ScriptDrawer", () => {
-    beforeEach(() => saveScript.mockClear());
-    afterEach(async () => {
-        vi.useRealTimers();
-        if (mounted) {
-            const m = mounted;
-            await act(async () => m.root.unmount());
-            m.container.remove();
-            mounted = null;
-        }
-    });
-
-    it("starts from store.scriptText", async () => {
-        const store = createVisualizer();
-        store.getState().loadScriptText(A);
-        const c = await mount(store);
-        expect(area(c).value).toBe(A);
-    });
-
-    it("follows external changes of the store script", async () => {
-        const store = createVisualizer();
-        store.getState().loadScriptText(A);
-        const c = await mount(store);
-        await act(async () => {
-            store.getState().loadScriptText(B);
-        });
-        expect(area(c).value).toBe(B);
-    });
-
-    it("Run loads the editor text through the store", async () => {
-        const store = createVisualizer();
-        store.getState().loadScriptText(A);
-        const c = await mount(store);
-        saveScript.mockClear();
-        await type(area(c), B);
-        expect(store.getState().scriptText).toBe(A); // typing alone does not commit
-        await click(runButton(c));
-        expect(store.getState().scriptText).toBe(B);
-        expect(store.getState().compiled?.frames.length).toBe(1);
-        expect(saveScript).toHaveBeenCalledTimes(1);
-        expect(saveScript).toHaveBeenCalledWith(B);
-    });
-
-    it("never saves or loads an empty script", async () => {
-        const store = createVisualizer();
-        store.getState().loadScriptText(A);
-        const c = await mount(store);
-        saveScript.mockClear();
-        await type(area(c), "   ");
-        await click(runButton(c));
-        expect(store.getState().scriptText).toBe(A);
-        expect(saveScript).not.toHaveBeenCalled();
-    });
-
-    it("resets the run summary when the store script changes", async () => {
-        const store = createVisualizer();
-        store.getState().loadScriptText(A);
-        const c = await mount(store);
-        expect(status(c)).not.toMatch(/Ready/);
-        await click(runButton(c));
-        expect(status(c)).toMatch(/Ready.*2 steps/);
-        await act(async () => {
-            store.getState().loadScriptText(B);
-        });
-        expect(status(c)).not.toMatch(/Ready/);
-    });
-
-    it("has no autosave of its own", async () => {
-        vi.useFakeTimers();
-        const store = createVisualizer();
-        const c = await mount(store);
-        await type(area(c), "[]");
-        await act(async () => {
-            vi.advanceTimersByTime(3000);
-        });
-        expect(saveScript).not.toHaveBeenCalled();
-    });
-
-    it("loads a catalog example through the store and shows it in the editor", async () => {
-        const store = createVisualizer();
-        const c = await mount(store);
-        const select = c.querySelector("select") as HTMLSelectElement;
-        await act(async () => {
-            select.value = "bubble-sort";
-            select.dispatchEvent(new Event("change", { bubbles: true }));
-        });
-        expect(store.getState().scriptText).toBe(CATALOG_SCRIPTS["bubble-sort"]);
-        expect(area(c).value).toBe(CATALOG_SCRIPTS["bubble-sort"]);
-    });
-});
-R2_EOF
-
-  create_file "apps/web/src/components/visualizers/ui/TransportBar.test.ts" "R2-MANAGED" <<'R2_EOF'
-/* R2-MANAGED: TransportBar Visualize button */
-import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const visualize = vi.hoisted(() => vi.fn());
-const feature = vi.hoisted(() => ({ state: "ready" as string }));
-
-vi.mock("@/lib/workspace/VisualizerApi", () => ({ useVisualize: () => ({ visualize, loading: false, error: null }) }));
-vi.mock("@/lib/auth", () => ({ useFeatureState: () => feature.state }));
-
-import { createVisualizer } from "../engine/store";
-import { TransportBar, type TransportOptions } from "./TransportBar";
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const base: TransportOptions = { details: false, onDetails: () => {}, persist: true, onPersist: () => {}, help: false, onHelp: () => {} };
-
-let mounted: { root: Root; container: HTMLElement } | null = null;
-
-async function render(options: TransportOptions) {
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const root = createRoot(container);
-    mounted = { root, container };
-    await act(async () => {
-        root.render(createElement(TransportBar, { store: createVisualizer(), options }));
-    });
-    return container;
-}
-const button = (c: HTMLElement) => c.querySelector<HTMLButtonElement>('button[aria-label="Visualize algorithm"]');
-
-describe("TransportBar Visualize", () => {
-    beforeEach(() => {
-        visualize.mockClear();
-        feature.state = "ready";
-    });
-    afterEach(async () => {
-        if (mounted) {
-            const m = mounted;
-            await act(async () => m.root.unmount());
-            m.container.remove();
-            mounted = null;
-        }
-    });
-
-    it("is shown by default and starts Visualize on click", async () => {
-        const c = await render(base);
-        const b = button(c);
-        expect(b).not.toBeNull();
-        expect(b?.getAttribute("aria-disabled")).toBeNull();
-        await act(async () => b?.click());
-        expect(visualize).toHaveBeenCalledTimes(1);
-    });
-
-    it("is hidden with showVisualize={false}, other controls stay", async () => {
-        const c = await render({ ...base, showVisualize: false });
-        expect(button(c)).toBeNull();
-        expect(c.querySelector('button[aria-label="Play"]')).not.toBeNull();
-    });
-
-    it("stays enabled for guests (the click opens the sign-in prompt)", async () => {
-        feature.state = "needs-account";
-        const c = await render(base);
-        expect(button(c)?.getAttribute("aria-disabled")).toBeNull();
-        await act(async () => button(c)?.click());
-        expect(visualize).toHaveBeenCalledTimes(1);
-    });
-
-    for (const state of ["unavailable", "preview"]) {
-        it(`is disabled with an explanation when the server offers no AI (${state})`, async () => {
-            feature.state = state;
-            const c = await render(base);
-            const b = button(c);
-            expect(b?.getAttribute("aria-disabled")).toBe("true");
-            expect(b?.getAttribute("title")).toMatch(/not configured/i);
-            expect(c.querySelector("#visualize-unavailable")?.textContent).toMatch(/not configured/i);
-            await act(async () => b?.click());
-            expect(visualize).not.toHaveBeenCalled();
-        });
-    }
-
-    it("does not start a request while availability is still being checked", async () => {
-        feature.state = "loading";
-        const c = await render(base);
-        expect(button(c)?.getAttribute("aria-disabled")).toBe("true");
-        await act(async () => button(c)?.click());
-        expect(visualize).not.toHaveBeenCalled();
-    });
-});
-R2_EOF
-
-  create_file "apps/web/src/components/visualizers/ui/ExamplesMenu.test.ts" "R2-MANAGED" <<'R2_EOF'
-/* R2-MANAGED: ExamplesMenu */
-import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { CATALOG_SCRIPTS } from "@algoforge/visualizer-core/catalog-scripts";
-import { EXAMPLE_TITLES, ExamplesMenu, exampleTitle } from "./ExamplesMenu";
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-let mounted: { root: Root; container: HTMLElement } | null = null;
-afterEach(async () => {
-    if (mounted) {
-        const m = mounted;
-        await act(async () => m.root.unmount());
-        m.container.remove();
-        mounted = null;
-    }
-});
-
-describe("ExamplesMenu", () => {
-    it("has a title for every catalog entry and no stale titles", () => {
-        const keys = Object.keys(CATALOG_SCRIPTS);
-        for (const key of keys) expect(EXAMPLE_TITLES[key], `title for ${key}`).toBeTruthy();
-        for (const key of Object.keys(EXAMPLE_TITLES)) expect(keys).toContain(key);
-        expect(exampleTitle("some-new-entry")).toBe("Some new entry");
-    });
-
-    it("lists the examples and calls api.load(text) for the chosen one", async () => {
-        const load = vi.fn();
-        const container = document.createElement("div");
-        document.body.appendChild(container);
-        const root = createRoot(container);
-        mounted = { root, container };
-        await act(async () => {
-            root.render(createElement(ExamplesMenu, { api: { load } }));
-        });
-        const select = container.querySelector("select") as HTMLSelectElement;
-        expect(select.options.length).toBe(Object.keys(CATALOG_SCRIPTS).length + 1);
-        await act(async () => {
-            select.value = "binary-search";
-            select.dispatchEvent(new Event("change", { bubbles: true }));
-        });
-        expect(load).toHaveBeenCalledTimes(1);
-        expect(load).toHaveBeenCalledWith(CATALOG_SCRIPTS["binary-search"]);
-    });
-});
-R2_EOF
-
-  create_file "apps/web/src/components/visualizers/ui/scriptFile.test.ts" "R2-MANAGED" <<'R2_EOF'
-/* R2-MANAGED: script import / export helpers */
-import { describe, expect, it } from "vitest";
-import { LIMITS } from "@algoforge/contracts";
-import { checkImportedScript, exportFileName, isJsonText } from "./scriptFile";
-
-const SCRIPT = JSON.stringify([
-    { step: 1, id: "A", ds: "array", op: "initialize", values: [3, 1, 2] },
-    { step: 2, id: "A", op: "swap", indexA: 0, indexB: 1 },
-]);
-
-describe("exportFileName", () => {
-    it("builds a sanitized <title>.algoforge.json", () => {
-        expect(exportFileName("My / Sort: v2")).toBe("My-Sort-v2.algoforge.json");
-        expect(exportFileName(null)).toBe("visualization.algoforge.json");
-        expect(exportFileName("???")).toBe("visualization.algoforge.json");
-        expect(exportFileName("CON")).toBe("visualization-CON.algoforge.json");
-        expect(exportFileName("a".repeat(200)).length).toBeLessThanOrEqual(60 + ".algoforge.json".length);
-    });
-});
-
-describe("checkImportedScript", () => {
-    it("accepts a valid script (and strips a BOM)", () => {
-        expect(checkImportedScript(SCRIPT)).toEqual({ ok: true, text: SCRIPT });
-        expect(checkImportedScript("\uFEFF" + SCRIPT)).toEqual({ ok: true, text: SCRIPT });
-    });
-    it("rejects empty, oversize, non-JSON and non-object files", () => {
-        for (const raw of ["", "  \n", "x".repeat(LIMITS.script.maxChars + 1), "not json", "42", "null"]) {
-            expect(checkImportedScript(raw).ok, raw.slice(0, 20)).toBe(false);
-        }
-    });
-    it("rejects scripts the compiler refuses, with the line number", () => {
-        const r = checkImportedScript(JSON.stringify([{ step: 1, id: "A", ds: "nope", op: "initialize" }]));
-        expect(r.ok).toBe(false);
-        if (!r.ok) expect(r.error).toMatch(/line \d+/);
-    });
-    it("rejects a script without steps", () => {
-        expect(checkImportedScript("[]").ok).toBe(false);
-    });
-});
-
-describe("isJsonText", () => {
-    it("tells JSON from text", () => {
-        expect(isJsonText(SCRIPT)).toBe(true);
-        expect(isJsonText("{")).toBe(false);
-    });
-});
-R2_EOF
-
-  create_file "apps/web/src/lib/auth/featureState.test.ts" "R2-MANAGED" <<'R2_EOF'
-/* R2-MANAGED: the visualize feature key */
-import { describe, expect, it } from "vitest";
-import type { CapabilitiesResponse } from "@algoforge/contracts";
-import { resolveFeatureState } from "./featureState";
-
-const caps = (visualize: boolean): CapabilitiesResponse => ({
-    analysis: visualize,
-    assistant: visualize,
-    sharing: true,
-    savedWork: true,
-    visualize,
-    limits: { codeMaxChars: 1, scriptMaxChars: 1, messageMaxChars: 1 },
-});
-const input = (over: Partial<Parameters<typeof resolveFeatureState>[1]> = {}) => ({
-    authStatus: "authed" as const,
-    capabilities: caps(true),
-    capabilitiesLoading: false,
-    mockEnabled: false,
-    uiReady: true,
-    ...over,
-});
-
-describe("resolveFeatureState('visualize')", () => {
-    it("is ready for a signed-in person when the server offers it", () => {
-        expect(resolveFeatureState("visualize", input())).toBe("ready");
-    });
-    it("asks guests to sign in", () => {
-        expect(resolveFeatureState("visualize", input({ authStatus: "guest" }))).toBe("needs-account");
-    });
-    it("is unavailable when the server has no AI (preview only where samples are enabled)", () => {
-        expect(resolveFeatureState("visualize", input({ capabilities: caps(false) }))).toBe("unavailable");
-        expect(resolveFeatureState("visualize", input({ capabilities: caps(false), mockEnabled: true }))).toBe("preview");
-        expect(resolveFeatureState("visualize", input({ capabilities: undefined }))).toBe("unavailable");
-    });
-    it("is loading while capabilities load", () => {
-        expect(resolveFeatureState("visualize", input({ capabilitiesLoading: true }))).toBe("loading");
-    });
-});
-R2_EOF
-
-  create_file "apps/api/src/utils/capabilities.test.ts" "R2-MANAGED" <<'R2_EOF'
-/* R2-MANAGED: capabilities contract and builder */
-import { describe, expect, it } from "vitest";
-import { CapabilitiesResponseSchema } from "@algoforge/contracts";
-import { buildCapabilities } from "./capabilities";
-
-describe("buildCapabilities", () => {
-  it("offers visualize only when AI is configured", () => {
-    expect(buildCapabilities({ aiConfigured: true }).visualize).toBe(true);
-    expect(buildCapabilities({ aiConfigured: false }).visualize).toBe(false);
-  });
-
-  it("keeps analysis, assistant and visualize on the same AI switch", () => {
-    for (const aiConfigured of [true, false]) {
-      const c = buildCapabilities({ aiConfigured });
-      expect([c.analysis, c.assistant, c.visualize]).toEqual([aiConfigured, aiConfigured, aiConfigured]);
-    }
-  });
-
-  it("never turns off sharing or saved work because AI is missing", () => {
-    const c = buildCapabilities({ aiConfigured: false });
-    expect(c.sharing).toBe(true);
-    expect(c.savedWork).toBe(true);
-  });
-
-  it("matches the shared contract", () => {
-    for (const aiConfigured of [true, false]) {
-      expect(CapabilitiesResponseSchema.safeParse(buildCapabilities({ aiConfigured })).success).toBe(true);
-    }
-  });
-});
-R2_EOF
-
-  create_file "apps/api/src/services/capabilities.service.test.ts" "R2-MANAGED" <<'R2_EOF'
-/* R2-MANAGED: capabilities service reads the real AI configuration */
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const envMock = vi.hoisted(() => ({ geminiApiKey: "", ai: { model: "" } }));
-vi.mock("../config/env", () => ({ env: envMock }));
-
-import { capabilitiesService } from "./capabilities.service";
-
-describe("capabilitiesService.get", () => {
-  beforeEach(() => {
-    envMock.geminiApiKey = "";
-    envMock.ai.model = "";
-  });
-
-  it("disables visualize when GEMINI_API_KEY is unset", () => {
-    envMock.ai.model = "some-model";
-    expect(capabilitiesService.get().visualize).toBe(false);
-  });
-
-  it("disables visualize when no model is chosen", () => {
-    envMock.geminiApiKey = "key";
-    expect(capabilitiesService.get().visualize).toBe(false);
-  });
-
-  it("enables visualize when the key and the model are set", () => {
-    envMock.geminiApiKey = "key";
-    envMock.ai.model = "some-model";
-    const c = capabilitiesService.get();
-    expect(c.visualize).toBe(true);
-    expect(c.analysis).toBe(true);
-    expect(c.assistant).toBe(true);
-  });
-});
-R2_EOF
-
-  # ---------------------------------------------------------------- assistant context
-  task "Applying assistant context (read the script from the store)"
-  edit_file "apps/web/src/lib/assistant/context.ts" <<'R2_EOF'
-@@OLD
-import { loadScript } from "@/components/visualizers/script/storage";
-import { describeStep }
-@@NEW
-import { describeStep }
-@@END
-@@OLD
-  const { compiled, transport } = visualizer.getState();
-  const script = loadScript();
-@@NEW
-  const { compiled, transport, scriptText } = visualizer.getState();
-  // The store is the single source of truth for the current script text (recallAlgorithm below is unchanged).
-  const script = scriptText || null;
-@@END
-R2_EOF
-}
-
-# =============================================================================
-# 1. dry run (touches nothing), 2. backup dir, 3. real run
-# =============================================================================
-echo "[CHECK] Verifying every expected source pattern (dry run, nothing is modified)"
-DRY=1
-apply_all
-DRY=0
-info "All patterns match the analyzed code."
-
-echo "[BACKUP] Creating backups"
-TS="$(date +%Y%m%d-%H%M%S)"
-BACKUP_DIR=".phase2-backup/r2-$TS"
-n=0
-until mkdir "$BACKUP_DIR" 2>/dev/null; do n=$((n + 1)); BACKUP_DIR=".phase2-backup/r2-$TS-$n"; done
-mkdir -p "$BACKUP_DIR/files" "$BACKUP_DIR/logs"
-MANIFEST="$BACKUP_DIR/manifest.txt"
-: > "$MANIFEST"
-LOG_DIR="$BACKUP_DIR/logs"
-info "Backup location: $BACKUP_DIR (originals are copied there before they are changed)"
-
-APPLYING=1
-apply_all
-APPLYING=0
-
-# ----------------------------------------------------------------------------- post-apply verification
-echo "[CHECK] Verifying the result"
-leftover="$(grep -rnE 'load\(compileScript\(|getState\(\)\.load\(' apps/web/src --include='*.ts' --include='*.tsx' | grep -v '\.test\.' || true)"
-if [[ -n "$leftover" ]]; then
-  echo "$leftover" >&2
-  die "Direct load(compileScript(...)) style calls are still present (listed above)."
-fi
-savers="$(grep -rnE 'saveScript\(' apps/web/src --include='*.ts' --include='*.tsx' | grep -vE '\.test\.|script/storage\.ts|engine/store\.ts' || true)"
-if [[ -n "$savers" ]]; then
-  echo "$savers" >&2
-  die "saveScript() is still called outside the store (competing persistence)."
-fi
-grep -q 'loadScriptText' apps/web/src/components/visualizers/engine/store.ts || die "loadScriptText missing from the store."
-info "No direct script-loading calls or competing saveScript callers remain."
-
-# ----------------------------------------------------------------------------- validation
-run_cmd() {
-  local label="$1"; shift
-  local log="$LOG_DIR/$(printf '%02d' $(( ${#CMD_RUN[@]} + 1 )))-${label//[^A-Za-z0-9]/_}.log"
-  CMD_RUN+=("$label")
-  echo "[VALIDATE] $label"
-  if "$@" > "$log" 2>&1; then
-    CMD_PASS+=("$label"); echo "           PASS"
+if (next === text) die(`${file}: the edit changes nothing`);
+if (dry === "1") { console.log("TODO"); process.exit(0); }
+const backup = path.join(backupDir, file);
+if (!fs.existsSync(backup)) { fs.mkdirSync(path.dirname(backup), { recursive: true }); fs.copyFileSync(file, backup); }
+fs.writeFileSync(file, eol === "\r\n" ? next.replace(/\n/g, "\r\n") : next);
+console.log("APPLIED");
+EOF_R3
+
+# edit MODE FILE MARKER   (stdin: sections separated by a line containing only %%%%)
+edit() {
+  local mode="$1" file="$2" marker="$3" res c
+  if res="$(node "$WORK/edit.mjs" "$mode" "$file" "$marker" "$DRY" "$BACKUP_DIR" 2>&1)"; then
+    case "$res" in
+      TODO) c="${FILE_TODO[$file]:-0}"; FILE_TODO[$file]=$((c + 1));;
+      SKIP) c="${FILE_SKIP[$file]:-0}"; FILE_SKIP[$file]=$((c + 1));;
+      APPLIED) MODIFIED+=("$file"); say "  ~ modified $file";;
+      *) die "unexpected result for $file: $res";;
+    esac
   else
-    CMD_FAIL+=("$label"); echo "           FAIL (full log: $log)"
-    tail -n 25 "$log" | sed 's/^/           | /'
+    if (( DRY )); then CONFLICTS+=("$res"); else die "$res"; fi
   fi
   return 0
 }
 
-if [[ "$DO_VALIDATE" -eq 1 ]]; then
-  echo "[VALIDATE] Running tests and checks (this can take a while)"
-  run_cmd "web targeted tests (store, ScriptDrawer, TransportBar, ExamplesMenu, scriptFile, featureState)" \
-    pnpm --filter @algoforge/web exec vitest run store.test ScriptDrawer.test TransportBar.test ExamplesMenu.test scriptFile.test featureState.test
-  run_cmd "api targeted tests (capabilities)" \
-    pnpm --filter api exec vitest run src/utils/capabilities.test.ts src/services/capabilities.service.test.ts
-  run_cmd "pnpm db:generate"   pnpm db:generate
-  run_cmd "pnpm typecheck"     pnpm typecheck
-  run_cmd "pnpm typecheck:web" pnpm typecheck:web
-  run_cmd "pnpm lint"          pnpm lint
-  run_cmd "pnpm lint:web"      pnpm lint:web
-  run_cmd "pnpm test"          pnpm test
-  run_cmd "pnpm build:api"     pnpm build:api
-  run_cmd "pnpm build:web"     pnpm build:web
-else
-  warn "Validation skipped (--no-validate)."
-fi
+# write_new PATH   (stdin: file content). Never overwrites a file whose content differs.
+write_new() {
+  local path="$1" tmp
+  tmp="$(mktemp "$WORK/new.XXXXXX")"
+  cat > "$tmp"
+  if [[ -e "$path" ]]; then
+    if cmp -s "$tmp" "$path"; then rm -f "$tmp"; return 0; fi
+    rm -f "$tmp"
+    if (( DRY )); then CONFLICTS+=("$path: already exists with different content; refusing to overwrite"); return 0; fi
+    die "$path already exists with different content"
+  fi
+  if (( DRY )); then NEW_TODO[$path]=1; rm -f "$tmp"; return 0; fi
+  mkdir -p "$(dirname "$path")"
+  cat "$tmp" > "$path"; rm -f "$tmp"
+  CREATED+=("$path"); say "  + created $path"
+  return 0
+}
 
-# ----------------------------------------------------------------------------- report
-print_list() { local t="$1" x; shift; echo "  $t ($#):"; for x in "$@"; do echo "    - $x"; done; }
+apply_all() {
+VC=packages/visualizer-core/src
 
-echo
-echo "==================== R2 REPORT ===================="
-print_list "Files created"   ${CREATED[@]+"${CREATED[@]}"}
-print_list "Files modified"  ${MODIFIED[@]+"${MODIFIED[@]}"}
-print_list "Files deleted"
-print_list "Files skipped (already applied)" ${SKIPPED[@]+"${SKIPPED[@]}"}
-print_list "Files backed up" ${BACKED_UP[@]+"${BACKED_UP[@]}"}
-echo "  Backup folder: $BACKUP_DIR   (undo with: ./phase2.sh --rollback $BACKUP_DIR)"
-echo "  Tasks applied: R2-T1 R2-T2 R2-T3 R2-T4 R2-T5 R2-T6 R2-T7 R2-T8 R2-T9 R2-T10 + assistant context"
-print_list "Commands executed" ${CMD_RUN[@]+"${CMD_RUN[@]}"}
-print_list "Commands passed"   ${CMD_PASS[@]+"${CMD_PASS[@]}"}
-print_list "Commands failed"   ${CMD_FAIL[@]+"${CMD_FAIL[@]}"}
-echo "  Acceptance criteria:"
-if [[ "$DO_VALIDATE" -eq 1 && ${#CMD_RUN[@]} -gt 0 ]]; then
-  if [[ ${#CMD_FAIL[@]} -eq 0 ]]; then A8="PASS (unit tests)"; else A8="see failed commands above"; fi
-else
-  A8="not run"
-fi
-echo "    5 (visualize capability gate)   : covered by unit tests only; verify in the browser with GEMINI_API_KEY unset"
-echo "    6 (code/language preserved)     : implemented; verify against a real API in the browser"
-echo "    7 (single source of truth)      : verified statically (no direct loads, no competing saveScript) + unit tests"
-echo "    8 (store/ScriptDrawer/TransportBar tests): $A8"
-echo "    1, 2, 3, 4                      : NOT verified (no browser testing was run); check them manually"
-echo "==================================================="
+say ""; say "== prep: ignore the backup folder =="
+edit append .gitignore ".phase3-backup/" <<'EOF_R3'
+.phase3-backup/
+EOF_R3
 
-if [[ ${#CMD_FAIL[@]} -gt 0 ]]; then
-  echo "[WARN] R2 files were applied, but ${#CMD_FAIL[@]} validation command(s) failed. Not reporting success."
+say ""; say "== R3-T1: friendly initialize coercion (normalizeOp at the adapter boundary) =="
+edit from $VC/core/adapters/make.ts "NormalizeOp" <<'EOF_R3'
+type Apply<S, O> = (state: S, op: O, self: string) => AnyOutcome<S>;
+%%%%
+type Apply<S, O> = (state: S, op: O, self: string) => AnyOutcome<S>;
+
+/** The outcome of normalizing one raw operation: the operation to run, or why it cannot run. */
+export type NormalizeResult = { readonly ok: true; readonly op: RawOp } | { readonly ok: false; readonly error: string };
+
+/**
+ * Turns the friendly argument shapes of a script into the shapes an engine takes.
+ * Must never throw: malformed input is `{ ok: false, error }`, which becomes an ordinary rejected operation.
+ * `state` is the structure's current state (the hash family needs it to tell a map from a set).
+ */
+export type NormalizeOp<S> = (op: RawOp, state: S) => NormalizeResult;
+
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Same shape as an engine's own rejection, so the compiler and the renderers treat it like any other rejected operation. */
+function rejectOp<S>(family: Family, state: S, op: RawOp, error: string): AnyOutcome<S> {
+    const base: AnyOutcome<S> = {
+        ok: false,
+        state,
+        anim: { kind: "none" },
+        error,
+        explain: {
+            ran: `${op.type}(...) (rejected)`,
+            affected: "Nothing.",
+            changed: error,
+            unchanged: "Everything: the structure is exactly as before.",
+        },
+    };
+    // Some labs carry more than the common outcome shape, and their renderers read it even on a rejection.
+    if (family === "tree" || family === "linkedlist") return { ...base, steps: [] } as AnyOutcome<S>;
+    if (family === "hash") return { ...base, trace: null } as AnyOutcome<S>;
+    return base;
+}
+
+/**
+ * Wraps a typed engine for the registry. The compiler has already checked the op against `ops`,
+ * so the casts here only cross the typed/untyped boundary, they do not hide unchecked input.
+ * `normalizeOp` (optional) runs first and turns friendly argument shapes into the engine's own.
+ */
+export function makeAdapter<S, O>(family: Family, refs: Refs, complexity: Readonly<Record<string, string>>, apply: Apply<S, O>, normalizeOp?: NormalizeOp<S>): AnyAdapter {
+    return {
+        family,
+        refs,
+        ops: makeOps(family, complexity, refs),
+        apply: (state: unknown, op: RawOp, self: string) => {
+            let next = op;
+            if (normalizeOp) {
+                const normalized = normalizeOp(op, state as S);
+                if (!normalized.ok) return rejectOp(family, state, op, normalized.error);
+                next = normalized.op;
+            }
+            return apply(state as S, next as unknown as O, self) as AnyOutcome;
+        },
+    };
+}
+EOF_R3
+
+edit from $VC/graph/validate.ts "coerceGraphInit" <<'EOF_R3'
+export function parseInitial(text: string): Parsed<InitSpec> {
+%%%%
+export function coerceGraphInit(v: unknown): Parsed<InitSpec> {
+    const checkVertices = (a: unknown): Parsed<Primitive[]> => {
+        if (!Array.isArray(a)) return fail('"vertices" must be an array of strings, numbers, booleans or null.');
+        if (a.length > MAX_VERTICES) return fail(`At most ${MAX_VERTICES} vertices are supported.`);
+        return a.every(isPrimitive) ? ok(a as Primitive[]) : fail("Vertex values must be strings, numbers, booleans or null.");
+    };
+    if (Array.isArray(v)) {
+        const vs = checkVertices(v);
+        return vs.ok ? ok({ vertices: vs.value, edges: [] }) : vs;
+    }
+    if (v === null || typeof v !== "object") return fail("The input must be an array of vertex values or an object with vertices and edges.");
+    const o = v as Record<string, unknown>;
+    for (const k of Object.keys(o)) if (k !== "vertices" && k !== "edges") return fail(`Unknown key "${k}". Use "vertices" and "edges".`);
+    const vs = checkVertices(o.vertices ?? []);
+    if (!vs.ok) return vs;
+    const raw = o.edges ?? [];
+    if (!Array.isArray(raw)) return fail('"edges" must be an array.');
+    if (raw.length > MAX_EDGES) return fail(`At most ${MAX_EDGES} edges are supported.`);
+    const edges: InitEdge[] = [];
+    for (let i = 0; i < raw.length; i++) {
+        const r = raw[i];
+        let from: unknown;
+        let to: unknown;
+        let weight: unknown;
+        if (Array.isArray(r)) {
+            if (r.length < 2 || r.length > 3) return fail(`edge ${i} must be [from, to] or [from, to, weight].`);
+            [from, to, weight] = r;
+        } else if (r && typeof r === "object") {
+            const e = r as Record<string, unknown>;
+            for (const k of Object.keys(e)) if (!["from", "to", "weight"].includes(k)) return fail(`edge ${i} has an unknown key "${k}".`);
+            ({ from, to, weight } = e);
+        } else return fail(`edge ${i} must be an array or an object.`);
+        const a = index(from, `edge ${i} "from"`);
+        if (!a.ok) return a;
+        const b = index(to, `edge ${i} "to"`);
+        if (!b.ok) return b;
+        if (weight !== undefined && (typeof weight !== "number" || !Number.isFinite(weight))) return fail(`edge ${i} weight must be a finite number.`);
+        edges.push({ from: a.value, to: b.value, ...(weight !== undefined ? { weight: weight as number } : {}) });
+    }
+    return ok({ vertices: vs.value, edges });
+}
+
+/** Text form of coerceGraphInit (the labs' input boxes). */
+export function parseInitial(text: string): Parsed<InitSpec> {
+    let v: unknown;
+    try {
+        v = JSON.parse(text);
+    } catch {
+        return fail('Invalid JSON. Example: {"vertices": ["A","B","C"], "edges": [[0,1],[1,2,5]]}');
+    }
+    return coerceGraphInit(v);
+}
+EOF_R3
+
+edit from $VC/tree/validate.ts "coerceTreeInit" <<'EOF_R3'
+export function parseInitial(type: TreeType, text: string): Parsed<InitSpec> {
+%%%%
+export function coerceTreeInit(v: unknown): Parsed<InitSpec> {
+    if (Array.isArray(v)) {
+        if (v.length > MAX_NODES) return fail(`At most ${MAX_NODES} nodes are supported.`);
+        if (!v.every(isPrimitive)) return fail("Values must be strings, numbers, booleans or null.");
+        return ok({ kind: "values", values: v as Primitive[] });
+    }
+    if (v === null) return ok({ kind: "shape", root: null });
+    if (typeof v === "object") {
+        const sh = toShape(v, 0, "root");
+        if (!sh.ok) return sh;
+        if (countShape(sh.value) > MAX_NODES) return fail(`At most ${MAX_NODES} nodes are supported.`);
+        return ok({ kind: "shape", root: sh.value });
+    }
+    return fail("The value must be a JSON array of values or an object describing the tree.");
+}
+
+/** Text form of coerceTreeInit (the labs' input boxes). */
+export function parseInitial(type: TreeType, text: string): Parsed<InitSpec> {
+    void type;
+    let v: unknown;
+    try {
+        v = JSON.parse(text);
+    } catch {
+        return fail('Invalid JSON. Example: [10, 5, 15] or {"value": 10, "left": {"value": 5}}');
+    }
+    return coerceTreeInit(v);
+}
+EOF_R3
+
+edit from $VC/hash/validate.ts "coerceHashInit" <<'EOF_R3'
+export function parseInitial(kind: Kind, text: string): Parsed<KV[]> {
+%%%%
+export function coerceHashInit(kind: Kind, v: unknown): Parsed<KV[]> {
+    const out: KV[] = [];
+    if (kind === "set") {
+        if (!Array.isArray(v)) return fail("A HashSet needs a JSON array of values.");
+        if (!v.every(isPrimitive))
+            return fail("Values must be strings, numbers, booleans or null.");
+        v.forEach((key) => out.push({ key, value: null }));
+    } else if (Array.isArray(v)) {
+        for (const pair of v) {
+            if (!Array.isArray(pair) || pair.length !== 2)
+                return fail("Each item must be a [key, value] pair.");
+            if (!isPrimitive(pair[0]) || !isPrimitive(pair[1]))
+                return fail("Keys and values must be strings, numbers, booleans or null.");
+            out.push({ key: pair[0], value: pair[1] });
+        }
+    } else if (v !== null && typeof v === "object") {
+        for (const [key, value] of Object.entries(v as Record<string, unknown>)) {
+            if (!isPrimitive(value))
+                return fail(`Value of "${key}" must be a string, number, boolean or null.`);
+            out.push({ key, value });
+        }
+    } else {
+        return fail("A HashMap needs a JSON object or an array of [key, value] pairs.");
+    }
+    const unique = new Set(out.map((e) => `${typeof e.key}:${String(e.key)}`)).size;
+    if (unique > MAX_ENTRIES)
+        return fail(`At most ${MAX_ENTRIES} distinct entries are supported.`);
+    return ok(out);
+}
+
+/** Text form of coerceHashInit (the labs' input boxes). */
+export function parseInitial(kind: Kind, text: string): Parsed<KV[]> {
+    let v: unknown;
+    try {
+        v = JSON.parse(text);
+    } catch {
+        return fail(
+            kind === "map"
+                ? 'Invalid JSON. Example: {"apple": 1} or [["a", 1], [2, null]]'
+                : 'Invalid JSON. Example: [1, "1", true, null]',
+        );
+    }
+    return coerceHashInit(kind, v);
+}
+EOF_R3
+
+edit once $VC/core/adapters/graph.ts 'import { coerceGraphInit } from "../../graph/validate";' <<'EOF_R3'
+import { makeAdapter } from "./make";
+%%%%
+import { coerceGraphInit } from "../../graph/validate";
+import type { RawOp } from "../types";
+import { isRecord, makeAdapter, type NormalizeResult } from "./make";
+EOF_R3
+edit once $VC/core/adapters/graph.ts "normalizeGraphOp" <<'EOF_R3'
+export const graphAdapter = makeAdapter<GraphState, GraphOp>("graph", { single: ["graph"], pair: ["graph1", "graph2"] }, COMPLEXITY, (s, op, self) => applyOp(s, op, self));
+%%%%
+/**
+ * Friendly `initialize` input: edges as [from, to, weight?] or { from, to, weight? } (0-based vertex positions).
+ * The checks are those of graph/validate.ts; a malformed shape is a rejected operation, never a throw.
+ */
+function normalizeGraphOp(op: RawOp): NormalizeResult {
+    if (op.type === "initialize") {
+        const r = coerceGraphInit(op.data);
+        return r.ok ? { ok: true, op: { ...op, data: r.value } } : { ok: false, error: r.error };
+    }
+    // The engine reads Object.entries(props), which throws for null: reject it instead.
+    if (op.type === "setProps" && !isRecord(op.props)) return { ok: false, error: 'props must be an object such as {"weighted": true}.' };
+    return { ok: true, op };
+}
+
+export const graphAdapter = makeAdapter<GraphState, GraphOp>("graph", { single: ["graph"], pair: ["graph1", "graph2"] }, COMPLEXITY, (s, op, self) => applyOp(s, op, self), normalizeGraphOp);
+EOF_R3
+
+edit once $VC/core/adapters/tree.ts 'import { coerceTreeInit } from "../../tree/validate";' <<'EOF_R3'
+import type { TreeOp, TreeState, TreeType } from "../../tree/types";
+%%%%
+import type { Parsed } from "../../core/validate";
+import type { InitSpec, TreeOp, TreeState, TreeType } from "../../tree/types";
+import { coerceTreeInit } from "../../tree/validate";
+import type { RawOp } from "../types";
+EOF_R3
+edit once $VC/core/adapters/tree.ts "isRecord, makeAdapter" <<'EOF_R3'
+import { makeAdapter } from "./make";
+%%%%
+import { isRecord, makeAdapter, type NormalizeResult } from "./make";
+EOF_R3
+edit once $VC/core/adapters/tree.ts "normalizeTreeOp" <<'EOF_R3'
+export const treeAdapter = makeAdapter<TreeState, TreeOp>("tree", { single: ["tree"], pair: ["tree1", "tree2"] }, COMPLEXITY, (s, op, self) => applyOp(s, op, self));
+%%%%
+/** A list of values, or a nested { value, left, right } shape. The engine's own { kind: "values" | "shape" } form is still accepted. */
+function treeInit(data: unknown): Parsed<InitSpec> {
+    if (isRecord(data) && data.kind === "values") {
+        return Array.isArray(data.values) ? coerceTreeInit(data.values) : { ok: false, error: '"values" must be an array of strings, numbers, booleans or null.' };
+    }
+    if (isRecord(data) && data.kind === "shape") {
+        const root = data.root ?? null;
+        if (root === null) return coerceTreeInit(null);
+        return isRecord(root) ? coerceTreeInit(root) : { ok: false, error: '"root" must be an object like {"value": 1} or null.' };
+    }
+    return coerceTreeInit(data);
+}
+
+function normalizeTreeOp(op: RawOp): NormalizeResult {
+    if (op.type !== "initialize") return { ok: true, op };
+    const r = treeInit(op.data);
+    return r.ok ? { ok: true, op: { ...op, data: r.value } } : { ok: false, error: r.error };
+}
+
+export const treeAdapter = makeAdapter<TreeState, TreeOp>("tree", { single: ["tree"], pair: ["tree1", "tree2"] }, COMPLEXITY, (s, op, self) => applyOp(s, op, self), normalizeTreeOp);
+EOF_R3
+
+edit once $VC/core/adapters/hash.ts 'import { coerceHashInit } from "../../hash/validate";' <<'EOF_R3'
+import type { HashOp, Kind, TableState } from "../../hash/types";
+%%%%
+import type { Parsed } from "../../core/validate";
+import type { HashOp, Kind, KV, TableState } from "../../hash/types";
+import { coerceHashInit } from "../../hash/validate";
+import type { RawOp } from "../types";
+EOF_R3
+edit once $VC/core/adapters/hash.ts "isRecord, makeAdapter" <<'EOF_R3'
+import { makeAdapter } from "./make";
+%%%%
+import { isRecord, makeAdapter, type NormalizeResult } from "./make";
+EOF_R3
+edit once $VC/core/adapters/hash.ts "normalizeHashOp" <<'EOF_R3'
+export const hashAdapter = makeAdapter<TableState, HashOp>("hash", { single: [], pair: null }, COMPLEXITY, (s, op) => applyOp(s, op));
+%%%%
+const isKeyValue = (e: unknown): e is { key: unknown; value: unknown } => isRecord(e) && Object.keys(e).length === 2 && "key" in e && "value" in e;
+
+/** Map: [[key, value], ...] or { key: value }. Set: [key, ...]. The engine's own [{ key, value }] form is still accepted for maps. */
+function hashEntries(kind: Kind, entries: unknown): Parsed<KV[]> {
+    if (kind === "map" && Array.isArray(entries) && entries.length > 0 && entries.every(isKeyValue)) {
+        return coerceHashInit(kind, entries.map((e) => [e.key, e.value]));
+    }
+    return coerceHashInit(kind, entries);
+}
+
+function normalizeHashOp(op: RawOp, state: TableState): NormalizeResult {
+    if (op.type !== "initialize") return { ok: true, op };
+    const r = hashEntries(state.kind, op.entries);
+    return r.ok ? { ok: true, op: { ...op, entries: r.value } } : { ok: false, error: r.error };
+}
+
+export const hashAdapter = makeAdapter<TableState, HashOp>("hash", { single: [], pair: null }, COMPLEXITY, (s, op) => applyOp(s, op), normalizeHashOp);
+EOF_R3
+
+write_new $VC/core/adapters/init-coercion.test.ts <<'EOF_R3'
+/* R3-MANAGED: initialize accepts the friendly input shapes of graph, tree and hash. */
+import { describe, expect, it } from "vitest";
+import { analyzeScript } from "../../analyze";
+import type { GraphState } from "../../graph/types";
+import type { TableState } from "../../hash/types";
+import { compileScript } from "../../script/compile";
+import type { TreeState } from "../../tree/types";
+
+const text = (entries: unknown[]) => JSON.stringify(entries);
+const rejections = (entries: unknown[]) => analyzeScript(text(entries)).diagnostics.filter((d) => d.severity === "warning").map((d) => d.message);
+
+function finalState<T>(entries: unknown[], id: string): T {
+  const compiled = compileScript(text(entries));
+  const last = compiled.frames[compiled.frames.length - 1];
+  return last.snapshot[id] as T;
+}
+const clean = (entries: unknown[]) => {
+  const a = analyzeScript(text(entries));
+  expect(a.diagnostics.filter((d) => d.severity !== "info").map((d) => d.message)).toEqual([]);
+  expect(a.ok).toBe(true);
+  expect(a.rejectedOps).toBe(0);
+};
+
+const graph = (data: unknown) => [{ step: 1, id: "G", ds: "graph", op: "initialize", data }];
+const tree = (ds: string, data: unknown) => [{ step: 1, id: "T", ds, op: "initialize", data }];
+const hash = (ds: string, entries: unknown) => [{ step: 1, id: "H", ds, op: "initialize", entries }];
+const size = (s: TableState) => s.buckets.flat().length;
+
+describe("graph initialize", () => {
+  it("accepts edges as [from, to] arrays", () => {
+    const s = graph({ vertices: ["A", "B", "C"], edges: [[0, 1], [1, 2]] });
+    clean(s);
+    const g = finalState<GraphState>(s, "G");
+    expect(Object.values(g.edges).map((e) => `${e.source}-${e.target}`)).toEqual(["v1-v2", "v2-v3"]);
+  });
+  it("accepts edges as { from, to } objects", () => {
+    const s = graph({ vertices: ["A", "B", "C"], edges: [{ from: 0, to: 1 }, { from: 1, to: 2 }] });
+    clean(s);
+    expect(Object.keys(finalState<GraphState>(s, "G").edges)).toHaveLength(2);
+  });
+  it("accepts weights in both shapes once the graph is weighted", () => {
+    const s = [{ step: 1, id: "G", ds: "graph", op: "setProps", props: { weighted: true } }, { step: 2, id: "G", op: "initialize", data: { vertices: ["A", "B", "C"], edges: [[0, 1, 5], { from: 1, to: 2, weight: 7 }] } }];
+    clean(s);
+    expect(Object.values(finalState<GraphState>(s, "G").edges).map((e) => e.weight)).toEqual([5, 7]);
+  });
+  it("rejects a malformed edge with the existing message, without throwing", () => {
+    const s = graph({ vertices: ["A", "B"], edges: [[0]] });
+    expect(analyzeScript(text(s)).rejectedOps).toBe(1);
+    expect(rejections(s)[0]).toContain("edge 0 must be [from, to]");
+  });
+  it("keeps the engine's own rule: no weights in an unweighted graph", () => {
+    const s = graph({ vertices: ["A", "B"], edges: [[0, 1, 3]] });
+    expect(analyzeScript(text(s)).rejectedOps).toBe(1);
+    expect(rejections(s)[0]).toContain("unweighted");
+  });
+  it("rejects null data and null props instead of throwing", () => {
+    expect(analyzeScript(text(graph(null))).rejectedOps).toBe(1);
+    const props = [{ step: 1, id: "G", ds: "graph", op: "setProps", props: null }];
+    expect(analyzeScript(text(props)).rejectedOps).toBe(1);
+    expect(rejections(props)[0]).toContain("props must be an object");
+  });
+});
+
+describe("tree initialize", () => {
+  it("turns an array into values (bst inserts them)", () => {
+    const s = tree("bst", [10, 5, 15]);
+    clean(s);
+    const t = finalState<TreeState>(s, "T");
+    expect(t.type).toBe("bst");
+    expect(Object.keys(t.nodes)).toHaveLength(3);
+    expect(t.nodes[t.root as string].value).toBe(10);
+  });
+  it("fills a binary tree level by level", () => {
+    const s = tree("tree", [1, 2, 3]);
+    clean(s);
+    const t = finalState<TreeState>(s, "T");
+    expect(t.nodes[t.root as string].value).toBe(1);
+    expect(t.nodes[t.nodes[t.root as string].left as string].value).toBe(2);
+  });
+  it("turns { value, left, right } into a shape", () => {
+    const s = tree("tree", { value: 10, left: { value: 5 } });
+    clean(s);
+    expect(Object.keys(finalState<TreeState>(s, "T").nodes)).toHaveLength(2);
+  });
+  it("still accepts the engine's own { kind } form", () => {
+    clean(tree("bst", { kind: "values", values: [3, 1, 2] }));
+  });
+  it("rejects a shape that is neither, without throwing", () => {
+    const s = tree("tree", "hello");
+    expect(analyzeScript(text(s)).rejectedOps).toBe(1);
+    expect(rejections(s)[0]).toContain("JSON array of values");
+  });
+});
+
+describe("hash initialize", () => {
+  it("map: [[key, value], ...]", () => {
+    const s = hash("map", [["apple", 1], ["pear", 2]]);
+    clean(s);
+    expect(size(finalState<TableState>(s, "H"))).toBe(2);
+  });
+  it("map: { key: value }", () => {
+    const s = hash("map", { apple: 1, pear: 2 });
+    clean(s);
+    expect(size(finalState<TableState>(s, "H"))).toBe(2);
+  });
+  it("map: the engine's own [{ key, value }] form is still accepted", () => {
+    const s = hash("map", [{ key: "a", value: 1 }]);
+    clean(s);
+    expect(size(finalState<TableState>(s, "H"))).toBe(1);
+  });
+  it("set: [key, ...] keeps 1 and \"1\" apart", () => {
+    const s = hash("set", [1, "1", 10]);
+    clean(s);
+    expect(size(finalState<TableState>(s, "H"))).toBe(3);
+  });
+  it("rejects shapes of the wrong kind, without throwing", () => {
+    const badMap = hash("map", [1, 2]);
+    expect(analyzeScript(text(badMap)).rejectedOps).toBe(1);
+    expect(rejections(badMap)[0]).toContain("[key, value] pair");
+    const badSet = hash("set", { a: 1 });
+    expect(analyzeScript(text(badSet)).rejectedOps).toBe(1);
+    expect(rejections(badSet)[0]).toContain("needs a JSON array");
+  });
+});
+EOF_R3
+
+say ""; say "== R3-T2: ARG_EXAMPLES overlay =="
+write_new $VC/core/argExamples.ts <<'EOF_R3'
+/**
+ * Hand-written argument hints for the AI prompt (and anything else that documents the script language).
+ * It is an overlay on the generated operation metadata: it is looked up, never generated or guessed.
+ * argExamples.test.ts keeps it honest: every `json` argument has an example, every example is run through the
+ * real compiler without a rejection, and no entry names an operation or argument that does not exist.
+ */
+export type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
+
+export interface ArgHint {
+    /** Values that work exactly as written. Only `json` arguments carry examples. */
+    readonly examples?: readonly JsonValue[];
+    /** One short rule or tip. */
+    readonly note?: string;
+}
+/** operation name -> argument name -> hint */
+export type OpHints = Readonly<Record<string, Readonly<Record<string, ArgHint>>>>;
+export type DsName = "array" | "stack" | "queue" | "linkedlist" | "doublylinkedlist" | "circularlinkedlist" | "tree" | "bst" | "map" | "set" | "graph";
+
+const LIST_VALUE: ArgHint = { note: "A list such as [1, 2, 3] runs the operation once per item." };
+
+const ARRAY: OpHints = {
+    append: { value: LIST_VALUE },
+    prepend: { value: LIST_VALUE },
+    moveMarkOne: { direction: { note: "Moves the mark one cell to the left or to the right." } },
+};
+const STACK: OpHints = { push: { value: { note: "A list such as [1, 2, 3] pushes each item in turn (the last one ends on top)." } } };
+const QUEUE: OpHints = { enqueue: { value: { note: "A list such as [1, 2, 3] enqueues each item in turn (the first one is at the front)." } } };
+const LINKED_LIST: OpHints = { append: { value: LIST_VALUE }, prepend: { value: LIST_VALUE } };
+
+const TREE: OpHints = {
+    initialize: {
+        data: {
+            note: "A list of values (a bst inserts them one by one, a binary tree fills level by level) or a nested { value, left, right } shape. Ids: a bst numbers its nodes n1, n2, ... in list order; a binary tree or a shape numbers them top-down, left subtree before right.",
+            examples: [[10, 5, 15, 3, 7], { value: 10, left: { value: 5 }, right: { value: 15 } }],
+        },
+    },
+    insert: { value: { note: "A BST holds all numbers or all strings, and a value that is already in the tree is rejected. A list such as [8, 3, 10] inserts one value per item." } },
+    insertNode: { side: { note: "The side of parentId that is still empty." } },
+    setType: { to: { note: "A tree can become a bst only when its values are already in BST order; otherwise the operation is rejected." } },
+};
+
+const MAP: OpHints = {
+    initialize: {
+        entries: {
+            note: "A list of [key, value] pairs (any key type; 1 and \"1\" are different keys) or an object { key: value } (keys become text). A repeated key updates the earlier entry.",
+            examples: [[["apple", 1], ["pear", 2]], { apple: 1, pear: 2 }],
+        },
+    },
+    set: { key: { note: "Keys keep their type: 1 and \"1\" are different keys." } },
+};
+const SET: OpHints = {
+    initialize: {
+        entries: {
+            note: "A list of values. A repeated value is ignored; 1 and \"1\" are different values.",
+            examples: [[1, "1", 10]],
+        },
+    },
+    add: { key: { note: "Values keep their type: 1 and \"1\" are different values." } },
+};
+
+const GRAPH: OpHints = {
+    initialize: {
+        data: {
+            note: "vertices is a list of labels. Each edge is [fromIndex, toIndex] or { from, to }, counting positions in vertices from 0. Vertex i gets the id v(i+1): v1, v2, ... Edges carry no weight unless the graph was made weighted first (setProps { weighted: true }, then [from, to, weight]).",
+            examples: [{ vertices: ["A", "B", "C", "D"], edges: [[0, 1], [0, 2], { from: 1, to: 3 }] }],
+        },
+    },
+    setProps: {
+        props: {
+            note: "Booleans weighted, directed and connected; leave out the ones that stay as they are.",
+            examples: [{ weighted: true }, { directed: true }],
+        },
+    },
+    addVertex: {
+        value: { note: "The label shown in the vertex. The vertex gets the lowest free id (v1, v2, ...); two vertices may share a label." },
+        at: { note: "Optional position on the canvas, in pixels.", examples: [{ x: 390, y: 240 }] },
+    },
+};
+
+export const ARG_EXAMPLES: Readonly<Record<DsName, OpHints>> = {
+    array: ARRAY,
+    stack: STACK,
+    queue: QUEUE,
+    linkedlist: LINKED_LIST,
+    doublylinkedlist: LINKED_LIST,
+    circularlinkedlist: LINKED_LIST,
+    tree: TREE,
+    bst: TREE,
+    map: MAP,
+    set: SET,
+    graph: GRAPH,
+};
+EOF_R3
+
+write_new $VC/core/argExamples.test.ts <<'EOF_R3'
+/* R3-MANAGED: the hand-written overlay matches the real registry and compiler. */
+import { describe, expect, it } from "vitest";
+import { analyzeScript } from "../analyze";
+import { ARG_EXAMPLES, type OpHints } from "./argExamples";
+import { DS_TYPES, opsOf } from "./registry";
+
+const hintsOf = (name: string) => (ARG_EXAMPLES as Readonly<Record<string, OpHints | undefined>>)[name];
+
+describe("ARG_EXAMPLES", () => {
+  it("has an entry for every data structure and nothing else", () => {
+    expect(Object.keys(ARG_EXAMPLES).sort()).toEqual(DS_TYPES.map((t) => t.name).sort());
+  });
+
+  it("covers every json argument with at least one example", () => {
+    const missing: string[] = [];
+    for (const ds of DS_TYPES)
+      for (const [op, meta] of Object.entries(opsOf(ds)))
+        for (const a of meta.args)
+          if (a.kind === "json" && !hintsOf(ds.name)?.[op]?.[a.name]?.examples?.length) missing.push(`${ds.name}.${op}.${a.name}`);
+    expect(missing).toEqual([]);
+  });
+
+  it("names only real operations and arguments of a kind worth hinting", () => {
+    const problems: string[] = [];
+    for (const [dsName, ops] of Object.entries(ARG_EXAMPLES)) {
+      const ds = DS_TYPES.find((t) => t.name === dsName);
+      if (!ds) {
+        problems.push(`${dsName}: unknown structure`);
+        continue;
+      }
+      for (const [op, args] of Object.entries(ops))
+        for (const [arg, hint] of Object.entries(args)) {
+          const kind = opsOf(ds)[op]?.args.find((a) => a.name === arg)?.kind;
+          const where = `${dsName}.${op}.${arg}`;
+          if (kind === undefined) problems.push(`${where}: no such operation or argument`);
+          else if (!["json", "primitive", "enum"].includes(kind)) problems.push(`${where}: ${kind} arguments are not hinted`);
+          else if (kind !== "json" && hint.examples) problems.push(`${where}: only json arguments take examples`);
+          if (!hint.note && !hint.examples?.length) problems.push(`${where}: empty hint`);
+        }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("every example runs through the real compiler with no error and no rejected operation", () => {
+    const failures: string[] = [];
+    for (const [dsName, ops] of Object.entries(ARG_EXAMPLES))
+      for (const [op, args] of Object.entries(ops))
+        for (const [arg, hint] of Object.entries(args))
+          for (const example of hint.examples ?? []) {
+            const a = analyzeScript(JSON.stringify([{ step: 1, id: "X", ds: dsName, op, [arg]: example }]));
+            if (!a.ok || a.rejectedOps !== 0) failures.push(`${dsName}.${op}.${arg} ${JSON.stringify(example)}: ${a.diagnostics.map((d) => d.message).join(" | ")}`);
+          }
+    expect(failures).toEqual([]);
+  });
+});
+EOF_R3
+
+say ""; say "== R3-T3: shared operationReference() =="
+write_new $VC/script/reference.ts <<'EOF_R3'
+import { ARG_EXAMPLES, type ArgHint, type OpHints } from "../core/argExamples";
+import { DS_TYPES, opsOf } from "../core/registry";
+import type { DsType } from "../core/types";
+
+/** ARG_EXAMPLES is keyed by structure name; a structure without an entry simply has no hints. */
+const hintsFor = (ds: DsType): OpHints | undefined => (ARG_EXAMPLES as Readonly<Record<string, OpHints | undefined>>)[ds.name];
+
+function hintText(hint: ArgHint): string {
+  const parts: string[] = [];
+  if (hint.note) parts.push(hint.note);
+  if (hint.examples?.length) parts.push(`Works as written: ${hint.examples.map((e) => JSON.stringify(e)).join(" or ")}`);
+  return parts.join(" ");
+}
+
+function hintLines(ds: DsType): { key: string; text: string }[] {
+  const hints = hintsFor(ds);
+  if (!hints) return [];
+  const out: { key: string; text: string }[] = [];
+  for (const [op, meta] of Object.entries(opsOf(ds)))
+    for (const a of meta.args) {
+      if (a.ref) continue;
+      const hint = hints[op]?.[a.name];
+      const text = hint ? hintText(hint) : "";
+      if (text) out.push({ key: `${op}.${a.name}`, text });
+    }
+  return out;
+}
+
+function opsLine(ds: DsType): string {
+  return Object.values(opsOf(ds))
+    .map((meta) => {
+      const args = meta.args
+        .filter((a) => !a.ref)
+        .map((a) => `${a.name}${a.optional ? "?" : ""}${a.kind === "enum" && a.values ? `:${a.values.join("|")}` : ""}`);
+      return `${meta.name}(${args.join(", ")})`;
+    })
+    .join(", ");
+}
+
+/**
+ * Every structure and operation the compiler accepts, generated from the real registry plus the hand-written
+ * ARG_EXAMPLES overlay, so the prompt cannot drift from the compiler. Structures with identical operations share a line.
+ * Indented lines under a line give accepted argument shapes and examples. Pure: no state, same text every call.
+ */
+export function operationReference(): string {
+  const groups = new Map<string, { ops: string; members: DsType[] }>();
+  for (const ds of DS_TYPES) {
+    const ops = opsLine(ds);
+    const g = groups.get(ops);
+    if (g) g.members.push(ds);
+    else groups.set(ops, { ops, members: [ds] });
+  }
+  const lines: string[] = [];
+  for (const g of groups.values()) {
+    lines.push(`- ${g.members.map((m) => m.name).join(" / ")}: ${g.ops}`);
+    const byKey = new Map<string, Map<string, string[]>>();
+    for (const m of g.members)
+      for (const { key, text } of hintLines(m)) {
+        const byText = byKey.get(key) ?? new Map<string, string[]>();
+        byText.set(text, [...(byText.get(text) ?? []), m.name]);
+        byKey.set(key, byText);
+      }
+    for (const [key, byText] of byKey)
+      for (const [text, names] of byText) {
+        const scope = names.length === g.members.length ? "" : ` (${names.join(" / ")})`;
+        lines.push(`  - ${key}${scope}: ${text}`);
+      }
+  }
+  return lines.join("\n");
+}
+EOF_R3
+
+write_new $VC/script/reference.test.ts <<'EOF_R3'
+/* R3-MANAGED: the shared operation reference. */
+import { describe, expect, it } from "vitest";
+import { ARG_EXAMPLES } from "../core/argExamples";
+import { DS_TYPES } from "../core/registry";
+import { operationReference } from "./reference";
+
+describe("operationReference", () => {
+  const text = operationReference();
+
+  it("is pure: the same text on every call", () => {
+    expect(operationReference()).toBe(text);
+  });
+  it("mentions every structure", () => {
+    for (const t of DS_TYPES) expect(text).toContain(t.name);
+  });
+  it("shows the json arguments with working examples", () => {
+    for (const key of ["initialize.data", "setProps.props", "addVertex.at", "initialize.entries (map)", "initialize.entries (set)"]) {
+      expect(text).toContain(`  - ${key}: `);
+    }
+    expect(text).toContain(JSON.stringify(ARG_EXAMPLES.graph.initialize.data.examples?.[0]));
+  });
+  it("shares a hint when every structure of a line has it, and scopes it otherwise", () => {
+    expect(text).toContain("  - insert.value: A BST holds");
+    expect(text).toContain("  - set.key (map): ");
+    expect(text).toContain("  - add.key (set): ");
+  });
+  it("renders no placeholder text", () => {
+    expect(text).not.toMatch(/undefined|\[object Object\]/);
+  });
+});
+EOF_R3
+
+edit once $VC/index.ts "operationReference" <<'EOF_R3'
+export type { ScriptAnalysis, ScriptStructure } from "./analyze";
+%%%%
+export type { ScriptAnalysis, ScriptStructure } from "./analyze";
+export { operationReference } from "./script/reference";
+export { ARG_EXAMPLES } from "./core/argExamples";
+export type { ArgHint, DsName, JsonValue, OpHints } from "./core/argExamples";
+EOF_R3
+
+say ""; say "== R3-T4: visualize prompt v2 =="
+API=apps/api/src
+edit once $API/prompts/visualize.prompt.ts 'import { operationReference } from "@algoforge/visualizer-core";' <<'EOF_R3'
+import { DS_TYPES, opsOf } from "@algoforge/visualizer-core";
+%%%%
+import { operationReference } from "@algoforge/visualizer-core";
+EOF_R3
+edit once $API/prompts/visualize.prompt.ts '"visualize-v2"' <<'EOF_R3'
+export const VISUALIZE_PROMPT_VERSION = "visualize-v1";
+%%%%
+export const VISUALIZE_PROMPT_VERSION = "visualize-v2";
+EOF_R3
+edit between $API/prompts/visualize.prompt.ts "WORKED_EXAMPLES" <<'EOF_R3'
+let cached: string | null = null;
+%%%%
+function rules(): string {
+%%%%
+/**
+ * Scripts shown to the model as worked examples. They are data, not text, so the tests run them through the real
+ * compiler: an example the compiler rejects can never reach the prompt unnoticed.
+ */
+export const WORKED_EXAMPLES = {
+  bubbleSortPass: [
+    { step: 1, id: "A", ds: "array", op: "initialize", values: [5, 3, 8, 1] },
+    { step: 1, message: "One bubble-sort pass over [5, 3, 8, 1]: compare neighbours and swap when out of order." },
+    { step: 2, id: "A", op: "highlight", index: 0, color: "#FF430F" },
+    { step: 2, id: "A", op: "highlight", index: 1, color: "#FF430F" },
+    { step: 2, message: "Compare 5 and 3: 5 > 3, so they must swap." },
+    { step: 3, id: "A", op: "swap", indexA: 0, indexB: 1 },
+    { step: 3, message: "Swapped: [3, 5, 8, 1]." },
+    { step: 4, id: "A", op: "highlight", index: 2, color: "#FF430F" },
+    { step: 4, message: "Compare 5 and 8: already in order, no swap." },
+    { step: 5, id: "A", op: "highlight", index: 3, color: "#FF430F" },
+    { step: 5, message: "Compare 8 and 1: 8 > 1, so they must swap." },
+    { step: 6, id: "A", op: "swap", indexA: 2, indexB: 3 },
+    { step: 6, message: "Swapped: [3, 5, 1, 8]. The largest value has bubbled to the end." },
+    { step: 7, id: "A", op: "highlight", index: 3, color: "#17A34A" },
+    { step: 7, message: "8 is now in its final position." },
+  ],
+  graphBfs: [
+    { step: 1, id: "G", ds: "graph", op: "initialize", data: { vertices: ["A", "B", "C", "D"], edges: [[0, 1], [0, 2], [1, 3]] } },
+    { step: 1, id: "Q", ds: "queue", op: "enqueue", value: "A" },
+    { step: 1, message: "Start at A: put it in the queue." },
+    { step: 2, id: "Q", op: "dequeue" },
+    { step: 2, id: "G", op: "highlight", color: "#17A34A", vertexId: "v1" },
+    { step: 2, message: "Take A out of the queue and visit it." },
+    { step: 3, id: "Q", op: "enqueue", value: "B" },
+    { step: 3, id: "Q", op: "enqueue", value: "C" },
+    { step: 3, message: "A's unvisited neighbours B and C join the queue." },
+  ],
+} as const;
+
+const asLines = (script: readonly object[]): string => `[\n${script.map((entry) => `  ${JSON.stringify(entry)}`).join(",\n")}\n]`;
+
+function workedExamples(): string {
+  return `Example 1. Code: one bubble-sort pass, for (let j = 0; j < 3; j++) { if (a[j] > a[j + 1]) swap(a, j, j + 1); } with a = [5, 3, 8, 1]
+${asLines(WORKED_EXAMPLES.bubbleSortPass)}
+
+Example 2. Code: the first steps of breadth-first search from A over A-B, A-C, B-D, using a queue
+${asLines(WORKED_EXAMPLES.graphBfs)}`;
+}
+
+
+EOF_R3
+edit once $API/prompts/visualize.prompt.ts "Indented lines under a structure" <<'EOF_R3'
+Structures and their operations ("?" = optional). Use the first name in each line as "ds":
+%%%%
+Structures and their operations ("?" = optional). Use the first name in each line as "ds". Indented lines under a structure give the accepted argument shapes and examples that work as written:
+EOF_R3
+edit once $API/prompts/visualize.prompt.ts "Initialization, arguments and steps:" <<'EOF_R3'
+How to write a good script:
+%%%%
+Initialization, arguments and steps:
+- Build the starting data with ONE initialize entry (or with append / push / enqueue entries when the code adds items one by one). Every structure starts empty.
+- Use only the argument names listed for an operation. Values are JSON: numbers without quotes, text in double quotes, true / false, null.
+- initialize takes values (a list) for array, stack, queue and the linked lists; data for graph, tree and bst; entries for map and set. The indented lines under a structure show the accepted shapes.
+- A graph's edges refer to positions in its vertices list (0 is the first vertex), not to ids. After that, use the ids v1, v2, ...
+- One step is one visible moment: put the operations that happen together, and one message, under the same step number, then use the next number for the next moment. Number the steps 1, 2, 3, ... without gaps.
+- Only narrate what the entries of that step really do, and only use operations that exist for that structure.
+- Do not write an operation that cannot succeed (deleting from an empty structure, an index outside the structure): a rejected operation is shown to the person as a problem.
+
+Worked examples (valid scripts: copy their shapes, not their content):
+${workedExamples()}
+
+How to write a good script:
+EOF_R3
+
+write_new $API/prompts/visualize.prompt.test.ts <<'EOF_R3'
+/* R3-MANAGED: visualize prompt v2. */
+import { describe, expect, it } from "vitest";
+import { analyzeScript, operationReference } from "@algoforge/visualizer-core";
+import { VISUALIZE_PROMPT_VERSION, WORKED_EXAMPLES, buildVisualizeMessages } from "./visualize.prompt";
+
+const system = () => buildVisualizeMessages({ code: "x", language: "javascript", nonce: "abc123" })[0].content;
+
+describe("visualize prompt", () => {
+  it("is version visualize-v2", () => {
+    expect(VISUALIZE_PROMPT_VERSION).toBe("visualize-v2");
+  });
+  it("only shows worked examples that compile with no error and no rejected operation", () => {
+    for (const [name, script] of Object.entries(WORKED_EXAMPLES)) {
+      const a = analyzeScript(JSON.stringify(script));
+      expect(a.diagnostics.filter((d) => d.severity !== "info").map((d) => `${name}: ${d.message}`)).toEqual([]);
+      expect(a.ok).toBe(true);
+      expect(a.rejectedOps).toBe(0);
+    }
+  });
+  it("covers a bubble-sort pass and a graph BFS that initializes the graph", () => {
+    expect(WORKED_EXAMPLES.bubbleSortPass.some((e) => "op" in e && e.op === "swap")).toBe(true);
+    expect(WORKED_EXAMPLES.graphBfs.some((e) => "op" in e && e.op === "initialize" && e.ds === "graph")).toBe(true);
+  });
+  it("contains the shared operation reference, the examples and the new rules", () => {
+    const text = system();
+    expect(text).toContain(operationReference());
+    expect(text).toContain(JSON.stringify(WORKED_EXAMPLES.graphBfs[0]));
+    expect(text).toContain("Initialization, arguments and steps:");
+    expect(text).toContain("Works as written");
+  });
+  it("is deterministic for a fixed nonce", () => {
+    const a = buildVisualizeMessages({ code: "x", language: "python", nonce: "n1" });
+    expect(buildVisualizeMessages({ code: "x", language: "python", nonce: "n1" })).toEqual(a);
+  });
+});
+EOF_R3
+
+say ""; say "== R3-T5: analyzeScript returns rejectedOps =="
+edit once $VC/analyze.ts "type Frame }" <<'EOF_R3'
+import { compileScript } from "./script/compile";
+%%%%
+import { compileScript, type Frame } from "./script/compile";
+EOF_R3
+edit once $VC/analyze.ts "rejectedOps: number;" <<'EOF_R3'
+  stepCount: number;
+  structures: ScriptStructure[];
+  diagnostics: Diagnostic[];
+}
+%%%%
+  stepCount: number;
+  structures: ScriptStructure[];
+  diagnostics: Diagnostic[];
+  /** Operations an engine refused, counted over all frames. Each one is also a warning in `diagnostics`; `ok` does not change. */
+  rejectedOps: number;
+}
+EOF_R3
+edit once $VC/analyze.ts "function countRejectedOps" <<'EOF_R3'
+/** Compile a script and summarize it. A script with no steps is not storable, so it is an error here. */
+%%%%
+function countRejectedOps(frames: readonly Frame[]): number {
+  let n = 0;
+  for (const frame of frames) for (const beat of frame.beats) if (!beat.outcome.ok) n++;
+  return n;
+}
+
+/** Compile a script and summarize it. A script with no steps is not storable, so it is an error here. */
+EOF_R3
+edit once $VC/analyze.ts "countRejectedOps(compiled.frames)" <<'EOF_R3'
+    stepCount: compiled.frames.length,
+%%%%
+    stepCount: compiled.frames.length,
+    rejectedOps: countRejectedOps(compiled.frames),
+EOF_R3
+write_new $VC/analyze.test.ts <<'EOF_R3'
+/* R3-MANAGED: analyzeScript.rejectedOps. */
+import { describe, expect, it } from "vitest";
+import { analyzeScript } from "./analyze";
+
+const init = { step: 1, id: "G", ds: "graph", op: "initialize", data: { vertices: ["A", "B"], edges: [[0, 1]] } };
+const bad = (step: number, to: string) => ({ step, id: "G", op: "addEdge", sourceId: "v1", targetId: to });
+
+describe("analyzeScript.rejectedOps", () => {
+  it("is 0 for a clean script", () => {
+    const a = analyzeScript(JSON.stringify([init, { step: 2, id: "G", op: "readVertex", vertexId: "v1" }]));
+    expect(a.ok).toBe(true);
+    expect(a.rejectedOps).toBe(0);
+  });
+  it("counts rejected operations over all frames and keeps ok true (they are warnings)", () => {
+    const a = analyzeScript(JSON.stringify([init, bad(2, "v9"), bad(3, "v8")]));
+    expect(a.rejectedOps).toBe(2);
+    expect(a.ok).toBe(true);
+    expect(a.diagnostics.filter((d) => d.severity === "warning")).toHaveLength(2);
+  });
+  it("is 0 when the script does not even parse", () => {
+    const a = analyzeScript("not json");
+    expect(a.ok).toBe(false);
+    expect(a.rejectedOps).toBe(0);
+  });
+});
+EOF_R3
+
+say ""; say "== R3-T6: strict publishing gate =="
+edit append $API/services/script.service.ts "export function assertCleanScript" <<'EOF_R3'
+
+const MAX_CLEAN_DETAILS = 5;
+/** compile.ts words a rejected operation as "<call> was rejected: <reason>". */
+const REJECTED_OPERATION = / was rejected: /;
+
+/**
+ * The strict gate for scripts that are published (the public catalog): a script that compiles but has rejected
+ * operations is refused with a 400 that lists the first five. assertValidScript stays the check for ordinary
+ * user saves, where warnings are allowed.
+ */
+export function assertCleanScript(text: string): ScriptAnalysis {
+  const analysis = assertValidScript(text);
+  if (analysis.rejectedOps === 0) return analysis;
+  const warnings = analysis.diagnostics.filter((d) => d.severity === "warning");
+  const rejected = warnings.filter((d) => REJECTED_OPERATION.test(d.message));
+  const relevant = (rejected.length > 0 ? rejected : warnings).slice(0, MAX_CLEAN_DETAILS);
+  const details: ErrorDetail[] = relevant.map((d) => ({ path: `script:${d.line}:${d.column}`, message: d.message }));
+  const n = analysis.rejectedOps;
+  const first = relevant[0];
+  throw AppError.badRequest(
+    `A published script cannot contain rejected operations (${n} found${first ? `; first: ${first.message}` : ""}).`,
+    details,
+  );
+}
+EOF_R3
+
+edit once $API/services/algorithm/mutation.service.ts "import { assertCleanScript, assertValidScript }" <<'EOF_R3'
+import { assertValidScript } from "../script.service";
+%%%%
+import { assertCleanScript, assertValidScript } from "../script.service";
+EOF_R3
+edit once $API/services/algorithm/mutation.service.ts "if (isPublished) assertCleanScript(script);" <<'EOF_R3'
+  const script = input.script ?? null;
+  if (script !== null) assertValidScript(script);
+  const isPublished = input.isPublished ?? false;
+  if (isPublished && script === null) throw AppError.badRequest(NEEDS_SCRIPT);
+%%%%
+  const script = input.script ?? null;
+  const isPublished = input.isPublished ?? false;
+  if (script !== null) {
+    // Published algorithms get the strict gate (no rejected operations); a draft only needs a script that compiles.
+    if (isPublished) assertCleanScript(script);
+    else assertValidScript(script);
+  }
+  if (isPublished && script === null) throw AppError.badRequest(NEEDS_SCRIPT);
+EOF_R3
+edit once $API/services/algorithm/mutation.service.ts "const becomesPublished" <<'EOF_R3'
+  if (typeof input.script === "string") assertValidScript(input.script);
+  const script = input.script !== undefined ? input.script : existing.script;
+  const willBePublished = input.isPublished ?? existing.isPublished;
+  if (willBePublished && !script) throw AppError.badRequest(NEEDS_SCRIPT);
+%%%%
+  const script = input.script !== undefined ? input.script : existing.script;
+  const willBePublished = input.isPublished ?? existing.isPublished;
+  // The strict gate (no rejected operations) applies when this update publishes the algorithm, or when an already
+  // published algorithm gets a new script. A published algorithm that is only renamed is not re-checked.
+  const becomesPublished = input.isPublished === true && !existing.isPublished;
+  const gated = willBePublished && (becomesPublished || typeof input.script === "string");
+  if (typeof input.script === "string") (gated ? assertCleanScript : assertValidScript)(input.script);
+  else if (gated && script) assertCleanScript(script);
+  if (willBePublished && !script) throw AppError.badRequest(NEEDS_SCRIPT);
+EOF_R3
+
+write_new $API/test-fixtures/scripts.ts <<'EOF_R3'
+/* R3-MANAGED: tiny scripts for tests. Graph operations are used because their rules are fully known. */
+const init = { step: 1, id: "G", ds: "graph", op: "initialize", data: { vertices: ["A", "B"], edges: [[0, 1]] } };
+
+/** Compiles with no error and no rejected operation. */
+export const CLEAN_SCRIPT = JSON.stringify([init, { step: 2, id: "G", op: "readVertex", vertexId: "v1" }], null, 2);
+
+/** Compiles (warnings only) but has `rejections` rejected operations: edges to vertices that do not exist. */
+export const dirtyScript = (rejections: number): string =>
+  JSON.stringify([init, ...Array.from({ length: rejections }, (_, i) => ({ step: i + 2, id: "G", op: "addEdge", sourceId: "v1", targetId: `v${i + 9}` }))], null, 2);
+
+export const DIRTY_SCRIPT = dirtyScript(1);
+EOF_R3
+
+write_new $API/services/script.service.test.ts <<'EOF_R3'
+/* R3-MANAGED: the strict publishing gate. */
+import { describe, expect, it } from "vitest";
+import { CLEAN_SCRIPT, DIRTY_SCRIPT, dirtyScript } from "../test-fixtures/scripts";
+import { assertCleanScript, assertValidScript } from "./script.service";
+
+function thrown(fn: () => unknown): { statusCode: number; message: string; details?: readonly { path: string; message: string }[] } {
+  try {
+    fn();
+  } catch (e) {
+    return e as { statusCode: number; message: string; details?: readonly { path: string; message: string }[] };
+  }
+  throw new Error("expected a throw");
+}
+
+describe("assertValidScript (ordinary saves)", () => {
+  it("allows rejected operations: they are warnings", () => {
+    expect(assertValidScript(DIRTY_SCRIPT).rejectedOps).toBe(1);
+  });
+});
+
+describe("assertCleanScript (publishing)", () => {
+  it("accepts a clean script", () => {
+    expect(assertCleanScript(CLEAN_SCRIPT).rejectedOps).toBe(0);
+  });
+  it("refuses a script with a rejected operation with a 400 that names it", () => {
+    const e = thrown(() => assertCleanScript(DIRTY_SCRIPT));
+    expect(e.statusCode).toBe(400);
+    expect(e.message).toContain("rejected");
+    expect(e.details).toHaveLength(1);
+    expect(e.details?.[0].message).toContain("was rejected");
+  });
+  it("lists only the first five diagnostics", () => {
+    const e = thrown(() => assertCleanScript(dirtyScript(7)));
+    expect(e.statusCode).toBe(400);
+    expect(e.details).toHaveLength(5);
+  });
+  it("still refuses a script with errors", () => {
+    expect(thrown(() => assertCleanScript("not json")).statusCode).toBe(400);
+  });
+});
+EOF_R3
+
+write_new $API/services/algorithm/mutation.service.test.ts <<'EOF_R3'
+/* R3-MANAGED: create and update enforce the strict gate only for published algorithms. */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CreateAlgorithmRequest } from "@algoforge/contracts";
+import { CLEAN_SCRIPT, DIRTY_SCRIPT } from "../../test-fixtures/scripts";
+
+vi.mock("@algoforge/db", () => ({ Prisma: {}, Difficulty: { beginner: "beginner", intermediate: "intermediate", advanced: "advanced" } }));
+vi.mock("../../repositories/algorithm.repository", () => ({
+  algorithmRepository: { findById: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+}));
+vi.mock("../../repositories/category.repository", () => ({ categoryRepository: { findByIdentifier: vi.fn(async () => ({ id: "sorting" })) } }));
+vi.mock("../../serializers/algorithm", () => ({ serializeAlgorithmDetail: (row: unknown) => row }));
+vi.mock("../lib/cache-version", () => ({ bumpCacheVersion: vi.fn(async () => 1), getCacheVersion: vi.fn(async () => 1) }));
+vi.mock("../lib/layered-cache", () => ({ layeredCache: { del: vi.fn(async () => undefined), get: vi.fn(), set: vi.fn() } }));
+
+import { algorithmRepository } from "../../repositories/algorithm.repository";
+import { createAlgorithm, updateAlgorithm } from "./mutation.service";
+
+const base = {
+  slug: "x",
+  name: "X",
+  description: "d",
+  categoryId: "sorting",
+  complexity: { time: { best: "O(1)", average: "O(1)", worst: "O(1)" }, space: "O(1)" },
+  displayCodes: [{ language: "javascript", code: "x" }],
+} as CreateAlgorithmRequest;
+
+const existing = (isPublished: boolean, script: string | null) => vi.mocked(algorithmRepository.findById).mockResolvedValue({ id: "a1", isPublished, script } as never);
+
+describe("createAlgorithm", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(algorithmRepository.create).mockResolvedValue({} as never);
+  });
+  it("refuses a published algorithm whose script has a rejected operation", async () => {
+    await expect(createAlgorithm({ ...base, isPublished: true, script: DIRTY_SCRIPT })).rejects.toMatchObject({ statusCode: 400 });
+    expect(algorithmRepository.create).not.toHaveBeenCalled();
+  });
+  it("allows a published algorithm with a clean script", async () => {
+    await expect(createAlgorithm({ ...base, isPublished: true, script: CLEAN_SCRIPT })).resolves.toBeDefined();
+  });
+  it("allows an unpublished draft whose script only has rejected operations", async () => {
+    await expect(createAlgorithm({ ...base, isPublished: false, script: DIRTY_SCRIPT })).resolves.toBeDefined();
+  });
+});
+
+describe("updateAlgorithm", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(algorithmRepository.update).mockResolvedValue({} as never);
+  });
+  it("refuses publishing a draft that carries a dirty script", async () => {
+    existing(false, DIRTY_SCRIPT);
+    await expect(updateAlgorithm("a1", { isPublished: true })).rejects.toMatchObject({ statusCode: 400 });
+    expect(algorithmRepository.update).not.toHaveBeenCalled();
+  });
+  it("refuses a dirty script for an already published algorithm", async () => {
+    existing(true, CLEAN_SCRIPT);
+    await expect(updateAlgorithm("a1", { script: DIRTY_SCRIPT })).rejects.toMatchObject({ statusCode: 400 });
+  });
+  it("allows a dirty script on a draft that stays a draft", async () => {
+    existing(false, null);
+    await expect(updateAlgorithm("a1", { script: DIRTY_SCRIPT })).resolves.toBeDefined();
+  });
+  it("allows publishing a draft with a clean script", async () => {
+    existing(false, CLEAN_SCRIPT);
+    await expect(updateAlgorithm("a1", { isPublished: true })).resolves.toBeDefined();
+  });
+  it("does not re-check a published algorithm that is only renamed", async () => {
+    existing(true, DIRTY_SCRIPT);
+    await expect(updateAlgorithm("a1", { name: "Renamed" })).resolves.toBeDefined();
+  });
+});
+EOF_R3
+
+say ""; say "== R3-T7: surface rejected operations (contracts, API, web) =="
+CT=packages/contracts/src
+WEB=apps/web/src
+edit once $CT/visualizations.ts "rejectedOps: z.number()" <<'EOF_R3'
+  diagnostics: z.array(DiagnosticSchema),
+});
+%%%%
+  diagnostics: z.array(DiagnosticSchema),
+  /** Operations an engine rejected (each is also a warning). Optional so older servers still parse. */
+  rejectedOps: z.number().int().min(0).optional(),
+});
+EOF_R3
+edit once $CT/visualizations.ts "warnings: z.number()" <<'EOF_R3'
+  structures: z.array(VisualizationStructureSchema),
+  cached: z.boolean(),
+});
+%%%%
+  structures: z.array(VisualizationStructureSchema),
+  cached: z.boolean(),
+  /** Number of operations the compiler rejected in `script` (0 = a clean script). Missing in an older response counts as 0. */
+  warnings: z.number().int().min(0).default(0),
+});
+EOF_R3
+edit once $CT/routes.ts "warnings is the number of operations" <<'EOF_R3'
+Repeating the same code is served from cache and uses no quota."
+%%%%
+Repeating the same code is served from cache and uses no quota. warnings is the number of operations the compiler rejected in the returned script (0 means a clean script)."
+EOF_R3
+write_new $CT/visualizations.test.ts <<'EOF_R3'
+/* R3-MANAGED: rejected-operation counts in the visualization responses. */
+import { describe, expect, it } from "vitest";
+import { GenerateVisualizationResponseSchema, ValidateScriptResponseSchema } from "./visualizations";
+
+const generated = { script: "[]", stepCount: 1, structures: [], cached: false };
+
+describe("visualization responses (R3)", () => {
+  it("GenerateVisualizationResponse carries the rejected operation count", () => {
+    expect(GenerateVisualizationResponseSchema.parse({ ...generated, warnings: 2 }).warnings).toBe(2);
+  });
+  it("an older response without warnings still parses, as 0", () => {
+    expect(GenerateVisualizationResponseSchema.parse(generated).warnings).toBe(0);
+  });
+  it("rejects a negative or fractional count", () => {
+    expect(GenerateVisualizationResponseSchema.safeParse({ ...generated, warnings: -1 }).success).toBe(false);
+    expect(GenerateVisualizationResponseSchema.safeParse({ ...generated, warnings: 1.5 }).success).toBe(false);
+  });
+  it("ValidateScriptResponse takes an optional rejectedOps", () => {
+    const base = { ok: true, stepCount: 1, structures: [], diagnostics: [] };
+    expect(ValidateScriptResponseSchema.parse(base).rejectedOps).toBeUndefined();
+    expect(ValidateScriptResponseSchema.parse({ ...base, rejectedOps: 3 }).rejectedOps).toBe(3);
+  });
+});
+EOF_R3
+
+edit once $API/services/visualization-generate.service.ts "warnings: analysis.rejectedOps" <<'EOF_R3'
+  structures: analysis.structures,
+  cached,
+});
+%%%%
+  structures: analysis.structures,
+  cached,
+  warnings: analysis.rejectedOps,
+});
+EOF_R3
+edit once $API/controllers/visualization.controller.ts "rejectedOps: analysis.rejectedOps" <<'EOF_R3'
+      stepCount: analysis.stepCount,
+      structures: analysis.structures,
+      diagnostics: analysis.diagnostics,
+    };
+%%%%
+      stepCount: analysis.stepCount,
+      structures: analysis.structures,
+      diagnostics: analysis.diagnostics,
+      rejectedOps: analysis.rejectedOps,
+    };
+EOF_R3
+
+# Found while reading the code: sanitizeJson looks for { ... } only, so a JSON ARRAY with several objects is cut into
+# an invalid fragment. The visualize prompt asks for an array, so generation would fail. This adds an array-aware helper.
+edit append $API/services/lib/ai-output.ts "export function sanitizeJsonValue" <<'EOF_R3'
+
+/**
+ * Like sanitizeJson, but also handles a top-level JSON array (the visualize prompt asks for one):
+ * sanitizeJson cuts from the first "{" to the last "}", which breaks an array of several objects.
+ */
+export function sanitizeJsonValue(value: string): string {
+  const trimmed = value.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const body = fenced?.[1] ? fenced[1].trim() : trimmed;
+  const open = body.search(/[[{]/);
+  if (open < 0) return body;
+  const close = body[open] === "[" ? body.lastIndexOf("]") : body.lastIndexOf("}");
+  return close > open ? body.slice(open, close + 1).trim() : body;
+}
+EOF_R3
+edit once $API/services/visualization-generate.service.ts "import { sanitizeJsonValue }" <<'EOF_R3'
+import { sanitizeJson } from "./lib/ai-output";
+%%%%
+import { sanitizeJsonValue } from "./lib/ai-output";
+EOF_R3
+edit once $API/services/visualization-generate.service.ts "const text = sanitizeJsonValue(raw);" <<'EOF_R3'
+  const text = sanitizeJson(raw);
+%%%%
+  const text = sanitizeJsonValue(raw);
+EOF_R3
+write_new $API/services/lib/ai-output.test.ts <<'EOF_R3'
+/* R3-MANAGED: array-aware JSON extraction for the visualize output. */
+import { describe, expect, it } from "vitest";
+import { sanitizeJsonValue } from "./ai-output";
+
+const parse = (s: string) => JSON.parse(sanitizeJsonValue(s)) as unknown;
+
+describe("sanitizeJsonValue", () => {
+  it("keeps a bare array of several objects whole", () => {
+    expect(parse('[\n{"a":1},\n{"b":2}\n]')).toEqual([{ a: 1 }, { b: 2 }]);
+  });
+  it("unwraps a fenced array", () => {
+    expect(parse('```json\n[{"a":1},{"b":2}]\n```')).toEqual([{ a: 1 }, { b: 2 }]);
+  });
+  it("drops chatter around an array", () => {
+    expect(parse('Here you go: [{"a":1}] hope it helps')).toEqual([{ a: 1 }]);
+  });
+  it("still handles an object, even one that contains arrays", () => {
+    expect(parse('{"script":[{"a":1}],"onError":"halt"}')).toEqual({ script: [{ a: 1 }], onError: "halt" });
+  });
+  it("returns text without JSON trimmed", () => {
+    expect(sanitizeJsonValue("  nothing here ")).toBe("nothing here");
+  });
+});
+EOF_R3
+write_new $API/services/visualization-generate.service.test.ts <<'EOF_R3'
+/* R3-MANAGED: generate returns the rejected operation count as warnings. */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CLEAN_SCRIPT, DIRTY_SCRIPT } from "../test-fixtures/scripts";
+
+const mocks = vi.hoisted(() => ({
+  generate: vi.fn(),
+  release: vi.fn(async () => undefined),
+  reserve: vi.fn(),
+  cacheGet: vi.fn(),
+  cacheSet: vi.fn(async () => undefined),
+  record: vi.fn(async () => undefined),
+}));
+vi.mock("../config/env", () => ({ env: { ai: { visualizeTimeoutMs: 1000, visualizeMaxOutputTokens: 1000 } } }));
+vi.mock("./ai.service", () => ({ aiService: { generateTextWithUsage: mocks.generate } }));
+vi.mock("./ai-usage.service", () => ({ aiUsageService: { record: mocks.record } }));
+vi.mock("./quota.service", () => ({ quotaService: { reserve: mocks.reserve } }));
+vi.mock("./lib/layered-cache", () => ({ layeredCache: { get: mocks.cacheGet, set: mocks.cacheSet } }));
+vi.mock("../utils/logger", () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() }, serializeError: () => ({}) }));
+
+import { visualizationGenerateService } from "./visualization-generate.service";
+
+const input = { code: "const a = 1;", language: "javascript" as const };
+const answer = (content: string) => ({ content, usage: { tokensIn: 1, tokensOut: 1 } });
+
+describe("visualizationGenerateService.generate: warnings", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.reserve.mockResolvedValue({ snapshot: {}, release: mocks.release });
+    mocks.cacheGet.mockResolvedValue(null);
+  });
+  it("reports 0 warnings for a clean script", async () => {
+    mocks.generate.mockResolvedValue(answer(CLEAN_SCRIPT));
+    const res = await visualizationGenerateService.generate("u1", input);
+    expect(res.warnings).toBe(0);
+    expect(res.cached).toBe(false);
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+  });
+  it("retries once, then returns the usable script with its rejected operation count", async () => {
+    mocks.generate.mockResolvedValue(answer(DIRTY_SCRIPT));
+    const res = await visualizationGenerateService.generate("u1", input);
+    expect(mocks.generate).toHaveBeenCalledTimes(2);
+    expect(res.warnings).toBe(1);
+    expect(mocks.release).not.toHaveBeenCalled();
+  });
+  it("counts the rejected operations of a cached script too", async () => {
+    mocks.cacheGet.mockResolvedValue({ script: DIRTY_SCRIPT });
+    const res = await visualizationGenerateService.generate("u1", input);
+    expect(res.cached).toBe(true);
+    expect(res.warnings).toBe(1);
+    expect(mocks.generate).not.toHaveBeenCalled();
+    expect(mocks.reserve).not.toHaveBeenCalled();
+  });
+});
+EOF_R3
+
+# --- web ---
+write_new $WEB/lib/workspace/rejected.ts <<'EOF_R3'
+import type { Compiled } from "@algoforge/visualizer-core";
+
+/** Operations an engine refused, counted over all frames of a compiled script. */
+export function countRejected(compiled: Pick<Compiled, "frames">): number {
+    let n = 0;
+    for (const frame of compiled.frames) for (const beat of frame.beats) if (!beat.outcome.ok) n++;
+    return n;
+}
+
+/** The message shown when a generated script plays with rejected operations. Null when there are none. */
+export function rejectedMessage(count: number): string | null {
+    if (!Number.isFinite(count) || count <= 0) return null;
+    return count === 1
+        ? "1 operation was rejected. The Script panel lists it under Problems."
+        : `${count} operations were rejected. The Script panel lists them under Problems.`;
+}
+EOF_R3
+write_new $WEB/lib/workspace/rejected.test.ts <<'EOF_R3'
+/* R3-MANAGED */
+import { describe, expect, it } from "vitest";
+import { countRejected, rejectedMessage } from "./rejected";
+
+const beat = (ok: boolean) => ({ outcome: { ok } });
+
+describe("rejected operations", () => {
+    it("counts rejected beats over all frames", () => {
+        const frames = [{ beats: [beat(true), beat(false)] }, { beats: [beat(false)] }, { beats: [] }];
+        expect(countRejected({ frames } as never)).toBe(2);
+    });
+    it("words the message", () => {
+        expect(rejectedMessage(0)).toBeNull();
+        expect(rejectedMessage(1)).toMatch(/^1 operation was rejected/);
+        expect(rejectedMessage(3)).toMatch(/^3 operations were rejected/);
+    });
+});
+EOF_R3
+edit between $WEB/lib/workspace/VisualizerApi.ts "requestVisualization" <<'EOF_R3'
+/** Asks the API to turn code into a visualizer script (JSON text). */
+%%%%
+/** Generates a visualization for the code in the editor, compiles it and loads it into the visualizer store. */
+%%%%
+/** What the service returned: the script text and how many of its operations the compiler rejected. */
+export interface GeneratedVisualization {
+    script: string;
+    warnings: number;
+}
+
+/** Asks the API to turn code into a visualizer script (JSON text) and reports how many operations were rejected. */
+export async function requestVisualization(code: string, language: "javascript" | "python", signal?: AbortSignal): Promise<GeneratedVisualization> {
+    try {
+        const res = await endpoints.generateVisualization({ code, language }, signal);
+        if (!res.script || res.script.trim() === "") throw new VisualizeError("The service returned an empty visualization. Please try again.");
+        return { script: res.script, warnings: res.warnings };
+    } catch (error) {
+        if (error instanceof VisualizeError) throw error;
+        if ((error as Error).name === "AbortError") throw error;
+        throw new VisualizeError(describe(error));
+    }
+}
+
+/** Asks the API to turn code into a visualizer script (JSON text). */
+export async function requestScript(code: string, language: "javascript" | "python", signal?: AbortSignal): Promise<string> {
+    return (await requestVisualization(code, language, signal)).script;
+}
+
+
+EOF_R3
+edit once $WEB/lib/workspace/VisualizerApi.ts 'from "./rejected"' <<'EOF_R3'
+import { compileScript } from "../../components/visualizers/script";
+%%%%
+import { compileScript } from "../../components/visualizers/script";
+import { countRejected, rejectedMessage } from "./rejected";
+EOF_R3
+edit once $WEB/lib/workspace/VisualizerApi.ts "const [warning, setWarning]" <<'EOF_R3'
+    const [error, setError] = useState<string | null>(null);
+%%%%
+    const [error, setError] = useState<string | null>(null);
+    const [warning, setWarning] = useState<string | null>(null);
+EOF_R3
+edit once $WEB/lib/workspace/VisualizerApi.ts "setWarning(null);" <<'EOF_R3'
+        setLoading(true);
+        setError(null);
+%%%%
+        setLoading(true);
+        setError(null);
+        setWarning(null);
+EOF_R3
+edit once $WEB/lib/workspace/VisualizerApi.ts "requestVisualization(code, language, ctl.signal)" <<'EOF_R3'
+            const text = await requestScript(code, language, ctl.signal);
+%%%%
+            const { script: text, warnings } = await requestVisualization(code, language, ctl.signal);
+EOF_R3
+edit once $WEB/lib/workspace/VisualizerApi.ts "rejectedMessage(Math.max" <<'EOF_R3'
+            useWorkspace.getState().setSavedVisualization(null); // a fresh script is not a saved item yet
+%%%%
+            useWorkspace.getState().setSavedVisualization(null); // a fresh script is not a saved item yet
+            // Rejected operations are shown, never hidden: the script still plays, without those operations.
+            setWarning(rejectedMessage(Math.max(warnings, countRejected(compiled))));
+EOF_R3
+edit once $WEB/lib/workspace/VisualizerApi.ts "error, warning }" <<'EOF_R3'
+    return { visualize, loading, error };
+%%%%
+    return { visualize, loading, error, warning };
+EOF_R3
+edit once $WEB/components/visualizers/ui/TransportBar.tsx "error, warning } = useVisualize" <<'EOF_R3'
+    const { visualize, loading, error } = useVisualize(store);
+%%%%
+    const { visualize, loading, error, warning } = useVisualize(store);
+EOF_R3
+edit once $WEB/components/visualizers/ui/TransportBar.tsx "data-visualize-warning" <<'EOF_R3'
+            {error && (
+                <p role="alert" className="basis-full text-xs text-destructive">
+                    {error}
+                </p>
+            )}
+%%%%
+            {error && (
+                <p role="alert" className="basis-full text-xs text-destructive">
+                    {error}
+                </p>
+            )}
+            {warning && !error && (
+                <p role="status" data-visualize-warning className="basis-full text-xs text-amber-600 dark:text-amber-400">
+                    {warning}
+                </p>
+            )}
+EOF_R3
+write_new $WEB/lib/workspace/VisualizerApi.test.ts <<'EOF_R3'
+/* R3-MANAGED: useVisualize reports rejected operations instead of hiding them. */
+import { act, renderHook } from "@testing-library/react";
+import type { StoreApi } from "zustand/vanilla";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { VisualizerStore } from "../../components/visualizers/engine";
+
+const m = vi.hoisted(() => ({
+    generate: vi.fn(),
+    compile: vi.fn(),
+    openLogin: vi.fn(),
+}));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ status: "authed", openLoginModal: m.openLogin }) }));
+vi.mock("@/lib/api/endpoints", () => ({ endpoints: { generateVisualization: m.generate } }));
+vi.mock("../../components/visualizers/engine/instance", () => ({ visualizer: {} }));
+vi.mock("../../components/visualizers/script", () => ({ compileScript: m.compile }));
+
+import { requestVisualization, useVisualize } from "./VisualizerApi";
+
+const res = (warnings: number) => ({ script: "[]", stepCount: 1, structures: [], cached: false, warnings });
+const compiled = (rejected: number) => ({
+    ok: true,
+    diagnostics: [],
+    frames: [{ beats: Array.from({ length: rejected }, () => ({ outcome: { ok: false } })) }],
+});
+
+function fakeStore() {
+    const loadScriptText = vi.fn();
+    return { store: { getState: () => ({ loadScriptText }) } as unknown as StoreApi<VisualizerStore>, loadScriptText };
+}
+
+async function run(warnings: number, rejected: number) {
+    m.generate.mockResolvedValue(res(warnings));
+    m.compile.mockReturnValue(compiled(rejected));
+    const { store, loadScriptText } = fakeStore();
+    const { result } = renderHook(() => useVisualize(store));
+    await act(async () => {
+        await result.current.visualize();
+    });
+    return { result, loadScriptText };
+}
+
+describe("requestVisualization", () => {
+    beforeEach(() => vi.clearAllMocks());
+    it("returns the script with the number of rejected operations", async () => {
+        m.generate.mockResolvedValue(res(2));
+        await expect(requestVisualization("code", "javascript")).resolves.toEqual({ script: "[]", warnings: 2 });
+    });
+});
+
+describe("useVisualize warnings", () => {
+    beforeEach(() => vi.clearAllMocks());
+    it("shows how many operations were rejected and still loads the script", async () => {
+        const { result, loadScriptText } = await run(2, 2);
+        expect(loadScriptText).toHaveBeenCalledTimes(1);
+        expect(result.current.error).toBeNull();
+        expect(result.current.warning).toMatch(/2 operations were rejected/);
+    });
+    it("uses the larger of the server's count and its own", async () => {
+        const { result } = await run(0, 1);
+        expect(result.current.warning).toMatch(/1 operation was rejected/);
+    });
+    it("shows no warning for a clean script", async () => {
+        const { result } = await run(0, 0);
+        expect(result.current.warning).toBeNull();
+    });
+});
+EOF_R3
+
+say ""; say "== R3-T8: golden catalog test =="
+write_new $VC/catalog-scripts/catalog.test.ts <<'EOF_R3'
+/* R3-MANAGED: every catalog script compiles and plays with no rejected operation. Uses the real CATALOG_SCRIPTS. */
+import { describe, expect, it } from "vitest";
+import { analyzeScript } from "../analyze";
+import { CATALOG_SCRIPTS } from "./index";
+
+const entries = Object.entries(CATALOG_SCRIPTS);
+
+describe("catalog scripts (golden)", () => {
+  it("has scripts", () => {
+    expect(entries.length).toBeGreaterThan(0);
+  });
+
+  it.each(entries)("%s compiles and plays with no rejected operation", (slug, text) => {
+    const analysis = analyzeScript(text);
+    const problems = analysis.diagnostics.filter((d) => d.severity !== "info").map((d) => `${d.line}:${d.column} ${d.message}`);
+    expect(analysis.ok, `${slug}: ${problems.join(" | ")}`).toBe(true);
+    expect(analysis.rejectedOps, `${slug}: ${problems.join(" | ")}`).toBe(0);
+  });
+
+  it.each(entries)("%s: narration matches the steps that really happen", (slug, text) => {
+    const list = JSON.parse(text) as { step: number; op?: string; message?: string }[];
+    const steps = [...new Set(list.map((e) => e.step))].sort((a, b) => a - b);
+    steps.forEach((s, i) => expect(s, `${slug}: steps are numbered 1, 2, 3, ... without gaps`).toBe(i + 1));
+    expect(analyzeScript(text).stepCount, `${slug}: step count`).toBe(steps.length);
+    for (const m of list.filter((e) => e.message !== undefined)) {
+      expect(
+        list.some((e) => e.step === m.step && e.op !== undefined),
+        `${slug}: step ${m.step} has narration but no operation`,
+      ).toBe(true);
+    }
+  });
+});
+EOF_R3
+write_new $API/catalog-seed.smoke.test.ts <<'EOF_R3'
+/* R3-MANAGED: every algorithm slug in the dev seed has a catalog script. */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { analyzeScript } from "@algoforge/visualizer-core";
+import { CATALOG_SCRIPTS } from "@algoforge/visualizer-core/catalog-scripts";
+
+const cwd = process.cwd();
+const ROOT = existsSync(join(cwd, "packages", "db")) ? cwd : join(cwd, "..", "..");
+const seed = readFileSync(join(ROOT, "packages", "db", "prisma", "seed.ts"), "utf8");
+const slugs = [...seed.matchAll(/^\s*\{ slug: "([a-z0-9-]+)"/gm)].map((m) => m[1]);
+
+describe("seeded algorithms and catalog scripts", () => {
+  it("finds the seeded slugs", () => {
+    expect(slugs.length).toBeGreaterThanOrEqual(6);
+  });
+  it("gives every seeded slug a clean script", () => {
+    for (const slug of slugs) {
+      const script = CATALOG_SCRIPTS[slug];
+      expect(script, `no catalog script for ${slug}`).toBeDefined();
+      const a = analyzeScript(script);
+      expect(a.ok && a.rejectedOps === 0, `${slug} is not clean`).toBe(true);
+    }
+  });
+});
+EOF_R3
+
+say ""; say "== R3-T9: catalog scripts =="
+edit between $VC/catalog-scripts/index.ts "Looking for 15" <<'EOF_R3'
+  "linear-search": json([
+%%%%
+
+
+  "binary-search": json([
+%%%%
+  "linear-search": json([
+    { step: 1, id: "A", ds: "array", op: "initialize", values: [4, 8, 15, 16] },
+    { step: 1, message: "Looking for 15: check the elements one by one, from the left." },
+    { step: 2, id: "A", op: "highlight", index: 0, color: "#FF430F" },
+    { step: 2, message: "Check index 0: 4 is not 15." },
+    { step: 3, id: "A", op: "highlight", index: 1, color: "#FF430F" },
+    { step: 3, message: "Check index 1: 8 is not 15." },
+    { step: 4, id: "A", op: "highlight", index: 2, color: "#17A34A" },
+    { step: 4, message: "Index 2 holds 15: found." },
+  ]),
+EOF_R3
+edit between $VC/catalog-scripts/index.ts "A's unvisited neighbours B and C join the queue" <<'EOF_R3'
+  "breadth-first-search": json([
+%%%%
+
+};
+%%%%
+  "breadth-first-search": json([
+    { step: 1, id: "G", ds: "graph", op: "initialize", data: { vertices: ["A", "B", "C", "D"], edges: [{ from: 0, to: 1 }, { from: 0, to: 2 }, { from: 1, to: 3 }] } },
+    { step: 1, id: "Q", ds: "queue", op: "enqueue", value: "A" },
+    { step: 1, message: "Start at A: put it in the queue." },
+    { step: 2, id: "Q", op: "dequeue" },
+    { step: 2, id: "G", op: "highlight", color: "#17A34A", vertexId: "v1" },
+    { step: 2, message: "Take A out of the queue and visit it." },
+    { step: 3, id: "Q", op: "enqueue", value: "B" },
+    { step: 3, id: "Q", op: "enqueue", value: "C" },
+    { step: 3, message: "A's unvisited neighbours B and C join the queue." },
+    { step: 4, id: "Q", op: "dequeue" },
+    { step: 4, id: "G", op: "highlight", color: "#17A34A", vertexId: "v2" },
+    { step: 4, message: "Take B out of the queue and visit it." },
+    { step: 5, id: "Q", op: "enqueue", value: "D" },
+    { step: 5, message: "B's unvisited neighbour D joins the queue." },
+    { step: 6, id: "Q", op: "dequeue" },
+    { step: 6, id: "G", op: "highlight", color: "#17A34A", vertexId: "v3" },
+    { step: 6, message: "Take C out of the queue and visit it. Its only neighbour A is already visited." },
+    { step: 7, id: "Q", op: "dequeue" },
+    { step: 7, id: "G", op: "highlight", color: "#17A34A", vertexId: "v4" },
+    { step: 7, message: "Take D out of the queue and visit it. The queue is empty: every vertex was reached." },
+  ]),
+
+  "depth-first-search": json([
+    { step: 1, id: "G", ds: "graph", op: "initialize", data: { vertices: ["A", "B", "C", "D"], edges: [{ from: 0, to: 1 }, { from: 0, to: 2 }, { from: 1, to: 3 }] } },
+    { step: 1, id: "S", ds: "stack", op: "push", value: "A" },
+    { step: 1, id: "G", op: "highlight", color: "#17A34A", vertexId: "v1" },
+    { step: 1, message: "Start at A: visit it and push it on the stack." },
+    { step: 2, id: "S", op: "push", value: "B" },
+    { step: 2, id: "G", op: "highlight", color: "#17A34A", vertexId: "v2" },
+    { step: 2, message: "Go deeper: visit B, the first unvisited neighbour of A." },
+    { step: 3, id: "S", op: "push", value: "D" },
+    { step: 3, id: "G", op: "highlight", color: "#17A34A", vertexId: "v4" },
+    { step: 3, message: "Go deeper: visit D, the unvisited neighbour of B." },
+    { step: 4, id: "S", op: "pop" },
+    { step: 4, message: "D has no unvisited neighbours, so backtrack: pop D." },
+    { step: 5, id: "S", op: "pop" },
+    { step: 5, message: "B has no more unvisited neighbours: pop B." },
+    { step: 6, id: "S", op: "push", value: "C" },
+    { step: 6, id: "G", op: "highlight", color: "#17A34A", vertexId: "v3" },
+    { step: 6, message: "Back at A, go to its next unvisited neighbour: visit C." },
+    { step: 7, id: "S", op: "pop" },
+    { step: 7, message: "C has no unvisited neighbours: pop C." },
+    { step: 8, id: "S", op: "pop" },
+    { step: 8, message: "Nothing is left to explore from A: pop A. The traversal is complete." },
+  ]),
+EOF_R3
+edit once packages/db/prisma/seed.ts "each with a visualizer script" <<'EOF_R3'
+6 published algorithms (3 with visualizer scripts)
+%%%%
+6 published algorithms (each with a visualizer script)
+EOF_R3
+
+say ""; say "== R3-T10: offline prompt evaluation =="
+write_new apps/api/scripts/eval-visualize.ts <<'EOF_R3'
+/* R3-MANAGED: offline evaluation of the visualize prompt. Real provider calls: NEVER run in CI.
+ *
+ * Needs GEMINI_API_KEY and AI_MODEL (apps/api/.env or the shell). It does not use the user, quota, cache or database:
+ * it builds the real prompt, calls the real aiService once per fixture and runs the answer through the real compiler.
+ *
+ *   pnpm --filter api eval:visualize [-- --only <text>] [--verbose] [--strict] [--delay <ms>]
+ *
+ * --only    run the fixtures whose name contains <text>
+ * --verbose print the compiler's problems for every fixture that is not clean
+ * --strict  exit with code 1 when fewer than 90% of the fixtures come out clean
+ * --delay   pause between calls in ms (default 1000)
+ */
+import type { AnalysisLanguage } from "@algoforge/contracts";
+import { analyzeScript, type ScriptAnalysis } from "@algoforge/visualizer-core";
+import { VISUALIZE_PROMPT_VERSION, buildVisualizeMessages } from "../src/prompts/visualize.prompt";
+import { sanitizeJsonValue } from "../src/services/lib/ai-output";
+
+interface Fixture {
+  name: string;
+  language: AnalysisLanguage;
+  code: string;
+}
+
+const FIXTURES: readonly Fixture[] = [
+  { name: "bubble-sort", language: "javascript", code: `function bubbleSort(a) {\n  for (let i = 0; i < a.length - 1; i++)\n    for (let j = 0; j < a.length - 1 - i; j++)\n      if (a[j] > a[j + 1]) [a[j], a[j + 1]] = [a[j + 1], a[j]];\n  return a;\n}\nbubbleSort([5, 3, 8, 1]);` },
+  { name: "selection-sort", language: "javascript", code: `function selectionSort(a) {\n  for (let i = 0; i < a.length - 1; i++) {\n    let min = i;\n    for (let j = i + 1; j < a.length; j++) if (a[j] < a[min]) min = j;\n    if (min !== i) [a[i], a[min]] = [a[min], a[i]];\n  }\n  return a;\n}\nselectionSort([4, 2, 7, 1]);` },
+  { name: "insertion-sort", language: "javascript", code: `function insertionSort(a) {\n  for (let i = 1; i < a.length; i++) {\n    const key = a[i];\n    let j = i - 1;\n    while (j >= 0 && a[j] > key) { a[j + 1] = a[j]; j--; }\n    a[j + 1] = key;\n  }\n  return a;\n}\ninsertionSort([6, 2, 5, 1]);` },
+  { name: "merge-sort", language: "javascript", code: `function mergeSort(a) {\n  if (a.length <= 1) return a;\n  const mid = a.length >> 1;\n  const l = mergeSort(a.slice(0, mid)), r = mergeSort(a.slice(mid));\n  const out = [];\n  while (l.length && r.length) out.push(l[0] <= r[0] ? l.shift() : r.shift());\n  return out.concat(l, r);\n}\nmergeSort([5, 2, 4, 1]);` },
+  { name: "quick-sort", language: "javascript", code: `function partition(a, lo, hi) {\n  const pivot = a[hi];\n  let i = lo;\n  for (let j = lo; j < hi; j++) if (a[j] < pivot) { [a[i], a[j]] = [a[j], a[i]]; i++; }\n  [a[i], a[hi]] = [a[hi], a[i]];\n  return i;\n}\nconst arr = [4, 7, 2, 6, 1];\npartition(arr, 0, arr.length - 1);` },
+  { name: "binary-search", language: "javascript", code: `function binarySearch(a, target) {\n  let lo = 0, hi = a.length - 1;\n  while (lo <= hi) {\n    const mid = (lo + hi) >> 1;\n    if (a[mid] === target) return mid;\n    if (a[mid] < target) lo = mid + 1; else hi = mid - 1;\n  }\n  return -1;\n}\nbinarySearch([1, 3, 5, 7, 9, 11], 9);` },
+  { name: "linear-search-py", language: "python", code: `def linear_search(a, target):\n    for i, v in enumerate(a):\n        if v == target:\n            return i\n    return -1\n\nlinear_search([4, 8, 15, 16], 15)` },
+  { name: "two-sum-hash", language: "javascript", code: `function twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return null;\n}\ntwoSum([2, 7, 11, 15], 9);` },
+  { name: "word-count-map", language: "javascript", code: `function count(words) {\n  const freq = new Map();\n  for (const w of words) freq.set(w, (freq.get(w) || 0) + 1);\n  return freq;\n}\ncount(["a", "b", "a", "c", "b", "a"]);` },
+  { name: "dedupe-set", language: "python", code: `def dedupe(items):\n    seen = set()\n    out = []\n    for x in items:\n        if x not in seen:\n            seen.add(x)\n            out.append(x)\n    return out\n\ndedupe([3, 1, 3, 2, 1])` },
+  { name: "balanced-parens-stack", language: "javascript", code: `function balanced(s) {\n  const stack = [];\n  const pairs = { ")": "(", "]": "[" };\n  for (const ch of s) {\n    if (ch === "(" || ch === "[") stack.push(ch);\n    else if (stack.pop() !== pairs[ch]) return false;\n  }\n  return stack.length === 0;\n}\nbalanced("([])");` },
+  { name: "queue-tasks", language: "python", code: `from collections import deque\n\nq = deque()\nfor task in ["a", "b", "c"]:\n    q.append(task)\nwhile q:\n    print(q.popleft())` },
+  { name: "reverse-linked-list", language: "javascript", code: `function reverse(head) {\n  let prev = null, cur = head;\n  while (cur) {\n    const next = cur.next;\n    cur.next = prev;\n    prev = cur;\n    cur = next;\n  }\n  return prev;\n}\n// list: 1 -> 2 -> 3 -> 4` },
+  { name: "bst-insert", language: "javascript", code: `class Node { constructor(v) { this.v = v; this.l = null; this.r = null; } }\nfunction insert(root, v) {\n  if (!root) return new Node(v);\n  if (v < root.v) root.l = insert(root.l, v); else root.r = insert(root.r, v);\n  return root;\n}\nlet root = null;\nfor (const v of [8, 3, 10, 1, 6]) root = insert(root, v);` },
+  { name: "tree-inorder", language: "javascript", code: `function inorder(node, out = []) {\n  if (!node) return out;\n  inorder(node.left, out);\n  out.push(node.value);\n  inorder(node.right, out);\n  return out;\n}\n// tree: 4 with children 2 (1, 3) and 6` },
+  { name: "graph-bfs", language: "javascript", code: `function bfs(graph, start) {\n  const seen = new Set([start]), queue = [start], order = [];\n  while (queue.length) {\n    const n = queue.shift();\n    order.push(n);\n    for (const m of graph[n]) if (!seen.has(m)) { seen.add(m); queue.push(m); }\n  }\n  return order;\n}\nbfs({ A: ["B", "C"], B: ["D"], C: [], D: [] }, "A");` },
+  { name: "graph-dfs-iterative", language: "javascript", code: `function dfs(graph, start) {\n  const seen = new Set(), stack = [start], order = [];\n  while (stack.length) {\n    const n = stack.pop();\n    if (seen.has(n)) continue;\n    seen.add(n);\n    order.push(n);\n    for (const m of graph[n].slice().reverse()) stack.push(m);\n  }\n  return order;\n}\ndfs({ A: ["B", "C"], B: ["D"], C: [], D: [] }, "A");` },
+  { name: "graph-dfs-recursive-py", language: "python", code: `def dfs(graph, node, seen=None):\n    seen = seen if seen is not None else set()\n    seen.add(node)\n    for nxt in graph[node]:\n        if nxt not in seen:\n            dfs(graph, nxt, seen)\n    return seen\n\ndfs({"A": ["B", "C"], "B": ["D"], "C": [], "D": []}, "A")` },
+  { name: "fibonacci-memo", language: "javascript", code: `const memo = new Map();\nfunction fib(n) {\n  if (n < 2) return n;\n  if (memo.has(n)) return memo.get(n);\n  const v = fib(n - 1) + fib(n - 2);\n  memo.set(n, v);\n  return v;\n}\nfib(6);` },
+  { name: "sliding-window-sum", language: "javascript", code: `function maxWindow(a, k) {\n  let sum = 0;\n  for (let i = 0; i < k; i++) sum += a[i];\n  let best = sum;\n  for (let i = k; i < a.length; i++) {\n    sum += a[i] - a[i - k];\n    best = Math.max(best, sum);\n  }\n  return best;\n}\nmaxWindow([2, 1, 5, 1, 3, 2], 3);` },
+];
+
+type Status = "clean" | "rejected" | "invalid" | "error";
+interface Row {
+  name: string;
+  status: Status;
+  ok: boolean;
+  rejected: number;
+  steps: number;
+  ms: number;
+  details: string[];
+}
+
+const args = process.argv.slice(2);
+const has = (flag: string) => args.includes(flag);
+const option = (flag: string): string | undefined => {
+  const i = args.indexOf(flag);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const pad = (s: string | number, n: number) => String(s).padEnd(n);
+
+function judge(content: string): { analysis: ScriptAnalysis | null; details: string[] } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(sanitizeJsonValue(content));
+  } catch {
+    return { analysis: null, details: ["The output was not valid JSON."] };
+  }
+  const analysis = analyzeScript(JSON.stringify(parsed, null, 2));
+  return { analysis, details: analysis.diagnostics.filter((d) => d.severity !== "info").map((d) => `line ${d.line}: ${d.message}`) };
+}
+
+async function main(): Promise<void> {
+  // env.ts insists on the OAuth and JWT settings; this tool never uses them, so placeholders are enough.
+  for (const key of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"]) process.env[key] ??= "eval-placeholder";
+  const { env } = await import("../src/config/env");
+  if (!env.geminiApiKey || !env.ai.model) {
+    console.error("The AI provider is not configured: set GEMINI_API_KEY and AI_MODEL (apps/api/.env or the shell). Nothing was run.");
+    process.exit(2);
+  }
+  const { aiService } = await import("../src/services/ai.service");
+
+  const only = option("--only");
+  const delay = Number(option("--delay") ?? 1000);
+  const fixtures = FIXTURES.filter((f) => !only || f.name.includes(only));
+  if (fixtures.length === 0) {
+    console.error(`No fixture matches "${only}".`);
+    process.exit(2);
+  }
+  console.log(`Prompt ${VISUALIZE_PROMPT_VERSION} - model ${env.ai.model} - ${fixtures.length} fixtures\n`);
+  console.log(`${pad("fixture", 26)}${pad("status", 10)}${pad("ok", 7)}${pad("rejected", 10)}${pad("steps", 7)}ms`);
+
+  const rows: Row[] = [];
+  for (const [i, f] of fixtures.entries()) {
+    if (i > 0 && delay > 0) await sleep(delay);
+    const started = Date.now();
+    let row: Row;
+    try {
+      const messages = buildVisualizeMessages({ code: f.code, language: f.language });
+      const { content } = await aiService.generateTextWithUsage(messages, { timeoutMs: env.ai.visualizeTimeoutMs, maxOutputTokens: env.ai.visualizeMaxOutputTokens, responseFormat: "json" });
+      const { analysis, details } = judge(content);
+      const status: Status = !analysis || !analysis.ok ? "invalid" : analysis.rejectedOps > 0 ? "rejected" : "clean";
+      row = { name: f.name, status, ok: analysis?.ok ?? false, rejected: analysis?.rejectedOps ?? 0, steps: analysis?.stepCount ?? 0, ms: Date.now() - started, details };
+    } catch (e) {
+      row = { name: f.name, status: "error", ok: false, rejected: 0, steps: 0, ms: Date.now() - started, details: [e instanceof Error ? e.message : String(e)] };
+    }
+    rows.push(row);
+    console.log(`${pad(row.name, 26)}${pad(row.status, 10)}${pad(row.ok, 7)}${pad(row.rejected, 10)}${pad(row.steps, 7)}${row.ms}`);
+    if (row.status !== "clean" && (has("--verbose") || row.status === "error")) for (const d of row.details.slice(0, 5)) console.log(`    ${d}`);
+  }
+
+  const count = (s: Status) => rows.filter((r) => r.status === s).length;
+  const rate = Math.round((count("clean") / rows.length) * 100);
+  console.log(`\nclean ${count("clean")}  rejected ${count("rejected")}  invalid ${count("invalid")}  error ${count("error")}  of ${rows.length}  (${rate}% with warnings === 0; target >= 90%, informational)`);
+  const failing = rows.filter((r) => r.status !== "clean").map((r) => r.name);
+  if (failing.length) console.log(`Not clean: ${failing.join(", ")}${has("--verbose") ? "" : "  (run with --verbose for the problems)"}`);
+  if (has("--strict") && rate < 90) process.exitCode = 1;
+}
+
+main().catch((e) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+});
+EOF_R3
+edit once apps/api/package.json "eval:visualize" <<'EOF_R3'
+    "test:watch": "vitest"
+%%%%
+    "test:watch": "vitest",
+    "eval:visualize": "tsx scripts/eval-visualize.ts"
+EOF_R3
+edit once apps/api/tsconfig.json '"include": ["src", "scripts", "tsup.config.ts"]' <<'EOF_R3'
+"include": ["src", "tsup.config.ts"],
+%%%%
+"include": ["src", "scripts", "tsup.config.ts"],
+EOF_R3
+}   # end apply_all
+
+# ---------------------------------------------------------------- pass 1: dry run
+echo "Pass 1/2: checking every edit anchor (nothing is written)..."
+DRY=1
+apply_all
+
+set +u   # some bash builds treat an empty associative array as unbound
+for f in "${!FILE_TODO[@]}"; do
+  if [[ -n "${FILE_SKIP[$f]:-}" ]]; then
+    CONFLICTS+=("$f: partly applied by an earlier run (some edits present, some missing). Restore it from .phase3-backup/ or finish it by hand.")
+    continue
+  fi
+  if git ls-files --error-unmatch -- "$f" >/dev/null 2>&1 && [[ -n "$(git status --porcelain -- "$f")" ]]; then
+    CONFLICTS+=("$f: has uncommitted changes. Commit or stash them first; phase3.sh never edits a file that has local changes.")
+  fi
+done
+
+if (( ${#CONFLICTS[@]} > 0 )); then
+  echo "" >&2
+  echo "Cannot apply R3 safely. Nothing was changed. ${#CONFLICTS[@]} conflict(s):" >&2
+  for c in "${CONFLICTS[@]}"; do echo "  - $c" >&2; echo "" >&2; done
   exit 1
 fi
-echo "[SUCCESS] R2 implementation completed"
+echo "  ok: ${#FILE_TODO[@]} file(s) to edit, ${#NEW_TODO[@]} file(s) to create, ${#FILE_SKIP[@]} file(s) already done."
+set -u
+
+# ---------------------------------------------------------------- pass 2: apply
+echo ""
+echo "Pass 2/2: applying R3 (backups in $BACKUP_DIR)..."
+DRY=0
+apply_all
+
+echo ""
+echo "== checks after applying =="
+defs="$(grep -rl "function operationReference" apps packages --include='*.ts' --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=.next 2>/dev/null || true)"
+[[ "$defs" == "packages/visualizer-core/src/script/reference.ts" ]] || die "operationReference must be defined only in packages/visualizer-core/src/script/reference.ts (found: ${defs:-none})"
+if grep -q "let cached" apps/api/src/prompts/visualize.prompt.ts; then die "the old operationReference cache is still in visualize.prompt.ts"; fi
+echo "  ok: operationReference lives only in visualizer-core/src/script/reference.ts; the old copy is gone."
+
+# ---------------------------------------------------------------- validation
+if (( SKIP_VALIDATE )); then
+  echo ""; echo "Validation skipped (--skip-validate)."
+else
+  LOG_DIR="$BACKUP_DIR/logs"; mkdir -p "$LOG_DIR"
+  run_check() {
+    local name="$1"; shift
+    local log="$LOG_DIR/${name//[^A-Za-z0-9_-]/_}.log"
+    echo "  -> $name"
+    if "$@" > "$log" 2>&1; then CHECK_RESULTS+=("PASS  $name")
+    else CHECK_RESULTS+=("FAIL  $name   (log: $log)"); CHECK_FAILED=1; tail -n 25 "$log" | sed 's/^/        /'; fi
+    return 0
+  }
+  echo ""; echo "== validation: targeted tests first =="
+  run_check "visualizer-core: catalog golden + R3 tests" pnpm --filter @algoforge/visualizer-core exec vitest run src/catalog-scripts/catalog.test.ts src/core/adapters/init-coercion.test.ts src/core/argExamples.test.ts src/script/reference.test.ts src/analyze.test.ts
+  run_check "contracts: visualization responses" pnpm --filter @algoforge/contracts exec vitest run src/visualizations.test.ts
+  run_check "api: gate, prompt, generate, seed" pnpm --filter api exec vitest run src/services/script.service.test.ts src/services/algorithm/mutation.service.test.ts src/prompts/visualize.prompt.test.ts src/services/visualization-generate.service.test.ts src/services/lib/ai-output.test.ts src/catalog-seed.smoke.test.ts
+  run_check "web: warnings + transport + drawer" pnpm --filter @algoforge/web exec vitest run src/lib/workspace/rejected.test.ts src/lib/workspace/VisualizerApi.test.ts src/components/visualizers/ui/TransportBar.test.ts src/components/visualizers/ui/ScriptDrawer.test.ts
+  echo ""; echo "== validation: repository checks =="
+  run_check "pnpm test (all workspaces)" pnpm test
+  run_check "pnpm typecheck" pnpm typecheck
+  run_check "pnpm typecheck:web" pnpm typecheck:web
+  run_check "pnpm lint" pnpm lint
+  run_check "pnpm lint:web" pnpm lint:web
+  if (( SKIP_BUILD )); then CHECK_RESULTS+=("SKIP  builds (--skip-build)")
+  else
+    run_check "pnpm build:api" pnpm build:api
+    run_check "pnpm build:web" pnpm build:web
+  fi
+fi
+
+# ---------------------------------------------------------------- summary
+echo ""
+echo "================ R3 summary ================"
+echo "Created (${#CREATED[@]}):"; for f in "${CREATED[@]}"; do echo "  + $f"; done
+echo "Modified (${#MODIFIED[@]} edits):"; printf '%s\n' "${MODIFIED[@]}" | sort -u | sed 's/^/  ~ /'
+echo "Backups of modified files: $BACKUP_DIR"
+if (( ! SKIP_VALIDATE )); then
+  echo "Checks:"; for r in "${CHECK_RESULTS[@]}"; do echo "  $r"; done
+  case " ${CHECK_RESULTS[*]} " in
+    *"PASS  visualizer-core: catalog golden"*) echo "Catalog golden test: PASSED (every CATALOG_SCRIPTS entry: ok and rejectedOps === 0).";;
+    *) echo "Catalog golden test: NOT PASSED. Read the log above before relying on the catalog.";;
+  esac
+fi
+echo "Not run: apps/api/scripts/eval-visualize.ts (real AI calls; run it yourself: pnpm --filter api eval:visualize)."
+echo "Nothing was committed. Review with: git status && git diff"
+if (( CHECK_FAILED )); then exit 1; fi
+exit 0

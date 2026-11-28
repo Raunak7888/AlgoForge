@@ -98,6 +98,7 @@
 │   │   │   │   ├── analysis.service.ts
 │   │   │   │   ├── audit.service.ts
 │   │   │   │   ├── auth.service.ts
+│   │   │   │   ├── capabilities.service.test.ts
 │   │   │   │   ├── capabilities.service.ts
 │   │   │   │   ├── category.service.ts
 │   │   │   │   ├── draft.service.ts
@@ -131,6 +132,7 @@
 │   │   │   │   ├── ai-cache-keys.ts
 │   │   │   │   ├── app-error.ts
 │   │   │   │   ├── async-handler.ts
+│   │   │   │   ├── capabilities.test.ts
 │   │   │   │   ├── capabilities.ts
 │   │   │   │   ├── cookies.ts
 │   │   │   │   ├── crypto.ts
@@ -311,6 +313,7 @@
 │   │   │   │   │   │   ├── instance.ts
 │   │   │   │   │   │   ├── scheduler.ts
 │   │   │   │   │   │   ├── selectors.ts
+│   │   │   │   │   │   ├── store.test.ts
 │   │   │   │   │   │   ├── store.ts
 │   │   │   │   │   │   ├── testing.ts
 │   │   │   │   │   │   ├── timer.ts
@@ -388,6 +391,8 @@
 │   │   │   │   │   │   ├── validate.ts
 │   │   │   │   │   ├── ui
 │   │   │   │   │   │   ├── describe.ts
+│   │   │   │   │   │   ├── ExamplesMenu.test.ts
+│   │   │   │   │   │   ├── ExamplesMenu.tsx
 │   │   │   │   │   │   ├── hotkeys.ts
 │   │   │   │   │   │   ├── icons.tsx
 │   │   │   │   │   │   ├── index.ts
@@ -396,10 +401,14 @@
 │   │   │   │   │   │   ├── MessageDock.tsx
 │   │   │   │   │   │   ├── PlayerChrome.tsx
 │   │   │   │   │   │   ├── SavedWork.tsx
+│   │   │   │   │   │   ├── ScriptDrawer.test.ts
 │   │   │   │   │   │   ├── ScriptDrawer.tsx
 │   │   │   │   │   │   ├── ScriptEditor.tsx
+│   │   │   │   │   │   ├── scriptFile.test.ts
+│   │   │   │   │   │   ├── scriptFile.ts
 │   │   │   │   │   │   ├── theme.ts
 │   │   │   │   │   │   ├── ThemeToggle.tsx
+│   │   │   │   │   │   ├── TransportBar.test.ts
 │   │   │   │   │   │   ├── TransportBar.tsx
 │   │   │   │   │   │   ├── useTransportHotkeys.ts
 │   │   │   │   │   │   ├── VisualizerPanel.tsx
@@ -427,6 +436,7 @@
 │   │   │   │   ├── async.ts
 │   │   │   │   ├── auth
 │   │   │   │   │   ├── AuthProvider.tsx
+│   │   │   │   │   ├── featureState.test.ts
 │   │   │   │   │   ├── featureState.ts
 │   │   │   │   │   ├── index.ts
 │   │   │   │   │   ├── loginUrl.ts

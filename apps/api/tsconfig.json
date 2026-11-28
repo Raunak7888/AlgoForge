@@ -12,6 +12,6 @@
     "forceConsistentCasingInFileNames": true,
     "noEmit": true
   },
-  "include": ["src", "tsup.config.ts"],
+  "include": ["src", "scripts", "tsup.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

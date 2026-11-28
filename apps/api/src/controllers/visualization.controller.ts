@@ -66,6 +66,7 @@ class VisualizationController {
       stepCount: analysis.stepCount,
       structures: analysis.structures,
       diagnostics: analysis.diagnostics,
+      rejectedOps: analysis.rejectedOps,
     };
     res.json(body);
   });

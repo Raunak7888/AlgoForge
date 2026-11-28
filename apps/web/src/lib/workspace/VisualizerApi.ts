@@ -10,6 +10,7 @@ import { useWorkspace } from "@/lib/workspace/store";
 import type { VisualizerStore } from "../../components/visualizers/engine";
 import { visualizer } from "../../components/visualizers/engine/instance";
 import { compileScript } from "../../components/visualizers/script";
+import { countRejected, rejectedMessage } from "./rejected";
 
 export class VisualizeError extends Error {
     constructor(message: string) {
@@ -31,12 +32,18 @@ function readEditor() {
     return { code: codes[language] ?? "", language };
 }
 
-/** Asks the API to turn code into a visualizer script (JSON text). */
-export async function requestScript(code: string, language: "javascript" | "python", signal?: AbortSignal): Promise<string> {
+/** What the service returned: the script text and how many of its operations the compiler rejected. */
+export interface GeneratedVisualization {
+    script: string;
+    warnings: number;
+}
+
+/** Asks the API to turn code into a visualizer script (JSON text) and reports how many operations were rejected. */
+export async function requestVisualization(code: string, language: "javascript" | "python", signal?: AbortSignal): Promise<GeneratedVisualization> {
     try {
         const res = await endpoints.generateVisualization({ code, language }, signal);
         if (!res.script || res.script.trim() === "") throw new VisualizeError("The service returned an empty visualization. Please try again.");
-        return res.script;
+        return { script: res.script, warnings: res.warnings };
     } catch (error) {
         if (error instanceof VisualizeError) throw error;
         if ((error as Error).name === "AbortError") throw error;
@@ -44,11 +51,17 @@ export async function requestScript(code: string, language: "javascript" | "pyth
     }
 }
 
+/** Asks the API to turn code into a visualizer script (JSON text). */
+export async function requestScript(code: string, language: "javascript" | "python", signal?: AbortSignal): Promise<string> {
+    return (await requestVisualization(code, language, signal)).script;
+}
+
 /** Generates a visualization for the code in the editor, compiles it and loads it into the visualizer store. */
 export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
     const { status, openLoginModal } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [warning, setWarning] = useState<string | null>(null);
     const abort = useRef<AbortController | null>(null);
 
     useEffect(() => {
@@ -77,9 +90,10 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
         abort.current = ctl;
         setLoading(true);
         setError(null);
+        setWarning(null);
 
         try {
-            const text = await requestScript(code, language, ctl.signal);
+            const { script: text, warnings } = await requestVisualization(code, language, ctl.signal);
             if (ctl.signal.aborted) return;
 
             const compiled = compileScript(text);
@@ -92,6 +106,8 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
             // The script was validated above, so an invalid answer never replaces what is on the canvas.
             store.getState().loadScriptText(text);
             useWorkspace.getState().setSavedVisualization(null); // a fresh script is not a saved item yet
+            // Rejected operations are shown, never hidden: the script still plays, without those operations.
+            setWarning(rejectedMessage(Math.max(warnings, countRejected(compiled))));
         } catch (e) {
             if ((e as Error).name === "AbortError") return;
             setError(e instanceof Error ? e.message : "Something went wrong while generating your visualization.");
@@ -103,5 +119,5 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
         }
     }, [store, status, openLoginModal]);
 
-    return { visualize, loading, error };
+    return { visualize, loading, error, warning };
 }

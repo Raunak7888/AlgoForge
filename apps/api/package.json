@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval:visualize": "tsx scripts/eval-visualize.ts"
   },
   "dependencies": {
     "@google/genai": "^1.50.1",

@@ -1,5 +1,5 @@
 /* Development seed. Idempotent (upserts with fixed ids). Refuses to run in production.
-   Creates: 3 categories, 6 published algorithms (3 with visualizer scripts), 2 demo users,
+   Creates: 3 categories, 6 published algorithms (each with a visualizer script), 2 demo users,
    2 analyses, 2 chat sessions with 6 messages, 2 visualizations (one a fork),
    3 shares, 2 AI usage rows and 2 audit-log rows. Demo emails use the reserved .invalid TLD.
    Sessions/accounts are intentionally not seeded (they hold auth tokens). */

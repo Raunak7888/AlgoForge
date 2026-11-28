@@ -55,6 +55,8 @@ export const ValidateScriptResponseSchema = z.object({
   stepCount: z.number().int().min(0),
   structures: z.array(VisualizationStructureSchema),
   diagnostics: z.array(DiagnosticSchema),
+  /** Operations an engine rejected (each is also a warning). Optional so older servers still parse. */
+  rejectedOps: z.number().int().min(0).optional(),
 });
 
 export type Visualization = z.infer<typeof VisualizationSchema>;
@@ -83,6 +85,8 @@ export const GenerateVisualizationResponseSchema = z.object({
   stepCount: z.number().int().min(0),
   structures: z.array(VisualizationStructureSchema),
   cached: z.boolean(),
+  /** Number of operations the compiler rejected in `script` (0 = a clean script). Missing in an older response counts as 0. */
+  warnings: z.number().int().min(0).default(0),
 });
 export type GenerateVisualizationRequest = z.infer<typeof GenerateVisualizationRequestSchema>;
 export type GenerateVisualizationResponse = z.infer<typeof GenerateVisualizationResponseSchema>;

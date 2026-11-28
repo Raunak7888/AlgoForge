@@ -46,14 +46,7 @@ function toShape(v: unknown, depth: number, where: string): Parsed<Shape | null>
  * An object is an exact shape:  {"value": 10, "left": {"value": 5}, "right": {"value": 15}}
  * An array is a list of values:  Binary tree = placed level by level;  BST = inserted one by one.
  */
-export function parseInitial(type: TreeType, text: string): Parsed<InitSpec> {
-    void type;
-    let v: unknown;
-    try {
-        v = JSON.parse(text);
-    } catch {
-        return fail('Invalid JSON. Example: [10, 5, 15] or {"value": 10, "left": {"value": 5}}');
-    }
+export function coerceTreeInit(v: unknown): Parsed<InitSpec> {
     if (Array.isArray(v)) {
         if (v.length > MAX_NODES) return fail(`At most ${MAX_NODES} nodes are supported.`);
         if (!v.every(isPrimitive)) return fail("Values must be strings, numbers, booleans or null.");
@@ -67,4 +60,16 @@ export function parseInitial(type: TreeType, text: string): Parsed<InitSpec> {
         return ok({ kind: "shape", root: sh.value });
     }
     return fail("The value must be a JSON array of values or an object describing the tree.");
+}
+
+/** Text form of coerceTreeInit (the labs' input boxes). */
+export function parseInitial(type: TreeType, text: string): Parsed<InitSpec> {
+    void type;
+    let v: unknown;
+    try {
+        v = JSON.parse(text);
+    } catch {
+        return fail('Invalid JSON. Example: [10, 5, 15] or {"value": 10, "left": {"value": 5}}');
+    }
+    return coerceTreeInit(v);
 }

@@ -8,14 +8,18 @@ import { ALGO_CACHE_NAMESPACE } from "./cache-keys";
 import { AppError } from "../../utils/app-error";
 import { bumpCacheVersion } from "../lib/cache-version";
 import { layeredCache } from "../lib/layered-cache";
-import { assertValidScript } from "../script.service";
+import { assertCleanScript, assertValidScript } from "../script.service";
 
 const NEEDS_SCRIPT = "A published algorithm needs a visualizer script.";
 
 export async function createAlgorithm(input: CreateAlgorithmRequest, actorId?: string): Promise<AlgorithmDetailResponse> {
   const script = input.script ?? null;
-  if (script !== null) assertValidScript(script);
   const isPublished = input.isPublished ?? false;
+  if (script !== null) {
+    // Published algorithms get the strict gate (no rejected operations); a draft only needs a script that compiles.
+    if (isPublished) assertCleanScript(script);
+    else assertValidScript(script);
+  }
   if (isPublished && script === null) throw AppError.badRequest(NEEDS_SCRIPT);
 
   const category = await resolveCategory(input.categoryId);
@@ -32,9 +36,14 @@ export async function updateAlgorithm(id: string, input: UpdateAlgorithmRequest)
   const existing = await algorithmRepository.findById(id);
   if (!existing) throw AppError.notFound("Algorithm not found.");
 
-  if (typeof input.script === "string") assertValidScript(input.script);
   const script = input.script !== undefined ? input.script : existing.script;
   const willBePublished = input.isPublished ?? existing.isPublished;
+  // The strict gate (no rejected operations) applies when this update publishes the algorithm, or when an already
+  // published algorithm gets a new script. A published algorithm that is only renamed is not re-checked.
+  const becomesPublished = input.isPublished === true && !existing.isPublished;
+  const gated = willBePublished && (becomesPublished || typeof input.script === "string");
+  if (typeof input.script === "string") (gated ? assertCleanScript : assertValidScript)(input.script);
+  else if (gated && script) assertCleanScript(script);
   if (willBePublished && !script) throw AppError.badRequest(NEEDS_SCRIPT);
 
   const categoryId = input.categoryId ? (await resolveCategory(input.categoryId)).id : undefined;
