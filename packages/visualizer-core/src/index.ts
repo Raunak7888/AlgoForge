@@ -13,3 +13,6 @@ export type { ScriptAnalysis, ScriptStructure } from "./analyze";
 export { operationReference } from "./script/reference";
 export { ARG_EXAMPLES } from "./core/argExamples";
 export type { ArgHint, DsName, JsonValue, OpHints } from "./core/argExamples";
+
+/* R4-MANAGED: ForgeCode runtime (limits, op table, recorder runtime string, entry validation). */
+export * from "./forge/index";

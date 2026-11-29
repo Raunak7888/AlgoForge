@@ -11,10 +11,13 @@
 │   │   ├── .env.example
 │   │   ├── eslint.config.mjs
 │   │   ├── package.json
+│   │   ├── scripts
+│   │   │   ├── eval-visualize.ts
 │   │   ├── src
 │   │   │   ├── ai
 │   │   │   │   ├── context-builder.ts
 │   │   │   ├── app.ts
+│   │   │   ├── catalog-seed.smoke.test.ts
 │   │   │   ├── config
 │   │   │   │   ├── env.ts
 │   │   │   │   ├── redis.ts
@@ -43,6 +46,7 @@
 │   │   │   ├── prompts
 │   │   │   │   ├── analysis.prompt.ts
 │   │   │   │   ├── assistant.prompt.ts
+│   │   │   │   ├── visualize.prompt.test.ts
 │   │   │   │   ├── visualize.prompt.ts
 │   │   │   ├── repositories
 │   │   │   │   ├── ai-usage.repository.ts
@@ -92,6 +96,7 @@
 │   │   │   │   │   ├── cache-keys.ts
 │   │   │   │   │   ├── detail.service.ts
 │   │   │   │   │   ├── index.ts
+│   │   │   │   │   ├── mutation.service.test.ts
 │   │   │   │   │   ├── mutation.service.ts
 │   │   │   │   │   ├── query.service.ts
 │   │   │   │   │   ├── viz.service.ts
@@ -104,6 +109,7 @@
 │   │   │   │   ├── draft.service.ts
 │   │   │   │   ├── explanation-session.service.ts
 │   │   │   │   ├── lib
+│   │   │   │   │   ├── ai-output.test.ts
 │   │   │   │   │   ├── ai-output.ts
 │   │   │   │   │   ├── cache-version.ts
 │   │   │   │   │   ├── layered-cache.ts
@@ -118,13 +124,17 @@
 │   │   │   │   │   ├── provider-factory.ts
 │   │   │   │   ├── public-share.service.ts
 │   │   │   │   ├── quota.service.ts
+│   │   │   │   ├── script.service.test.ts
 │   │   │   │   ├── script.service.ts
 │   │   │   │   ├── search.service.ts
 │   │   │   │   ├── session-cleanup.service.ts
 │   │   │   │   ├── share.service.ts
 │   │   │   │   ├── user.service.ts
 │   │   │   │   ├── visualization.service.ts
+│   │   │   │   ├── visualization-generate.service.test.ts
 │   │   │   │   ├── visualization-generate.service.ts
+│   │   │   ├── test-fixtures
+│   │   │   │   ├── scripts.ts
 │   │   │   ├── types
 │   │   │   │   ├── algorithm.types.ts
 │   │   │   │   ├── express.d.ts
@@ -475,8 +485,11 @@
 │   │   │   │   │   ├── draft-storage.test.ts
 │   │   │   │   │   ├── draft-storage.ts
 │   │   │   │   │   ├── failure.ts
+│   │   │   │   │   ├── rejected.test.ts
+│   │   │   │   │   ├── rejected.ts
 │   │   │   │   │   ├── store.ts
 │   │   │   │   │   ├── useWorkspaceDraft.ts
+│   │   │   │   │   ├── VisualizerApi.test.ts
 │   │   │   │   │   ├── VisualizerApi.ts
 │   │   │   ├── smoke.test.ts
 │   │   ├── tailwind.config.ts
@@ -523,6 +536,7 @@
 │   │   │   ├── smoke.test.ts
 │   │   │   ├── stored-results.ts
 │   │   │   ├── users.ts
+│   │   │   ├── visualizations.test.ts
 │   │   │   ├── visualizations.ts
 │   │   ├── tsconfig.json
 │   ├── db
@@ -553,6 +567,7 @@
 │   ├── visualizer-core
 │   │   ├── package.json
 │   │   ├── src
+│   │   │   ├── analyze.test.ts
 │   │   │   ├── analyze.ts
 │   │   │   ├── array
 │   │   │   │   ├── arrayEngine.ts
@@ -560,16 +575,20 @@
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── validate.ts
 │   │   │   ├── catalog-scripts
+│   │   │   │   ├── catalog.test.ts
 │   │   │   │   ├── index.ts
 │   │   │   ├── core
 │   │   │   │   ├── adapters
 │   │   │   │   │   ├── array.ts
 │   │   │   │   │   ├── graph.ts
 │   │   │   │   │   ├── hash.ts
+│   │   │   │   │   ├── init-coercion.test.ts
 │   │   │   │   │   ├── linear.ts
 │   │   │   │   │   ├── linkedlist.ts
 │   │   │   │   │   ├── make.ts
 │   │   │   │   │   ├── tree.ts
+│   │   │   │   ├── argExamples.test.ts
+│   │   │   │   ├── argExamples.ts
 │   │   │   │   ├── ids.ts
 │   │   │   │   ├── index.ts
 │   │   │   │   ├── opMeta.generated.ts
@@ -608,6 +627,8 @@
 │   │   │   │   ├── compile.ts
 │   │   │   │   ├── normalize.ts
 │   │   │   │   ├── parse.ts
+│   │   │   │   ├── reference.test.ts
+│   │   │   │   ├── reference.ts
 │   │   │   │   ├── schema.ts
 │   │   │   │   ├── suggest.ts
 │   │   │   ├── shared
