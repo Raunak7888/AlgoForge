@@ -12,6 +12,7 @@
 │   │   ├── eslint.config.mjs
 │   │   ├── package.json
 │   │   ├── scripts
+│   │   │   ├── eval-forge.ts
 │   │   │   ├── eval-visualize.ts
 │   │   ├── src
 │   │   │   ├── ai
@@ -46,6 +47,8 @@
 │   │   │   ├── prompts
 │   │   │   │   ├── analysis.prompt.ts
 │   │   │   │   ├── assistant.prompt.ts
+│   │   │   │   ├── forge.prompt.test.ts
+│   │   │   │   ├── forge.prompt.ts
 │   │   │   │   ├── visualize.prompt.test.ts
 │   │   │   │   ├── visualize.prompt.ts
 │   │   │   ├── repositories
@@ -60,6 +63,7 @@
 │   │   │   │   ├── session.repository.ts
 │   │   │   │   ├── share.repository.ts
 │   │   │   │   ├── user.repository.ts
+│   │   │   │   ├── visualization.repository.forge.test.ts
 │   │   │   │   ├── visualization.repository.ts
 │   │   │   ├── routes
 │   │   │   │   ├── admin.ts
@@ -76,6 +80,7 @@
 │   │   │   │   ├── share.ts
 │   │   │   │   ├── shares.ts
 │   │   │   │   ├── users.ts
+│   │   │   │   ├── visualizations.forge.test.ts
 │   │   │   │   ├── visualizations.ts
 │   │   │   ├── serializers
 │   │   │   │   ├── admin.ts
@@ -85,6 +90,7 @@
 │   │   │   │   ├── dates.ts
 │   │   │   │   ├── explain.ts
 │   │   │   │   ├── share.ts
+│   │   │   │   ├── visualization.forge.test.ts
 │   │   │   │   ├── visualization.ts
 │   │   │   ├── server.ts
 │   │   │   ├── services
@@ -108,6 +114,12 @@
 │   │   │   │   ├── category.service.ts
 │   │   │   │   ├── draft.service.ts
 │   │   │   │   ├── explanation-session.service.ts
+│   │   │   │   ├── forge
+│   │   │   │   │   ├── evaluate.ts
+│   │   │   │   │   ├── static-check.test.ts
+│   │   │   │   │   ├── static-check.ts
+│   │   │   │   ├── forge-generate.service.test.ts
+│   │   │   │   ├── forge-generate.service.ts
 │   │   │   │   ├── lib
 │   │   │   │   │   ├── ai-output.test.ts
 │   │   │   │   │   ├── ai-output.ts
@@ -122,6 +134,7 @@
 │   │   │   │   │   ├── gemini-messages.ts
 │   │   │   │   │   ├── provider-factory.test.ts
 │   │   │   │   │   ├── provider-factory.ts
+│   │   │   │   ├── public-share.forge.test.ts
 │   │   │   │   ├── public-share.service.ts
 │   │   │   │   ├── quota.service.ts
 │   │   │   │   ├── script.service.test.ts
@@ -130,6 +143,7 @@
 │   │   │   │   ├── session-cleanup.service.ts
 │   │   │   │   ├── share.service.ts
 │   │   │   │   ├── user.service.ts
+│   │   │   │   ├── visualization.service.forge.test.ts
 │   │   │   │   ├── visualization.service.ts
 │   │   │   │   ├── visualization-generate.service.test.ts
 │   │   │   │   ├── visualization-generate.service.ts
@@ -494,6 +508,7 @@
 │   │   │   │   │   ├── failure.ts
 │   │   │   │   │   ├── rejected.test.ts
 │   │   │   │   │   ├── rejected.ts
+│   │   │   │   │   ├── store.forge.test.ts
 │   │   │   │   │   ├── store.ts
 │   │   │   │   │   ├── useWorkspaceDraft.ts
 │   │   │   │   │   ├── VisualizerApi.test.ts
@@ -531,6 +546,9 @@
 │   │   │   ├── drafts.ts
 │   │   │   ├── errors.ts
 │   │   │   ├── explain.ts
+│   │   │   ├── forge.ts
+│   │   │   ├── forge-inputs.test.ts
+│   │   │   ├── forge-inputs.ts
 │   │   │   ├── health.ts
 │   │   │   ├── index.ts
 │   │   │   ├── limits.ts
@@ -562,6 +580,8 @@
 │   │   │   │   ├── 20261116000000_phase1_foundation
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── 20261127000000_r1_drop_forge
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261129000000_r5_visualization_forge
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── migration_lock.toml
 │   │   │   ├── run-backfill.ts

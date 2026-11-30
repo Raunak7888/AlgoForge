@@ -91,6 +91,14 @@ export type ForgeInputSpec = z.infer<typeof ForgeInputSpecSchema>;
 export const ForgeInputsSchema = z.record(z.string(), z.unknown());
 export type ForgeInputs = z.infer<typeof ForgeInputsSchema>;
 
+/** R6: the ForgeCode that failed to run and why. Sent only by the explicit "Fix with AI" action. */
+export const FORGE_ERROR_MAX_CHARS = 1_000;
+export const ForgePreviousSchema = z.object({
+  forgeCode: z.string().min(1).max(LIMITS.forge.codeMaxChars),
+  error: z.string().min(1).max(FORGE_ERROR_MAX_CHARS),
+});
+export type ForgePrevious = z.infer<typeof ForgePreviousSchema>;
+
 /** Same size gate as the other code-to-visualization requests. */
 export const GenerateForgeRequestSchema = z.object({
   code: z
@@ -104,6 +112,7 @@ export const GenerateForgeRequestSchema = z.object({
       if (!check.ok) ctx.addIssue({ code: "custom", message: check.message });
     }),
   language: AnalysisLanguageSchema,
+  previous: ForgePreviousSchema.optional(),
 });
 
 const generatedShape = {

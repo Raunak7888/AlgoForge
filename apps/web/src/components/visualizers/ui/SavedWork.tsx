@@ -9,6 +9,9 @@ import { useAuth, useFeatureState } from "@/lib/auth";
 import { dropParams, NAV_EVENT, readDashboardParams } from "@/lib/navEvents";
 import { queryKeys } from "@/lib/query/keys";
 import { useVisualizations } from "@/lib/query/hooks";
+import { cancelScheduledForge } from "@/lib/forge/detach";
+import { restoreForge } from "@/lib/forge/rerun";
+import { useForge } from "@/lib/forge/store";
 import { STARTER_CODE, useWorkspace } from "@/lib/workspace/store";
 import { btn, inputCls } from "../shared/styles";
 import type { ScriptApi } from "./ScriptDrawer";
@@ -79,6 +82,12 @@ export function SavedWork({ api }: { api: ScriptApi }) {
                 restoreSource(v);
                 const stored = v.forgeCode && v.inputSpec && v.inputs ? { forgeCode: v.forgeCode, inputSpec: v.inputSpec, inputs: v.inputs, script: v.script } : null;
                 useWorkspace.getState().setForge(stored, stored ? "forge" : null);
+                // R6: restore the ForgeCode with its saved inputs and run it again; a script without ForgeCode stays as a plain script.
+                if (stored) void restoreForge({ forgeCode: stored.forgeCode, inputSpec: stored.inputSpec, inputs: stored.inputs });
+                else {
+                    cancelScheduledForge();
+                    useForge.getState().reset();
+                }
                 setCurrent({ id: v.id, title: v.title, script: v.script });
                 setTitle(v.title);
                 setNote({ ok: true, text: `Opened "${v.title}".` });

@@ -3,12 +3,13 @@ import { useState } from "react";
 import type { StoreApi } from "zustand/vanilla";
 import { visualizer } from "../engine/instance";
 import type { VisualizerStore } from "../engine/store";
+import type { Fidelity } from "./ForgeBadge";
 import { MessageDock } from "./MessageDock";
 import { ShortcutsHelp, TransportBar } from "./TransportBar";
 import { useTransportHotkeys } from "./useTransportHotkeys";
 
 /** Everything under the canvas, kept compact so the canvas gets the space: narration (only when present), one transport row, shortcut help. */
-export function PlayerChrome({ store = visualizer, showVisualize = true }: { store?: StoreApi<VisualizerStore>; showVisualize?: boolean }) {
+export function PlayerChrome({ store = visualizer, showVisualize = true, fidelity = "live" }: { store?: StoreApi<VisualizerStore>; showVisualize?: boolean; fidelity?: Fidelity }) {
     const [details, setDetails] = useState(false);
     const [persist, setPersist] = useState(true);
     const [help, setHelp] = useState(false);
@@ -31,6 +32,7 @@ export function PlayerChrome({ store = visualizer, showVisualize = true }: { sto
                     help,
                     onHelp: toggleHelp,
                     showVisualize,
+                    fidelity,
                 }}
             />
             <ShortcutsHelp open={help} onClose={() => setHelp(false)} />

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ComponentType, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
+import { markScriptEdited } from "@/lib/forge/detach";
 import { cn } from "@/lib/utils";
+import { useWorkspace } from "@/lib/workspace/store";
 import type { Diagnostic } from "../core/types";
 import { visualizer } from "../engine/instance";
 import type { VisualizerStore } from "../engine/store";
@@ -77,7 +79,10 @@ export function ScriptDrawer({ editor: Editor, store = visualizer, dark = true, 
                 setDiagnostics(compileScript(t).diagnostics);
                 return;
             }
+            const previous = store.getState().scriptText;
             const c = store.getState().loadScriptText(t);
+            // R6: a script that did not come from the ForgeCode detaches the inputs ("Manual script").
+            if (t !== previous && t !== useWorkspace.getState().forge?.script) markScriptEdited();
             setText(t);
             setDiagnostics(c.diagnostics);
             setRan({ script: t, ok: c.ok, steps: c.frames.length });

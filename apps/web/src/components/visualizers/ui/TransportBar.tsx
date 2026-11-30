@@ -25,6 +25,7 @@ import type { VisualizerStore } from "../engine/store";
 import { SPEEDS } from "../engine/transport";
 import { btn } from "../shared/styles";
 import { describeStep, valueText } from "./describe";
+import { ForgeBadge, type Fidelity } from "./ForgeBadge";
 import { HOTKEY_HELP } from "./hotkeys";
 import { useFeatureState } from "@/lib/auth";
 import { useVisualize } from "../../../lib/workspace/VisualizerApi";
@@ -73,6 +74,8 @@ export type TransportOptions = {
     onHelp: () => void;
     /** Show the Visualize (AI) button. Default true; public shared views pass false. */
     showVisualize?: boolean;
+    /** How the visualization was produced. Default "live" (follows the Forge state); public shared views pass "recorded". */
+    fidelity?: Fidelity;
 };
 
 /** Play, pause, step, replay, restart, jump, loop, speed, display options, and a slider with one tick per step. */
@@ -165,6 +168,7 @@ export function TransportBar({ store = visualizer, options }: { store?: StoreApi
             </span>
 
             <div className="ml-auto flex items-center gap-1">
+                <ForgeBadge fidelity={options.fidelity} hasScript={total > 0} />
                 <button
                     type="button"
                     onClick={cycleSpeed}

@@ -1,6 +1,6 @@
 /* R5-MANAGED: code -> ForgeCode + input spec + default inputs. Same shape as visualization-generate.service:
  * cache first (no quota), reserve, generate, validate, one retry, cache, record usage; release on EVERY failure. */
-import type { AnalysisLanguage, GenerateForgeOutput, GenerateForgeResponse } from "@algoforge/contracts";
+import type { AnalysisLanguage, ForgePrevious, GenerateForgeOutput, GenerateForgeResponse } from "@algoforge/contracts";
 import { env } from "../config/env";
 import { FORGE_PROMPT_VERSION, buildForgeMessages } from "../prompts/forge.prompt";
 import { AppError } from "../utils/app-error";
@@ -19,12 +19,13 @@ export const forgeCacheKey = (language: AnalysisLanguage, code: string): string 
   `ai:forge:${FORGE_PROMPT_VERSION}:${language}:${hashNormalizedCode(code).slice(0, 32)}`;
 
 class ForgeGenerateService {
-  async generate(userId: string, input: { code: string; language: AnalysisLanguage }, signal?: AbortSignal): Promise<GenerateForgeResponse> {
+  async generate(userId: string, input: { code: string; language: AnalysisLanguage; previous?: ForgePrevious }, signal?: AbortSignal): Promise<GenerateForgeResponse> {
     const code = normalizeCodeForCache(input.code);
     const key = forgeCacheKey(input.language, code);
 
     // A cached answer is checked again (static check, inputs) before it is trusted. A hit never uses quota.
-    const hit = await layeredCache.get<unknown>(key);
+    // R6: a repair never reads the cache (it would return the very code that failed).
+    const hit = input.previous ? null : await layeredCache.get<unknown>(key);
     if (hit) {
       const cached = evaluateForgeValue(hit);
       if (cached.ok && cached.output) return { ...cached.output, cached: true };
@@ -37,7 +38,7 @@ class ForgeGenerateService {
       let usage = { tokensIn: 0, tokensOut: 0 };
 
       for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-        const generated = await aiService.generateTextWithUsage(buildForgeMessages({ code, language: input.language, previous }), {
+        const generated = await aiService.generateTextWithUsage(buildForgeMessages({ code, language: input.language, previous, repair: input.previous }), {
           timeoutMs: env.ai.visualizeTimeoutMs,
           maxOutputTokens: env.ai.visualizeMaxOutputTokens,
           responseFormat: "json",
@@ -56,7 +57,8 @@ class ForgeGenerateService {
       if (!output) throw AppError.aiInvalidOutput("The AI could not turn this code into runnable ForgeCode. Try a shorter or simpler piece of code.");
 
       try {
-        await layeredCache.set(key, output);
+        // R6: a repair is never cached. Its input includes caller-supplied text, and the cache is shared by everyone who submits this code.
+        if (!input.previous) await layeredCache.set(key, output);
       } catch (error) {
         logger.warn("forge: result could not be cached", serializeError(error));
       }

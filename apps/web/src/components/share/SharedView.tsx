@@ -115,7 +115,7 @@ function VisualizationShare({ data, creator, createdAt }: { data: SharedVisualiz
                 <VisualizerCanvas store={store} className={CANVAS_CLASS} />
             </div>
             <div className="mt-4">
-                <PlayerChrome store={store} showVisualize={false} />
+                <PlayerChrome store={store} showVisualize={false} fidelity="recorded" />
             </div>
         </>
     );

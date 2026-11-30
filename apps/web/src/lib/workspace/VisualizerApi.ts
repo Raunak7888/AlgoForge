@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { StoreApi } from "zustand/vanilla";
 import { checkRunnableCode, type ForgeInputSpec, type GenerateForgeResponse } from "@algoforge/contracts";
 import { scriptFromEntries } from "@algoforge/visualizer-core";
+import { cancelScheduledForge } from "@/lib/forge/detach";
 import { runForge } from "@/lib/forge/sandbox";
+import { useForge } from "@/lib/forge/store";
 import { endpoints } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/errors";
 import { useAuth } from "@/lib/auth";
@@ -171,6 +173,15 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
             store.getState().loadScriptText(text);
             useWorkspace.getState().setSavedVisualization(null); // a fresh script is not a saved item yet
             useWorkspace.getState().setForge(forge, forge ? "forge" : "simulated");
+            // R6: the live Forge state (inputs panel, badge) follows the new visualization.
+            cancelScheduledForge();
+            if (forge) {
+                useForge.getState().setGenerated(forge.forgeCode, forge.inputSpec, forge.inputs);
+                useForge.getState().setStatus("success");
+            } else {
+                useForge.getState().reset();
+                useForge.getState().setMode("simulated");
+            }
             // Rejected operations are shown, never hidden: the script still plays, without those operations.
             setWarning([note, rejectedMessage(Math.max(warnings, countRejected(compiled)))].filter((part): part is string => part !== null).join(" ") || null);
         } catch (e) {

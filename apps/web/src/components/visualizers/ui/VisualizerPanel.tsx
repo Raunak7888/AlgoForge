@@ -6,6 +6,7 @@ import { useWorkspace } from "@/lib/workspace/store";
 import { VisualizerCanvas } from "../canvas";
 import { visualizer } from "../engine/instance";
 import type { VisualizerStore } from "../engine/store";
+import { InputPanel } from "./InputPanel";
 import { LazyScriptEditor } from "./LazyScriptEditor";
 import { PlayerChrome } from "./PlayerChrome";
 import { SavedWork } from "./SavedWork";
@@ -36,6 +37,7 @@ export function VisualizerPanel({ store = visualizer }: Props) {
             <div data-script-drawer className="max-h-[45vh] shrink-0 overflow-y-auto">
                 <ScriptDrawer editor={LazyScriptEditor} store={store} dark title={savedTitle} extras={(api) => <SavedWork api={api} />} />
             </div>
+            <InputPanel store={store} />
             <div className="relative flex min-h-0 flex-1 flex-col">
                 <VisualizerCanvas store={store} className={CANVAS_CLASS} />
             </div>
