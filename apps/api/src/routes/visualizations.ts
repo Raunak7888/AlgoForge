@@ -12,6 +12,7 @@ const limit = generalRateLimiter({ scope: "viz", limitPerMinute: env.redis.visua
 router.get("/", requireAuth, limit, c.list);
 router.post("/validate", requireAuth, requireCsrf, limit, c.validate);
 router.post("/generate", requireAuth, requireCsrf, limit, c.generate);
+router.post("/generate-forge", requireAuth, requireCsrf, limit, c.generateForge);
 router.post("/", requireAuth, requireCsrf, limit, c.create);
 router.get("/:id", requireAuth, limit, c.get);
 router.patch("/:id", requireAuth, requireCsrf, limit, c.update);

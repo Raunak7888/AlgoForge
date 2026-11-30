@@ -13,6 +13,7 @@ import {
   SendMessageResponseSchema,
   MeResponseSchema,
   SearchResponseSchema,
+  GenerateForgeResponseSchema,
   GenerateVisualizationResponseSchema,
   ValidateScriptResponseSchema,
   VisualizationListResponseSchema,
@@ -28,6 +29,8 @@ import {
   type CategoryListResponse,
   type CreateAnalysisRequest,
   type CreateVisualizationRequest,
+  type GenerateForgeRequest,
+  type GenerateForgeResponse,
   type GenerateVisualizationRequest,
   type GenerateVisualizationResponse,
   type CreateExplainSessionRequest,
@@ -113,6 +116,8 @@ export function createEndpoints(client: ApiClient) {
       client.get("/api/visualizations", VisualizationListResponseSchema, { query: { ...params }, ...opt(signal) }),
     generateVisualization: (body: GenerateVisualizationRequest, signal?: AbortSignal): Promise<GenerateVisualizationResponse> =>
       client.post("/api/visualizations/generate", GenerateVisualizationResponseSchema, body, opt(signal)),
+    generateForge: (body: GenerateForgeRequest, signal?: AbortSignal): Promise<GenerateForgeResponse> =>
+      client.post("/api/visualizations/generate-forge", GenerateForgeResponseSchema, body, opt(signal)),
     visualization: (id: string, signal?: AbortSignal): Promise<Visualization> => client.get(`/api/visualizations/${seg(id)}`, VisualizationSchema, opt(signal)),
     createVisualization: (body: CreateVisualizationRequest): Promise<Visualization> => client.post("/api/visualizations", VisualizationSchema, body),
     updateVisualization: (id: string, body: UpdateVisualizationRequest): Promise<Visualization> =>

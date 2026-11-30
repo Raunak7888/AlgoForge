@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { AnalysisLanguageSchema } from "@algoforge/analysis";
 import { IsoDateTimeSchema, pageQuerySchema, paginatedResponse } from "./common";
+import { ForgeInputSpecSchema, ForgeInputsSchema } from "./forge";
+import { validateForgeInputs } from "./forge-inputs";
 import { checkRunnableCode, LIMITS } from "./limits";
 
 export const DiagnosticSchema = z.object({
@@ -21,6 +23,10 @@ export const VisualizationSchema = z.object({
   script: z.string(),
   code: z.string().nullable(),
   language: AnalysisLanguageSchema.nullable(),
+  /** R5: the ForgeCode behind the script, its input fields and the last inputs. All three are set, or all are null. */
+  forgeCode: z.string().nullable().optional(),
+  inputSpec: ForgeInputSpecSchema.nullable().optional(),
+  inputs: ForgeInputsSchema.nullable().optional(),
   structures: z.array(VisualizationStructureSchema),
   stepCount: z.number().int().min(0),
   schemaVersion: z.number().int().min(1),
@@ -28,7 +34,7 @@ export const VisualizationSchema = z.object({
   createdAt: IsoDateTimeSchema,
   updatedAt: IsoDateTimeSchema,
 });
-export const VisualizationSummarySchema = VisualizationSchema.omit({ script: true, code: true });
+export const VisualizationSummarySchema = VisualizationSchema.omit({ script: true, code: true, forgeCode: true, inputSpec: true, inputs: true });
 export const VisualizationListResponseSchema = paginatedResponse(VisualizationSummarySchema);
 export const VisualizationListQuerySchema = pageQuerySchema(LIMITS.pagination.visualizations);
 
@@ -40,14 +46,28 @@ export const CreateVisualizationRequestSchema = z.object({
   script: ScriptSchema,
   code: z.string().max(LIMITS.code.maxChars).optional(),
   language: AnalysisLanguageSchema.optional(),
+  forgeCode: z.string().min(1).max(LIMITS.forge.codeMaxChars).optional(),
+  inputSpec: ForgeInputSpecSchema.optional(),
+  inputs: ForgeInputsSchema.optional(),
+}).superRefine((value, ctx) => {
+  const given = [value.forgeCode, value.inputSpec, value.inputs].filter((v) => v !== undefined).length;
+  if (given !== 0 && given !== 3) {
+    ctx.addIssue({ code: "custom", message: "forgeCode, inputSpec and inputs must be provided together.", path: ["forgeCode"] });
+  } else if (value.inputSpec !== undefined && value.inputs !== undefined) {
+    const checked = validateForgeInputs(value.inputSpec, value.inputs);
+    if (!checked.ok) for (const e of checked.errors) ctx.addIssue({ code: "custom", message: (e.field + " " + e.message).trim(), path: ["inputs"] });
+  }
 });
-/** Every field is optional; null clears description, code or language. */
+/** Every field is optional; null clears description, code or language. Setting forgeCode, inputSpec and inputs to null together removes the ForgeCode. */
 export const UpdateVisualizationRequestSchema = z.object({
   title: z.string().trim().min(1).max(LIMITS.title.maxChars).optional(),
   description: z.string().max(2000).nullable().optional(),
   script: ScriptSchema.optional(),
   code: z.string().max(LIMITS.code.maxChars).nullable().optional(),
   language: AnalysisLanguageSchema.nullable().optional(),
+  forgeCode: z.string().min(1).max(LIMITS.forge.codeMaxChars).nullable().optional(),
+  inputSpec: ForgeInputSpecSchema.nullable().optional(),
+  inputs: ForgeInputsSchema.nullable().optional(),
 });
 export const ValidateScriptRequestSchema = z.object({ script: ScriptSchema });
 export const ValidateScriptResponseSchema = z.object({

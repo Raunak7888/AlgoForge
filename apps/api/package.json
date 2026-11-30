@@ -2,7 +2,9 @@
   "name": "api",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": ">=24.15.0" },
+  "engines": {
+    "node": ">=24.15.0"
+  },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsup",
@@ -11,11 +13,13 @@
     "lint": "eslint src",
     "test": "vitest run",
     "test:watch": "vitest",
-    "eval:visualize": "tsx scripts/eval-visualize.ts"
+    "eval:visualize": "tsx scripts/eval-visualize.ts",
+    "eval:forge": "tsx scripts/eval-forge.ts"
   },
   "dependencies": {
     "@google/genai": "^1.50.1",
     "@prisma/client": "5.22.0",
+    "acorn": "^8.16.0",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^4.18.2",

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { AnalysisLanguage, AnalysisResult, ErrorCode } from "@algoforge/contracts";
+import type { AnalysisLanguage, AnalysisResult, ErrorCode, ForgeInputSpec } from "@algoforge/contracts";
 
 /**
  * The one place that holds what the person is working on: the language, the code of each language,
@@ -83,6 +83,16 @@ export interface SavedVisualizationRef {
   script?: string;
 }
 
+/** R5: the ForgeCode that produced the script on the canvas. `script` is the exact text it produced, so an edited script is never mistaken for it. */
+export interface ForgeMetadata {
+  forgeCode: string;
+  inputSpec: ForgeInputSpec;
+  inputs: Record<string, unknown>;
+  script: string;
+}
+/** "forge": recorded by running ForgeCode. "simulated": the AI wrote the script directly (the fallback). */
+export type VisualizationMode = "forge" | "simulated";
+
 export interface WorkspaceStore {
   language: AnalysisLanguage;
   codes: Record<AnalysisLanguage, string>;
@@ -95,6 +105,9 @@ export interface WorkspaceStore {
   draftAt: number | null;
   /** The saved visualization the editor is bound to (what Share targets on the Visualizer tab). */
   savedVisualization: SavedVisualizationRef | null;
+  /** The ForgeCode behind the script on the canvas (null = a manual, opened or simulated script). */
+  forge: ForgeMetadata | null;
+  visualizationMode: VisualizationMode | null;
 
   setCode: (code: string) => void;
   restoreDraft: (draft: { language: AnalysisLanguage; codes: Record<AnalysisLanguage, string>; updatedAt: number }) => void;
@@ -107,6 +120,7 @@ export interface WorkspaceStore {
   forgetAnalysis: (id: string) => void;
   selectAnalysis: (id: string | null) => void;
   setSavedVisualization: (v: SavedVisualizationRef | null) => void;
+  setForge: (forge: ForgeMetadata | null, mode: VisualizationMode | null) => void;
   reset: () => void;
 }
 
@@ -117,6 +131,8 @@ const initial = () => ({
   lastOpenedId: null as string | null,
   selectedAnalysisId: null as string | null,
   savedVisualization: null as SavedVisualizationRef | null,
+  forge: null as ForgeMetadata | null,
+  visualizationMode: null as VisualizationMode | null,
   draftAt: null as number | null,
 });
 
@@ -154,6 +170,7 @@ export const useWorkspace = create<WorkspaceStore>()((set) => ({
 
   selectAnalysis: (id) => set({ selectedAnalysisId: id }),
   setSavedVisualization: (v) => set({ savedVisualization: v }),
+  setForge: (forge, mode) => set({ forge, visualizationMode: mode }),
   forgetAnalysis: (id) =>
     set((s) => {
       const patch: Partial<WorkspaceStore> = {};

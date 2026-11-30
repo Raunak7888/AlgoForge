@@ -77,6 +77,8 @@ export function SavedWork({ api }: { api: ScriptApi }) {
                 const v = await endpoints.visualization(id);
                 apiRef.current.load(v.script); // through the store: the editor and the canvas follow
                 restoreSource(v);
+                const stored = v.forgeCode && v.inputSpec && v.inputs ? { forgeCode: v.forgeCode, inputSpec: v.inputSpec, inputs: v.inputs, script: v.script } : null;
+                useWorkspace.getState().setForge(stored, stored ? "forge" : null);
                 setCurrent({ id: v.id, title: v.title, script: v.script });
                 setTitle(v.title);
                 setNote({ ok: true, text: `Opened "${v.title}".` });
@@ -116,8 +118,14 @@ export function SavedWork({ api }: { api: ScriptApi }) {
             if (script.trim() === "") throw new NoteError("Write or load a script first.");
             const source = readSource();
             const body = { title: name, script, ...(source ?? {}) };
-            if (current && !asNew) return endpoints.updateVisualization(current.id, body);
-            return endpoints.createVisualization(body);
+            // R5: the ForgeCode travels with the script it produced. A script edited since then has no ForgeCode.
+            const generated = useWorkspace.getState().forge;
+            const forge = generated !== null && generated.script === script ? generated : null;
+            if (current && !asNew) {
+                const forgeFields = forge ? { forgeCode: forge.forgeCode, inputSpec: forge.inputSpec, inputs: forge.inputs } : { forgeCode: null, inputSpec: null, inputs: null };
+                return endpoints.updateVisualization(current.id, { ...body, ...forgeFields });
+            }
+            return endpoints.createVisualization({ ...body, ...(forge ? { forgeCode: forge.forgeCode, inputSpec: forge.inputSpec, inputs: forge.inputs } : {}) });
         },
         onSuccess: (v) => {
             setCurrent({ id: v.id, title: v.title, script: v.script });

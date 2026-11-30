@@ -457,6 +457,13 @@
 │   │   │   │   ├── featureFlags.ts
 │   │   │   │   ├── featureStatus.ts
 │   │   │   │   ├── fonts.ts
+│   │   │   │   ├── forge
+│   │   │   │   │   ├── load.test.ts
+│   │   │   │   │   ├── load.ts
+│   │   │   │   │   ├── sandbox.test.ts
+│   │   │   │   │   ├── sandbox.ts
+│   │   │   │   │   ├── sandbox-frame.test.ts
+│   │   │   │   │   ├── sandbox-frame.ts
 │   │   │   │   ├── lenis.ts
 │   │   │   │   ├── markdown
 │   │   │   │   │   ├── markdown.ts
@@ -595,6 +602,21 @@
 │   │   │   │   ├── registry.ts
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── validate.ts
+│   │   │   ├── forge
+│   │   │   │   ├── adversarial.test.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── limits.test.ts
+│   │   │   │   ├── limits.ts
+│   │   │   │   ├── op-table.ts
+│   │   │   │   ├── recorder.runtime.ts
+│   │   │   │   ├── recorder.test.ts
+│   │   │   │   ├── roundtrip.test.ts
+│   │   │   │   ├── run-local.ts
+│   │   │   │   ├── script.ts
+│   │   │   │   ├── test-helpers.ts
+│   │   │   │   ├── types.ts
+│   │   │   │   ├── validate-entries.test.ts
+│   │   │   │   ├── validate-entries.ts
 │   │   │   ├── graph
 │   │   │   │   ├── complexity.ts
 │   │   │   │   ├── engine.ts

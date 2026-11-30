@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StoreApi } from "zustand/vanilla";
-import { checkRunnableCode } from "@algoforge/contracts";
+import { checkRunnableCode, type ForgeInputSpec, type GenerateForgeResponse } from "@algoforge/contracts";
+import { scriptFromEntries } from "@algoforge/visualizer-core";
+import { runForge } from "@/lib/forge/sandbox";
 import { endpoints } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/errors";
 import { useAuth } from "@/lib/auth";
-import { useWorkspace } from "@/lib/workspace/store";
+import { useWorkspace, type ForgeMetadata } from "@/lib/workspace/store";
 import type { VisualizerStore } from "../../components/visualizers/engine";
 import { visualizer } from "../../components/visualizers/engine/instance";
 import { compileScript } from "../../components/visualizers/script";
@@ -56,6 +58,50 @@ export async function requestScript(code: string, language: "javascript" | "pyth
     return (await requestVisualization(code, language, signal)).script;
 }
 
+/** The ForgeCode path failed. `fallback` says whether the AI-simulated path may still be tried. */
+export class ForgeFlowError extends Error {
+    readonly fallback: boolean;
+    constructor(message: string, fallback: boolean, options?: { cause?: unknown }) {
+        super(message, options);
+        this.name = "ForgeFlowError";
+        this.fallback = fallback;
+    }
+}
+
+/** Auth, quota, rate-limit and request-size errors would hit the simulated path too, so it is not tried after them. */
+function allowsFallback(error: unknown): boolean {
+    return !(error instanceof ApiError && [400, 401, 413, 429].includes(error.status));
+}
+
+export interface ForgeVisualization {
+    script: string;
+    forge: { forgeCode: string; inputSpec: ForgeInputSpec; inputs: Record<string, unknown> };
+}
+
+/**
+ * Code -> ForgeCode (AI) -> recorded entries (browser sandbox) -> script text. The script is compiled here,
+ * so an unusable result throws and never reaches the canvas.
+ */
+export async function requestForgeVisualization(code: string, language: "javascript" | "python", signal?: AbortSignal): Promise<ForgeVisualization> {
+    let generated: GenerateForgeResponse;
+    try {
+        generated = await endpoints.generateForge({ code, language }, signal);
+    } catch (error) {
+        if ((error as Error).name === "AbortError") throw error;
+        throw new ForgeFlowError(describe(error), allowsFallback(error), { cause: error });
+    }
+    const run = await runForge({ code: generated.forgeCode, inputs: generated.inputs });
+    if (signal?.aborted) throw new DOMException("The request was cancelled.", "AbortError");
+    if (!run.ok) throw new ForgeFlowError("the generated ForgeCode failed to run (" + run.code + "): " + run.message, true);
+    const script = scriptFromEntries(run.entries);
+    const compiled = compileScript(script);
+    if (!compiled.ok) {
+        const first = compiled.diagnostics.find((d) => d.severity === "error");
+        throw new ForgeFlowError("the recorded script is invalid" + (first ? ": " + first.message : ""), true);
+    }
+    return { script, forge: { forgeCode: generated.forgeCode, inputSpec: generated.inputSpec, inputs: generated.inputs } };
+}
+
 /** Generates a visualization for the code in the editor, compiles it and loads it into the visualizer store. */
 export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
     const { status, openLoginModal } = useAuth();
@@ -93,7 +139,25 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
         setWarning(null);
 
         try {
-            const { script: text, warnings } = await requestVisualization(code, language, ctl.signal);
+            let text = "";
+            let warnings = 0;
+            let forge: ForgeMetadata | null = null;
+            let note: string | null = null;
+            try {
+                const generated = await requestForgeVisualization(code, language, ctl.signal);
+                text = generated.script;
+                forge = { ...generated.forge, script: generated.script };
+            } catch (forgeError) {
+                if ((forgeError as Error).name === "AbortError" || ctl.signal.aborted) throw forgeError;
+                if (forgeError instanceof ForgeFlowError && !forgeError.fallback) throw new VisualizeError(forgeError.message);
+                const reason = forgeError instanceof Error ? forgeError.message : "unknown error";
+                // Never swallowed: logged for developers and explained to the person.
+                console.warn("[visualize] ForgeCode failed; falling back to the AI-simulated visualization.", forgeError);
+                note = "The code could not be executed for this visualization (" + reason.slice(0, 200).replace(/[.\s]+$/, "") + "), so this is an AI-simulated visualization.";
+                const simulated = await requestVisualization(code, language, ctl.signal);
+                text = simulated.script;
+                warnings = simulated.warnings;
+            }
             if (ctl.signal.aborted) return;
 
             const compiled = compileScript(text);
@@ -106,8 +170,9 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
             // The script was validated above, so an invalid answer never replaces what is on the canvas.
             store.getState().loadScriptText(text);
             useWorkspace.getState().setSavedVisualization(null); // a fresh script is not a saved item yet
+            useWorkspace.getState().setForge(forge, forge ? "forge" : "simulated");
             // Rejected operations are shown, never hidden: the script still plays, without those operations.
-            setWarning(rejectedMessage(Math.max(warnings, countRejected(compiled))));
+            setWarning([note, rejectedMessage(Math.max(warnings, countRejected(compiled)))].filter((part): part is string => part !== null).join(" ") || null);
         } catch (e) {
             if ((e as Error).name === "AbortError") return;
             setError(e instanceof Error ? e.message : "Something went wrong while generating your visualization.");

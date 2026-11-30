@@ -17,6 +17,8 @@ export const LIMITS = {
   },
   search: { maxQueryChars: 100, maxAlgorithmHits: 8, maxVisualizationHits: 5 },
   visualization: { maxPerUser: 100 },
+  /** R5: ForgeCode generation. */
+  forge: { codeMaxChars: 8_000 },
   /** Assistant: one chat holds at most maxMessagesPerSession rows; only the last historyMessages go to the model. */
   assistant: { maxMessagesPerSession: 200, historyMessages: 10, scriptContextChars: 30_000 },
   /** Must stay >= 4x script.maxChars so an escaped script still fits in a JSON body. */

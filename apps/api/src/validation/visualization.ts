@@ -1,11 +1,13 @@
 import { z } from "zod";
 import {
   CreateVisualizationRequestSchema,
+  GenerateForgeRequestSchema,
   GenerateVisualizationRequestSchema,
   LIMITS,
   UpdateVisualizationRequestSchema,
   ValidateScriptRequestSchema,
   type CreateVisualizationRequest,
+  type GenerateForgeRequest,
   type GenerateVisualizationRequest,
   type UpdateVisualizationRequest,
 } from "@algoforge/contracts";
@@ -64,6 +66,12 @@ export function parseListVisualizationsQuery(value: unknown): VisualizationListQ
 
 export function parseGenerateVisualization(value: unknown): GenerateVisualizationRequest {
   const r = GenerateVisualizationRequestSchema.safeParse(value);
+  if (!r.success) throw badRequestFromZod(r.error, "Invalid code.");
+  return r.data;
+}
+
+export function parseGenerateForge(value: unknown): GenerateForgeRequest {
+  const r = GenerateForgeRequestSchema.safeParse(value);
   if (!r.success) throw badRequestFromZod(r.error, "Invalid code.");
   return r.data;
 }

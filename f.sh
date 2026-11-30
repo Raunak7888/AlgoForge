@@ -1,315 +1,221 @@
 #!/usr/bin/env bash
-# collect-r4.sh — read-only source collector for AlgoForge R4 (ForgeCode Runtime)
-# Run from the AlgoForge repository root in Git Bash:  bash collect-r4.sh
-# Writes only: r4-code-dump.txt  (never modifies application source files)
-
+# collect-r5.sh : Stage A. Read-only collector for R5 (ForgeCode generation).
+# Run from the repo root (Git Bash OK). Writes r5-code-dump.txt. Never modifies source.
 set -Eeuo pipefail
 
-OUT="r4-code-dump.txt"
-MAX_FILE_BYTES=250000        # per-file cap; larger files are truncated (head) with a notice
-TMP_MISSING="$(mktemp)"
-TMP_INCLUDED="$(mktemp)"
-TMP_SKIPPED="$(mktemp)"
-trap 'rm -f "$TMP_MISSING" "$TMP_INCLUDED" "$TMP_SKIPPED"' EXIT
+if [[ ! -f package.json || ! -f pnpm-workspace.yaml || ! -d packages/contracts || ! -d apps/api || ! -d apps/web ]]; then
+  echo "ERROR: run this from the AlgoForge repo root." >&2
+  exit 1
+fi
 
-err() { echo "ERROR: $*" >&2; exit 1; }
-info() { echo "[collect-r4] $*"; }
-
-# ---------------------------------------------------------------------------
-# 1. Verify repository root
-# ---------------------------------------------------------------------------
-[[ -f package.json ]]                      || err "package.json not found. Run from the AlgoForge repo root."
-[[ -f pnpm-workspace.yaml ]]               || err "pnpm-workspace.yaml not found. Wrong directory?"
-[[ -d packages/visualizer-core/src ]]      || err "packages/visualizer-core/src not found. Wrong directory?"
-[[ -d apps/web/src ]]                      || err "apps/web/src not found. Wrong directory?"
-[[ -d packages/contracts/src ]]            || err "packages/contracts/src not found. Wrong directory?"
-info "Repository root verified: $(pwd)"
-
-# ---------------------------------------------------------------------------
-# 2. Exclusion rules (secrets, build output, vcs, deps, binaries)
-# ---------------------------------------------------------------------------
-is_excluded() {
-  local p="$1"
-  case "$p" in
-    *"/.git/"*|.git/*|*"/node_modules/"*|node_modules/*|*"/.next/"*|.next/*) return 0 ;;
-    *"/dist/"*|dist/*|*"/build/"*|build/*|*"/coverage/"*|coverage/*|*"/out/"*) return 0 ;;
-    *"/.turbo/"*|*"/.cache/"*|*"/playwright-report/"*|*"/test-results/"*) return 0 ;;
-  esac
-  local base; base="$(basename "$p")"
-  case "$base" in
-    .env|.env.*|*.env|*.pem|*.key|*.p12|*.pfx|*.crt|id_rsa*|*credentials*|*secret*|*.secrets*) return 0 ;;
-    *.png|*.jpg|*.jpeg|*.gif|*.webp|*.ico|*.mp4|*.mov|*.woff|*.woff2|*.ttf|*.otf|*.zip|*.tgz|*.gz) return 0 ;;
-    pnpm-lock.yaml|package-lock.json|yarn.lock|*.tsbuildinfo|r4-code-dump.txt) return 0 ;;
-  esac
-  return 1
-}
-
-# ---------------------------------------------------------------------------
-# 3. Output helpers
-# ---------------------------------------------------------------------------
+OUT="r5-code-dump.txt"
+MISSING_LIST="$(mktemp)"
+MAX_BYTES=250000
 : > "$OUT"
+: > "$MISSING_LIST"
 
-emit() { printf '%s\n' "$*" >> "$OUT"; }
+section() { printf '\n\n########## %s ##########\n' "$1" >> "$OUT"; }
 
-section() {
-  emit ""
-  emit "################################################################################"
-  emit "## $*"
-  emit "################################################################################"
-}
-
-add_file() {
+dump_file() {
   local f="$1"
   if [[ ! -f "$f" ]]; then
-    echo "$f" >> "$TMP_MISSING"
+    echo "$f" >> "$MISSING_LIST"
     return 0
   fi
-  if is_excluded "$f"; then
-    echo "$f (excluded by safety rules)" >> "$TMP_SKIPPED"
-    return 0
-  fi
-  # avoid duplicates
-  if grep -Fxq "$f" "$TMP_INCLUDED" 2>/dev/null; then
-    return 0
-  fi
-  local size; size=$(wc -c < "$f" | tr -d ' ')
-  emit ""
-  emit "================================================================================"
-  emit "FILE: $f  (${size} bytes)"
-  emit "================================================================================"
-  if (( size > MAX_FILE_BYTES )); then
-    head -c "$MAX_FILE_BYTES" "$f" >> "$OUT"
-    emit ""
-    emit "[... TRUNCATED: file is ${size} bytes, kept first ${MAX_FILE_BYTES} ...]"
-  else
-    cat "$f" >> "$OUT"
-    # ensure trailing newline
-    [[ -n "$(tail -c1 "$f")" ]] && emit ""
-  fi
-  echo "$f" >> "$TMP_INCLUDED"
+  local size
+  size=$(wc -c < "$f" | tr -d ' ')
+  {
+    printf '\n===== FILE: %s (%s bytes) =====\n' "$f" "$size"
+    if (( size > MAX_BYTES )); then
+      echo "[TRUNCATED: file larger than ${MAX_BYTES} bytes, first 400 lines shown]"
+      head -n 400 "$f"
+    else
+      cat "$f"
+    fi
+    printf '\n===== END FILE: %s =====\n' "$f"
+  } >> "$OUT"
 }
 
-# add every matching file under a directory (recursive), skipping excluded paths
-add_tree() {
-  local dir="$1"; shift
-  if [[ ! -d "$dir" ]]; then
-    echo "$dir/ (directory)" >> "$TMP_MISSING"
+# Dump every file under a directory matching ts/tsx/sql/json/prisma, excluding junk.
+dump_dir() {
+  local d="$1"
+  if [[ ! -d "$d" ]]; then
+    echo "$d/ (directory)" >> "$MISSING_LIST"
     return 0
   fi
-  local f
-  while IFS= read -r -d '' f; do
-    add_file "${f#./}"
-  done < <(find "$dir" \
-      \( -name node_modules -o -name .next -o -name dist -o -name coverage -o -name .git -o -name build \) -prune -o \
-      -type f \( "$@" \) -print0 | sort -z)
+  while IFS= read -r f; do
+    dump_file "$f"
+  done < <(find "$d" -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.sql' -o -name '*.prisma' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.json' \) \
+    -not -path '*/node_modules/*' -not -path '*/.next/*' -not -path '*/dist/*' -not -path '*/coverage/*' \
+    -not -name '*.tsbuildinfo' -not -name 'package.json.bak' | sort)
 }
 
-list_dir() {
-  local dir="$1"
-  emit ""
-  emit "--- listing: $dir ---"
-  if [[ -d "$dir" ]]; then
-    find "$dir" \
-      \( -name node_modules -o -name .next -o -name dist -o -name coverage -o -name .git -o -name build \) -prune -o \
-      -print | sort >> "$OUT"
-  else
-    emit "(directory does not exist)"
-    echo "$dir/ (directory)" >> "$TMP_MISSING"
-  fi
+run_cmd() {
+  { printf '\n$ %s\n' "$*"; "$@" 2>&1 || echo "[command exited non-zero]"; } >> "$OUT"
 }
 
-TS_PATTERNS=( -name '*.ts' -o -name '*.tsx' -o -name '*.mts' -o -name '*.cts' )
+grep_repo() {
+  local label="$1"; shift
+  {
+    printf '\n--- grep: %s ---\n' "$label"
+    grep -rnE "$@" apps packages \
+      --include='*.ts' --include='*.tsx' --include='*.prisma' --include='*.sql' \
+      --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist --exclude-dir=coverage 2>/dev/null || echo "(no matches)"
+  } >> "$OUT"
+}
 
-# ---------------------------------------------------------------------------
-# 4. Header + Git state
-# ---------------------------------------------------------------------------
-section "HEADER"
-emit "AlgoForge R4 collection dump"
-emit "Generated: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-emit "Root: $(pwd)"
-emit "Node: $(node --version 2>/dev/null || echo 'node not found')"
-emit "pnpm: $(pnpm --version 2>/dev/null || echo 'pnpm not found')"
+########## 0. Git / environment ##########
+section "0. GIT STATE AND ENVIRONMENT"
+run_cmd git status --short
+run_cmd git log --oneline -n 15
+run_cmd git branch --show-current
+run_cmd node --version
+run_cmd pnpm --version
 
-section "GIT STATE (read-only)"
-if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  emit "branch: $(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '?')"
-  emit "head:   $(git rev-parse --short HEAD 2>/dev/null || echo '?')"
-  emit ""
-  emit "--- git status --short ---"
-  git status --short >> "$OUT" 2>&1 || true
-  emit ""
-  emit "--- last 15 commits ---"
-  git log --oneline -n 15 >> "$OUT" 2>&1 || true
-  emit ""
-  emit "--- unmerged paths (conflicts) ---"
-  git diff --name-only --diff-filter=U >> "$OUT" 2>&1 || true
-else
-  emit "(git unavailable or not a git repository)"
-fi
-
-# ---------------------------------------------------------------------------
-# 5. Directory listings
-# ---------------------------------------------------------------------------
-section "DIRECTORY LISTINGS"
-list_dir "packages/visualizer-core"
-list_dir "packages/visualizer-core/src/forge"
-list_dir "packages/contracts/src"
-list_dir "apps/web/src/lib"
-list_dir "apps/web/src/lib/forge"
-list_dir "apps/web/src/lib/visualizer"
-list_dir "apps/web/src/components/visualizers"
-list_dir "apps/web/src/app"
-list_dir ".github"
-
-# ---------------------------------------------------------------------------
-# 6. Root + workspace manifests and config
-# ---------------------------------------------------------------------------
-section "ROOT MANIFESTS AND CONFIG"
-for f in package.json pnpm-workspace.yaml .npmrc .nvmrc .pnpmfile.cjs .gitignore \
-         .github/workflows/ci.yml tsconfig.json tsconfig.base.json eslint.config.mjs; do
-  add_file "$f"
-done
-
-section "PACKAGE MANIFESTS / TSCONFIG / VITEST / ESLINT"
-for f in \
-  packages/visualizer-core/package.json packages/visualizer-core/tsconfig.json packages/visualizer-core/vitest.config.ts \
+########## 1. Workspace / package configs ##########
+section "1. WORKSPACE AND PACKAGE CONFIGS"
+for f in package.json pnpm-workspace.yaml .npmrc .nvmrc .pnpmfile.cjs .gitignore docker-compose.yml .github/workflows/ci.yml \
+  apps/api/package.json apps/api/tsconfig.json apps/api/tsup.config.ts apps/api/vitest.config.ts apps/api/eslint.config.mjs apps/api/.env.example \
+  apps/web/package.json apps/web/tsconfig.json apps/web/vitest.config.ts apps/web/eslint.config.mjs apps/web/next.config.ts \
   packages/contracts/package.json packages/contracts/tsconfig.json \
-  packages/analysis/package.json packages/db/package.json \
-  apps/web/package.json apps/web/tsconfig.json apps/web/vitest.config.ts \
-  apps/web/eslint.config.mjs apps/web/next.config.ts apps/web/next-env.d.ts \
-  apps/web/postcss.config.mjs apps/web/tailwind.config.ts \
-  apps/api/package.json apps/api/tsconfig.json apps/api/vitest.config.ts apps/api/eslint.config.mjs \
-  apps/api/src/middleware/security-headers.ts apps/api/src/app.ts ; do
-  add_file "$f"
+  packages/db/package.json packages/db/tsconfig.json packages/db/src/index.ts \
+  packages/visualizer-core/package.json packages/visualizer-core/tsconfig.json packages/visualizer-core/vitest.config.ts \
+  packages/analysis/package.json; do
+  dump_file "$f"
 done
 
-# ---------------------------------------------------------------------------
-# 7. visualizer-core (entire src: registry, op meta, script, adapters, catalog)
-# ---------------------------------------------------------------------------
-section "packages/visualizer-core/src (full source)"
-add_tree "packages/visualizer-core/src" "${TS_PATTERNS[@]}"
+section "1b. ACORN / DEPENDENCY CHECK"
+grep -n '"acorn' package.json apps/api/package.json apps/web/package.json packages/*/package.json 2>/dev/null >> "$OUT" || echo "(acorn not declared in any package.json)" >> "$OUT"
+{ echo '--- acorn entries in pnpm-lock.yaml (first 10) ---'; grep -nE '^\s+(/)?acorn@|acorn:' pnpm-lock.yaml 2>/dev/null | head -n 10 || echo "(none)"; } >> "$OUT"
 
-# ---------------------------------------------------------------------------
-# 8. Shared limits and contracts
-# ---------------------------------------------------------------------------
-section "packages/contracts (limits, visualizations, index)"
-for f in packages/contracts/src/limits.ts packages/contracts/src/index.ts \
-         packages/contracts/src/visualizations.ts packages/contracts/src/visualizations.test.ts \
-         packages/contracts/src/common.ts packages/contracts/src/smoke.test.ts; do
-  add_file "$f"
+########## 2. Contracts ##########
+section "2. CONTRACTS (all non-test sources + visualization tests)"
+for f in packages/contracts/src/*.ts; do
+  case "$f" in *.test.ts) continue ;; esac
+  dump_file "$f"
+done
+dump_file packages/contracts/src/visualizations.test.ts
+dump_file packages/contracts/src/smoke.test.ts
+
+########## 3. Prisma / DB ##########
+section "3. PRISMA SCHEMA AND MIGRATIONS"
+dump_file packages/db/prisma/schema.prisma
+dump_file packages/db/prisma/migrations/migration_lock.toml
+dump_dir packages/db/prisma/migrations
+dump_file packages/db/prisma/seed.ts
+dump_file packages/db/prisma/verify-phase5.ts
+run_cmd ls -1 packages/db/prisma/migrations
+
+########## 4. API: existing visualization generation flow ##########
+section "4. API: VISUALIZATION GENERATION FLOW"
+for f in \
+  apps/api/src/prompts/visualize.prompt.ts apps/api/src/prompts/visualize.prompt.test.ts \
+  apps/api/src/prompts/analysis.prompt.ts apps/api/src/prompts/assistant.prompt.ts \
+  apps/api/src/services/visualization-generate.service.ts apps/api/src/services/visualization-generate.service.test.ts \
+  apps/api/src/services/visualization.service.ts apps/api/src/services/script.service.ts apps/api/src/services/script.service.test.ts \
+  apps/api/src/repositories/visualization.repository.ts apps/api/src/serializers/visualization.ts \
+  apps/api/src/controllers/visualization.controller.ts apps/api/src/routes/visualizations.ts \
+  apps/api/src/validation/visualization.ts apps/api/src/validation/common.ts apps/api/src/validation/code-limits.test.ts \
+  apps/api/src/test-fixtures/scripts.ts apps/api/scripts/eval-visualize.ts; do
+  dump_file "$f"
 done
 
-# ---------------------------------------------------------------------------
-# 9. Web app: visualizer engine/store/script/core + R2 UI + integration points
-# ---------------------------------------------------------------------------
-section "apps/web visualizer engine / script / core"
-add_tree "apps/web/src/components/visualizers/engine"  "${TS_PATTERNS[@]}"
-add_tree "apps/web/src/components/visualizers/script"  "${TS_PATTERNS[@]}"
-add_tree "apps/web/src/components/visualizers/core"    "${TS_PATTERNS[@]}"
+########## 5. API: AI provider, quota, usage, cache ##########
+section "5. API: AI PROVIDER, QUOTA, USAGE, CACHE"
+for f in \
+  apps/api/src/services/ai.service.ts apps/api/src/services/ai-usage.service.ts apps/api/src/repositories/ai-usage.repository.ts \
+  apps/api/src/services/quota.service.ts \
+  apps/api/src/services/providers/ai-provider.ts apps/api/src/services/providers/gemini.provider.ts \
+  apps/api/src/services/providers/gemini-messages.ts apps/api/src/services/providers/provider-factory.ts \
+  apps/api/src/services/providers/provider-factory.test.ts \
+  apps/api/src/services/lib/ai-output.ts apps/api/src/services/lib/ai-output.test.ts \
+  apps/api/src/services/lib/layered-cache.ts apps/api/src/services/lib/cache-version.ts \
+  apps/api/src/services/lib/lru.cache.ts apps/api/src/services/lib/redis.cache.ts \
+  apps/api/src/utils/ai-cache-keys.ts apps/api/src/utils/app-error.ts apps/api/src/utils/async-handler.ts \
+  apps/api/src/utils/capabilities.ts apps/api/src/services/capabilities.service.ts \
+  apps/api/src/config/env.ts apps/api/src/middleware/rate-limit.ts apps/api/src/middleware/error-handler.ts \
+  apps/api/src/app.ts apps/api/src/routes/openapi.ts apps/api/src/ai/context-builder.ts; do
+  dump_file "$f"
+done
 
-section "apps/web visualizer UI (R2 integration points)"
-add_tree "apps/web/src/components/visualizers/ui" "${TS_PATTERNS[@]}"
+########## 6. API: share / public serialization ##########
+section "6. API: SHARE AND PUBLIC SERIALIZATION"
+for f in \
+  apps/api/src/services/share.service.ts apps/api/src/services/public-share.service.ts apps/api/src/services/lib/share-cache.ts \
+  apps/api/src/repositories/share.repository.ts apps/api/src/serializers/share.ts \
+  apps/api/src/controllers/share.controller.ts apps/api/src/routes/share.ts apps/api/src/routes/shares.ts \
+  apps/api/src/validation/share.ts \
+  apps/api/src/services/algorithm/viz.service.ts apps/api/src/serializers/algorithm.ts; do
+  dump_file "$f"
+done
 
-section "apps/web integration: workspace, assistant, share, layout, existing lib/forge"
+########## 7. visualizer-core: R3 reference + R4 forge runtime ##########
+section "7. VISUALIZER-CORE: R3 REFERENCE AND R4 FORGE"
+dump_file packages/visualizer-core/package.json
+dump_file packages/visualizer-core/src/index.ts
+dump_dir packages/visualizer-core/src/forge
+for f in \
+  packages/visualizer-core/src/script/reference.ts packages/visualizer-core/src/script/reference.test.ts \
+  packages/visualizer-core/src/script/compile.ts packages/visualizer-core/src/script/schema.ts \
+  packages/visualizer-core/src/script/normalize.ts packages/visualizer-core/src/script/parse.ts \
+  packages/visualizer-core/src/analyze.ts \
+  packages/visualizer-core/src/core/argExamples.ts packages/visualizer-core/src/core/index.ts \
+  packages/visualizer-core/src/core/types.ts packages/visualizer-core/src/core/registry.ts; do
+  dump_file "$f"
+done
+
+########## 8. Web: client workflow ##########
+section "8. WEB: CLIENT WORKFLOW"
 for f in \
   apps/web/src/lib/workspace/VisualizerApi.ts apps/web/src/lib/workspace/VisualizerApi.test.ts \
-  apps/web/src/lib/workspace/store.ts \
-  apps/web/src/lib/assistant/context.ts apps/web/src/lib/assistant/context-core.ts \
-  apps/web/src/components/share/SharedView.tsx \
-  apps/web/src/app/layout.tsx "apps/web/src/app/algos/[slug]/page.tsx" \
-  apps/web/src/smoke.test.ts apps/web/src/lib/utils.ts apps/web/src/lib/types.ts ; do
-  add_file "$f"
+  apps/web/src/lib/workspace/store.ts apps/web/src/lib/workspace/rejected.ts apps/web/src/lib/workspace/failure.ts \
+  apps/web/src/lib/workspace/code-limits.ts \
+  apps/web/src/lib/api/endpoints.ts apps/web/src/lib/api/client.ts apps/web/src/lib/api/errors.ts apps/web/src/lib/api/index.ts \
+  apps/web/src/lib/auth/featureState.ts apps/web/src/lib/query/hooks.ts apps/web/src/lib/query/keys.ts \
+  apps/web/src/lib/share/target.ts \
+  apps/web/src/components/visualizers/engine/store.ts apps/web/src/components/visualizers/engine/types.ts \
+  apps/web/src/components/visualizers/engine/instance.ts apps/web/src/components/visualizers/engine/index.ts \
+  apps/web/src/components/visualizers/ui/SavedWork.tsx apps/web/src/components/visualizers/ui/ScriptDrawer.tsx \
+  apps/web/src/components/visualizers/ui/VisualizerPanel.tsx apps/web/src/components/visualizers/ui/TransportBar.tsx \
+  apps/web/src/components/share/SharedView.tsx apps/web/src/components/DashBoard/Toolbar.tsx; do
+  dump_file "$f"
 done
-add_tree "apps/web/src/lib/forge"       "${TS_PATTERNS[@]}"
-add_tree "apps/web/src/lib/visualizer"  "${TS_PATTERNS[@]}"
+dump_dir apps/web/src/lib/forge
 
-# ---------------------------------------------------------------------------
-# 10. Targeted symbol searches (read-only grep, capped)
-# ---------------------------------------------------------------------------
-grep_section() {
-  local title="$1" pattern="$2"
-  emit ""
-  emit "--- grep: $title  [pattern: $pattern] ---"
-  grep -RIn --include='*.ts' --include='*.tsx' --include='*.mjs' --include='*.json' \
-       --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist --exclude-dir=coverage --exclude-dir=.git \
-       -E "$pattern" packages apps 2>/dev/null | head -n 150 >> "$OUT" || true
-}
+########## 9. Cross-reference greps ##########
+section "9. CROSS-REFERENCE GREPS"
+grep_repo "loadScriptText"                    'loadScriptText'
+grep_repo "hashNormalizedCode / normalize"    'hashNormalizedCode|normalizeCode|normalizeForHash'
+grep_repo "generateTextWithUsage"             'generateTextWithUsage'
+grep_repo "quotaService.reserve / release"    'quotaService\.(reserve|release|commit|refund)'
+grep_repo "recordUsage / aiUsage record"      'aiUsageService\.|recordUsage'
+grep_repo "'visualize' pool / feature key"    '"visualize"'
+grep_repo "operationReference"                'operationReference'
+grep_repo "runForge / scriptFromEntries"      'runForge|scriptFromEntries|entriesToScript'
+grep_repo "generateVisualization endpoint"    'generateVisualization|visualizationsGenerate'
+grep_repo "forgeCode / inputSpec (existing)"  'forgeCode|inputSpec|forge_code|input_spec'
+grep_repo "FORGE_LIMITS / LIMITS.forge"       'FORGE_LIMITS|LIMITS\.forge'
+grep_repo "AI_INVALID_OUTPUT / error codes"   'AI_INVALID_OUTPUT|AI_PROVIDER_UNAVAILABLE'
+grep_repo "mode simulated / fidelity"         'simulated|fidelity'
 
-section "SYMBOL SEARCHES (R3 verification and integration points)"
-grep_section "R3 exports"                 'ARG_EXAMPLES|export (function|const) (opsOf|findDsType|closest)|OP_ARGS'
-grep_section "loadScriptText / scriptText" 'loadScriptText|scriptText'
-grep_section "compileScript / analyzeScript" 'export (function|const) (compileScript|analyzeScript)|rejectedOps'
-grep_section "LIMITS definitions"         'LIMITS\b|beatsPerStep|maxChars'
-grep_section "visualizer-core imports in web" '@algoforge/visualizer-core'
-grep_section "existing forge references"   'forge|Forge'
-grep_section "iframe / srcdoc / sandbox / Worker patterns" 'srcdoc|<iframe|sandbox=|new Worker|Blob\('
-grep_section "CSP / security headers"      'Content-Security-Policy|frame-ancestors|connect-src|worker-src'
-grep_section "package exports / subpaths"  '"exports"|"main"|"types"|catalog-scripts'
-
-# ---------------------------------------------------------------------------
-# 11. Package scripts summary (names only, no env values)
-# ---------------------------------------------------------------------------
-section "PACKAGE SCRIPTS SUMMARY"
-for pj in package.json apps/web/package.json apps/api/package.json packages/visualizer-core/package.json packages/contracts/package.json; do
-  if [[ -f "$pj" ]]; then
-    emit ""
-    emit "--- $pj: scripts ---"
-    node -e "const p=require('./$pj');console.log(JSON.stringify({name:p.name,scripts:p.scripts||{},exports:p.exports||null,main:p.main||null},null,2))" >> "$OUT" 2>&1 || emit "(could not parse $pj)"
+########## 10. Package scripts ##########
+section "10. PACKAGE SCRIPTS"
+for p in package.json apps/api/package.json apps/web/package.json packages/contracts/package.json packages/db/package.json packages/visualizer-core/package.json; do
+  if [[ -f "$p" ]]; then
+    { printf '\n--- scripts in %s ---\n' "$p"; node -e "const p=require('./$p');console.log(JSON.stringify(p.scripts||{},null,2))" 2>&1; } >> "$OUT"
   fi
 done
 
-# ---------------------------------------------------------------------------
-# 12. Missing / skipped report and R3 quick check
-# ---------------------------------------------------------------------------
-section "COLLECTION REPORT"
-emit "--- files expected but MISSING ---"
-if [[ -s "$TMP_MISSING" ]]; then sort -u "$TMP_MISSING" >> "$OUT"; else emit "(none)"; fi
-emit ""
-emit "--- files skipped by safety rules ---"
-if [[ -s "$TMP_SKIPPED" ]]; then sort -u "$TMP_SKIPPED" >> "$OUT"; else emit "(none)"; fi
-
-r3_check() {
-  local label="$1" pattern="$2"
-  if grep -RIlE --include='*.ts' --include='*.tsx' --exclude-dir=node_modules -e "$pattern" packages apps >/dev/null 2>&1; then
-    emit "  [found]   $label"
-  else
-    emit "  [MISSING] $label"
-  fi
-}
-emit ""
-emit "--- R3/R2 quick presence check ---"
-r3_check "ARG_EXAMPLES export"        'ARG_EXAMPLES'
-r3_check "opsOf"                      'opsOf'
-r3_check "findDsType"                 'findDsType'
-r3_check "OP_ARGS"                    'OP_ARGS'
-r3_check "analyzeScript"              'analyzeScript'
-r3_check "rejectedOps"                'rejectedOps'
-r3_check "loadScriptText (R2)"        'loadScriptText'
-r3_check "closest() helper"           'function closest|const closest'
-
-# ---------------------------------------------------------------------------
-# 13. Final summary
-# ---------------------------------------------------------------------------
-INC=$(wc -l < "$TMP_INCLUDED" | tr -d ' ')
-MIS=$( [[ -s "$TMP_MISSING" ]] && sort -u "$TMP_MISSING" | wc -l | tr -d ' ' || echo 0 )
-SKP=$( [[ -s "$TMP_SKIPPED" ]] && sort -u "$TMP_SKIPPED" | wc -l | tr -d ' ' || echo 0 )
-SZ=$(wc -c < "$OUT" | tr -d ' ')
-
-echo ""
-echo "=============================================="
-echo " R4 collection summary"
-echo "=============================================="
-echo " Output file     : $OUT"
-echo " Output size     : ${SZ} bytes"
-echo " Files included  : ${INC}"
-echo " Files missing   : ${MIS}  (expected for forge/ dirs, they do not exist yet)"
-echo " Files skipped   : ${SKP}  (safety exclusions)"
-echo "----------------------------------------------"
-if [[ -s "$TMP_MISSING" ]]; then
-  echo " Missing entries:"
-  sort -u "$TMP_MISSING" | sed 's/^/   - /'
+########## 11. Missing files ##########
+section "11. FILES / DIRECTORIES NOT FOUND"
+if [[ -s "$MISSING_LIST" ]]; then
+  sort -u "$MISSING_LIST" >> "$OUT"
+else
+  echo "(none)" >> "$OUT"
 fi
-echo "----------------------------------------------"
-echo " Review $OUT for anything sensitive before sharing."
-echo " No application source files were modified."
-echo "=============================================="
+
+rm -f "$MISSING_LIST"
+LINES=$(wc -l < "$OUT" | tr -d ' ')
+BYTES=$(wc -c < "$OUT" | tr -d ' ')
+echo "Done: $OUT ($LINES lines, $BYTES bytes). Source files were not modified."
+echo "Check section 11 of the dump for missing files, then send me $OUT."

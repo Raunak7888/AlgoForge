@@ -13,6 +13,7 @@ import { HealthResponseSchema, ReadyResponseSchema } from "./health";
 import { CreateShareRequestSchema, PublicShareResponseSchema, ShareListResponseSchema, ShareSchema } from "./shares";
 import { DeviceSessionListResponseSchema, DeviceSessionSchema, SafeUserSchema, UpdateProfileRequestSchema } from "./users";
 import { CreateVisualizationRequestSchema, UpdateVisualizationRequestSchema, ValidateScriptRequestSchema, ValidateScriptResponseSchema, VisualizationSchema } from "./visualizations";
+import { ForgeInputFieldSchema, ForgeInputSpecSchema, GenerateForgeRequestSchema, GenerateForgeResponseSchema } from "./forge";
 
 /** Named schemas published under components.schemas. A name ending in "Request" is documented by its input shape. */
 export const SCHEMA_REGISTRY = {
@@ -58,6 +59,10 @@ export const SCHEMA_REGISTRY = {
   UpdateVisualizationRequest: UpdateVisualizationRequestSchema,
   ValidateScriptRequest: ValidateScriptRequestSchema,
   ValidateScriptResponse: ValidateScriptResponseSchema,
+  ForgeInputField: ForgeInputFieldSchema,
+  ForgeInputSpec: ForgeInputSpecSchema,
+  GenerateForgeRequest: GenerateForgeRequestSchema,
+  GenerateForgeResponse: GenerateForgeResponseSchema,
   Share: ShareSchema,
   ShareListResponse: ShareListResponseSchema,
   CreateShareRequest: CreateShareRequestSchema,

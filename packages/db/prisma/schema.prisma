@@ -172,6 +172,10 @@ model Visualization {
   script       String
   code         String?
   language     String?
+  // R5: ForgeCode behind the script. All three are set together, or all are null.
+  forgeCode    String?  @map("forge_code")
+  inputSpec    Json?    @map("input_spec")
+  inputs       Json?
   structures   Json     @default("[]")
   stepCount    Int      @default(0) @map("step_count")
   schemaVersion Int     @default(1) @map("schema_version")

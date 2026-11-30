@@ -1,12 +1,32 @@
-import { LIMITS, type CreateVisualizationRequest, type UpdateVisualizationRequest } from "@algoforge/contracts";
+import { ForgeInputSpecSchema, LIMITS, validateForgeInputs, type CreateVisualizationRequest, type ForgeInputSpec, type UpdateVisualizationRequest } from "@algoforge/contracts";
 import type { Prisma } from "@algoforge/db";
 import { SCRIPT_SCHEMA_VERSION } from "@algoforge/visualizer-core";
 import { visualizationRepository, type VisualizationWrite } from "../repositories/visualization.repository";
 import { AppError } from "../utils/app-error";
 import { paginate } from "../utils/pagination";
+import { checkForgeCode } from "./forge/static-check";
 import { assertValidScript } from "./script.service";
 
 const asJson = (value: unknown) => value as unknown as Prisma.InputJsonValue;
+
+interface ForgeBundle {
+  forgeCode: string;
+  inputSpec: ForgeInputSpec;
+  inputs: Record<string, unknown>;
+}
+
+/** Defence in depth: stored ForgeCode must pass the static check and its inputs must match its specification. */
+function assertValidForge(bundle: ForgeBundle): void {
+  const code = checkForgeCode(bundle.forgeCode);
+  if (!code.ok) {
+    throw AppError.badRequest("Invalid ForgeCode: " + code.diagnostics[0].message, code.diagnostics.slice(0, 20).map((d) => ({ path: "forgeCode:" + d.line + ":" + d.column, message: d.message })));
+  }
+  const inputs = validateForgeInputs(bundle.inputSpec, bundle.inputs);
+  if (!inputs.ok) {
+    const first = inputs.errors[0];
+    throw AppError.badRequest("Invalid inputs: " + (first.field + " " + first.message).trim(), inputs.errors.slice(0, 20).map((e) => ({ path: "inputs." + e.field, message: e.message })));
+  }
+}
 
 /**
  * Ownership-safe data access for saved visualizations.
@@ -43,6 +63,11 @@ class VisualizationService {
   /** Validate the script, enforce the per-user cap, then store it with the derived structures and step count. */
   async createFromRequest(userId: string, input: CreateVisualizationRequest) {
     const analysis = assertValidScript(input.script);
+    const forge =
+      input.forgeCode !== undefined && input.inputSpec !== undefined && input.inputs !== undefined
+        ? { forgeCode: input.forgeCode, inputSpec: input.inputSpec, inputs: input.inputs }
+        : null;
+    if (forge) assertValidForge(forge);
     const count = await visualizationRepository.countByUser(userId);
     if (count >= LIMITS.visualization.maxPerUser) {
       throw AppError.conflict(`You have reached the limit of ${LIMITS.visualization.maxPerUser} saved visualizations. Delete one first.`);
@@ -56,6 +81,7 @@ class VisualizationService {
       structures: asJson(analysis.structures),
       stepCount: analysis.stepCount,
       schemaVersion: SCRIPT_SCHEMA_VERSION,
+      ...(forge ? { forgeCode: forge.forgeCode, inputSpec: asJson(forge.inputSpec), inputs: asJson(forge.inputs) } : {}),
     });
   }
 
@@ -71,6 +97,31 @@ class VisualizationService {
       patch.structures = asJson(analysis.structures);
       patch.stepCount = analysis.stepCount;
       patch.schemaVersion = SCRIPT_SCHEMA_VERSION;
+    }
+    if (input.forgeCode !== undefined || input.inputSpec !== undefined || input.inputs !== undefined) {
+      const given = [input.forgeCode, input.inputSpec, input.inputs];
+      if (given.some((v) => v === null)) {
+        if (given.some((v) => v !== null && v !== undefined)) {
+          throw AppError.badRequest("To remove ForgeCode, set forgeCode, inputSpec and inputs to null together.");
+        }
+        patch.forgeCode = null;
+        patch.inputSpec = null;
+        patch.inputs = null;
+      } else {
+        const row = await this.get(userId, id);
+        const storedSpec = ForgeInputSpecSchema.safeParse(row.inputSpec);
+        const storedInputs = row.inputs !== null && typeof row.inputs === "object" && !Array.isArray(row.inputs) ? (row.inputs as Record<string, unknown>) : null;
+        const forgeCode = input.forgeCode ?? row.forgeCode ?? null;
+        const inputSpec = input.inputSpec ?? (storedSpec.success ? storedSpec.data : null);
+        const inputs = input.inputs ?? storedInputs;
+        if (forgeCode === null || inputSpec === null || inputs === null) {
+          throw AppError.badRequest("ForgeCode, its input specification and its inputs must be saved together.");
+        }
+        assertValidForge({ forgeCode, inputSpec, inputs });
+        patch.forgeCode = forgeCode;
+        patch.inputSpec = asJson(inputSpec);
+        patch.inputs = asJson(inputs);
+      }
     }
     return this.update(userId, id, patch);
   }

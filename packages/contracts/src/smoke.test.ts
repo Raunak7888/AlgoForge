@@ -20,8 +20,9 @@ describe("contracts smoke", () => {
     }
   });
 
-  it("mentions no removed forge feature in the OpenAPI document", () => {
-    const text = JSON.stringify(buildOpenApiDocument()).replace(/algoforge/gi, "");
-    expect(text.toLowerCase()).not.toContain("forge");
+  it("mentions no removed legacy forge feature in the OpenAPI document", () => {
+    // R5 adds ForgeCode generation on purpose; only the old ForgeConfig feature must stay gone.
+    const text = JSON.stringify(buildOpenApiDocument());
+    for (const legacy of ["ForgeConfig", "forge_configs", "legacy forge", "guardRanges", "inputSchema"]) expect(text).not.toContain(legacy);
   });
 });
