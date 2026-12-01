@@ -1,182 +1,243 @@
 #!/usr/bin/env bash
+# collect-r7.sh - read-only collector for AlgoForge R7.
+# Writes r7-code-dump.txt. Does not modify any source file.
 set -Eeuo pipefail
+trap 'echo "collect-r7.sh failed at line $LINENO" >&2' ERR
 
-# collect-r6.sh — read-only collector for AlgoForge R6. Writes r6-code-dump.txt.
-# Run from the repository root (Git Bash compatible). Never modifies source.
+OUT="r7-code-dump.txt"
+TMP="$(mktemp -d)"
+SEEN="$TMP/seen.txt"
+MISSING="$TMP/missing.txt"
+SKIPPED="$TMP/skipped.txt"
+: > "$SEEN"; : > "$MISSING"; : > "$SKIPPED"
+trap 'rm -rf "$TMP"' EXIT
 
-if [[ ! -f pnpm-workspace.yaml || ! -d apps/web || ! -d apps/api || ! -d packages/contracts ]]; then
-  echo "ERROR: run from the AlgoForge repository root (pnpm-workspace.yaml, apps/web, apps/api, packages/contracts expected)." >&2
-  exit 1
-fi
+# ---- 1. Verify repo root ----
+for p in package.json pnpm-workspace.yaml apps/web apps/api packages/contracts packages/db packages/analysis packages/visualizer-core; do
+  if [ ! -e "$p" ]; then
+    echo "ERROR: '$p' not found. Run this from the AlgoForge repo root." >&2
+    exit 1
+  fi
+done
 
-OUT="r6-code-dump.txt"
-SEEN="$(mktemp)"
-MISSING="$(mktemp)"
-trap 'rm -f "$SEEN" "$MISSING"' EXIT
 : > "$OUT"
 
-EXCLUDES=( -not -path '*/node_modules/*' -not -path '*/.next/*' -not -path '*/dist/*' \
-           -not -path '*/coverage/*' -not -path '*/.turbo/*' -not -path '*/generated/*' \
-           -not -name '*.tsbuildinfo' -not -name '*.bak' -not -name '*.png' -not -name '*.mp4' \
-           -not -name '*.svg' -not -name 'pnpm-lock.yaml' -not -name 'opMeta.generated.ts' )
+sep() {
+  {
+    echo
+    echo "################################################################"
+    echo "## $1"
+    echo "################################################################"
+  } >> "$OUT"
+}
 
-section() { printf '\n\n########## %s ##########\n' "$1" >> "$OUT"; }
+is_secret() {
+  case "$(basename "$1")" in
+    .env|.env.*|*.pem|*.key|*.p12|*.pfx|id_rsa*|*.secret|*.secrets|credentials*) return 0 ;;
+  esac
+  return 1
+}
 
 add_file() {
-  local f="$1"
-  f="${f#./}"
-  if grep -Fxq "$f" "$SEEN" 2>/dev/null; then return 0; fi
-  if [[ -f "$f" ]]; then
-    echo "$f" >> "$SEEN"
-    {
-      printf '\n===== FILE: %s =====\n' "$f"
-      cat "$f"
-      printf '\n===== END: %s =====\n' "$f"
-    } >> "$OUT"
-  else
-    echo "$f" >> "$MISSING"
+  local f="${1#./}"
+  if grep -Fxq -- "$f" "$SEEN"; then return 0; fi
+  if [ ! -f "$f" ]; then
+    echo "$f" >> "$MISSING"; return 0
   fi
+  if is_secret "$f"; then
+    echo "$f (secret-pattern)" >> "$SKIPPED"; return 0
+  fi
+  if ! grep -qI . "$f" 2>/dev/null && [ -s "$f" ]; then
+    echo "$f (binary)" >> "$SKIPPED"; return 0
+  fi
+  echo "$f" >> "$SEEN"
+  {
+    echo
+    echo "===== FILE: $f ($(wc -l < "$f") lines) ====="
+    cat "$f"
+    echo
+    echo "===== END FILE: $f ====="
+  } >> "$OUT"
 }
 
-add_dir() {  # all text source files under a directory
-  local d="$1"
-  if [[ ! -d "$d" ]]; then echo "$d/ (directory)" >> "$MISSING"; return 0; fi
-  while IFS= read -r f; do add_file "$f"; done < <(
-    find "$d" -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs' -o -name '*.json' -o -name '*.css' -o -name '*.sql' -o -name '*.prisma' \) \
-      "${EXCLUDES[@]}" | LC_ALL=C sort
-  )
+# All source-like files, excluding junk and secrets.
+list_sources() {
+  find apps packages -type f \
+    \( -name '*.ts' -o -name '*.tsx' -o -name '*.prisma' -o -name '*.sql' -o -name '*.json' -o -name '*.mjs' \) \
+    -not -path '*/node_modules/*' -not -path '*/.next/*' -not -path '*/dist/*' \
+    -not -path '*/.turbo/*' -not -name '*.tsbuildinfo' -not -name 'package.json.bak' \
+    -not -name '.env*' -print0
 }
 
-WEB=apps/web/src
-VIZ=$WEB/components/visualizers
-API=apps/api/src
-CON=packages/contracts/src
-CORE=packages/visualizer-core/src
-
+# ---- 2. Environment (read-only) ----
+sep "ENVIRONMENT"
 {
-  echo "R6 CODE DUMP"
-  echo "Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  echo "Root: $(pwd)"
-  echo "Git HEAD: $(git rev-parse --short HEAD 2>/dev/null || echo n/a)"
-  echo "Git status (short):"
-  git status --short 2>/dev/null || echo "n/a"
+  echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "node: $(node -v 2>&1 || echo missing)"
+  echo "pnpm: $(pnpm -v 2>&1 || echo missing)"
+  echo "git branch: $(git rev-parse --abbrev-ref HEAD 2>&1 || echo n/a)"
+  echo "--- git status --short (dirty work shows here) ---"
+  git status --short 2>&1 || true
+  echo "--- last 15 commits ---"
+  git log --oneline -15 2>&1 || true
 } >> "$OUT"
 
-section "00 PACKAGE / BUILD CONFIG"
-for f in package.json pnpm-workspace.yaml .npmrc .nvmrc .pnpmfile.cjs \
-         apps/web/package.json apps/web/tsconfig.json apps/web/vitest.config.ts apps/web/eslint.config.mjs \
-         apps/web/next.config.ts apps/web/components.json \
-         apps/api/package.json apps/api/tsconfig.json apps/api/vitest.config.ts apps/api/eslint.config.mjs \
-         packages/contracts/package.json packages/contracts/tsconfig.json \
-         packages/visualizer-core/package.json packages/visualizer-core/tsconfig.json packages/visualizer-core/vitest.config.ts \
-         packages/db/package.json .github/workflows/ci.yml; do add_file "$f"; done
-
-section "01 R2: VISUALIZER ENGINE STORE + UI (loadScriptText, ScriptDrawer, SavedWork, Panel, Transport)"
-add_dir "$VIZ/engine"
-for f in ScriptDrawer SavedWork VisualizerPanel TransportBar PlayerChrome LazyScriptEditor ScriptEditor \
-         ExamplesMenu MessageDock scriptFile inlineCode describe hotkeys useTransportHotkeys index; do
-  for ext in tsx ts; do add_file "$VIZ/ui/$f.$ext"; done
+# ---- 3. Root and manifests ----
+sep "ROOT AND PACKAGE MANIFESTS"
+for f in package.json pnpm-workspace.yaml .nvmrc .npmrc .pnpmfile.cjs docker-compose.yml \
+         .github/workflows/ci.yml \
+         apps/web/package.json apps/web/tsconfig.json apps/web/vitest.config.ts \
+         apps/web/next.config.ts apps/web/eslint.config.mjs apps/web/components.json \
+         apps/api/package.json apps/api/tsconfig.json apps/api/vitest.config.ts \
+         apps/api/tsup.config.ts apps/api/eslint.config.mjs \
+         packages/analysis/package.json packages/contracts/package.json \
+         packages/db/package.json packages/visualizer-core/package.json \
+         packages/visualizer-core/vitest.config.ts; do
+  add_file "$f"
 done
-for f in $VIZ/ui/*.test.ts $VIZ/ui/*.test.tsx; do [[ -f "$f" ]] && add_file "$f"; done
-add_file "$VIZ/ui/icons.tsx"
-add_file "$VIZ/ui/theme.ts"
-add_dir "$VIZ/script"
-add_file "$VIZ/canvas/VisualizerCanvas.tsx"
-add_file "$VIZ/canvas/runtime.ts"
-add_file "$VIZ/core/index.ts"
-add_file "$VIZ/core/types.ts"
-add_file "$VIZ/core/registry.ts"
 
-section "02 R4: FORGE RUNTIME (visualizer-core) + SANDBOX HOST (web)"
-add_dir "$CORE/forge"
-add_file "$CORE/index.ts"
-add_file "$CORE/analyze.ts"
-add_file "$CORE/script/compile.ts"
-add_file "$CORE/script/schema.ts"
-add_file "$CORE/script/parse.ts"
-add_file "$CORE/script/normalize.ts"
-add_dir "$WEB/lib/forge"
+# ---- 4. Library checks (read-only) ----
+sep "INSTALLED LIBRARY CHECKS"
+{
+  for pkg in @monaco-editor/react monaco-editor zustand immer; do
+    d="apps/web/node_modules/$pkg"
+    if [ -d "$d" ]; then
+      echo "$pkg: installed, version $(grep -m1 '"version"' "$d/package.json" | tr -d ' ,')"
+    else
+      echo "$pkg: NOT found in apps/web/node_modules"
+    fi
+  done
+  if [ -d apps/web/node_modules/@monaco-editor/react/dist ]; then
+    echo "DiffEditor mentions in @monaco-editor/react types:"
+    grep -rho "DiffEditor[A-Za-z]*" apps/web/node_modules/@monaco-editor/react/dist/*.d.ts 2>/dev/null | sort | uniq -c || true
+  fi
+} >> "$OUT"
 
-section "03 WORKSPACE STATE / useVisualize / API CLIENT"
-add_dir "$WEB/lib/workspace"
-add_dir "$WEB/lib/api"
-add_dir "$WEB/lib/query"
-add_dir "$WEB/lib/assistant"
-add_dir "$WEB/lib/auth"
-add_dir "$WEB/lib/share"
-for f in featureFlags featureStatus utils types async reducedMotion productFacts site; do add_file "$WEB/lib/$f.ts"; done
-
-section "04 R5: CONTRACTS (forge, inputs, visualizations, limits, errors, routes, registry, capabilities, shares)"
-for f in forge forge-inputs forge-inputs.test visualizations visualizations.test limits errors routes registry \
-         capabilities shares common index openapi stored-results; do add_file "$CON/$f.ts"; done
-
-section "05 R5: API (generate-forge pipeline, prompts, services, routes, persistence, serializers, quota)"
-for f in prompts/forge.prompt.ts prompts/forge.prompt.test.ts prompts/visualize.prompt.ts \
-         services/forge-generate.service.ts services/forge-generate.service.test.ts \
-         services/forge/static-check.ts services/forge/static-check.test.ts services/forge/evaluate.ts \
-         services/visualization-generate.service.ts services/visualization-generate.service.test.ts \
-         services/visualization.service.ts services/visualization.service.forge.test.ts \
-         services/quota.service.ts services/ai.service.ts services/ai-usage.service.ts \
-         services/script.service.ts services/public-share.service.ts services/public-share.forge.test.ts \
-         services/share.service.ts services/lib/ai-output.ts services/lib/layered-cache.ts \
-         utils/ai-cache-keys.ts utils/capabilities.ts \
-         controllers/visualization.controller.ts controllers/share.controller.ts \
-         routes/visualizations.ts routes/visualizations.forge.test.ts routes/share.ts routes/shares.ts routes/openapi.ts \
-         validation/visualization.ts validation/share.ts \
-         repositories/visualization.repository.ts repositories/visualization.repository.forge.test.ts \
-         repositories/share.repository.ts \
-         serializers/visualization.ts serializers/visualization.forge.test.ts serializers/share.ts \
-         middleware/rate-limit.ts app.ts; do add_file "$API/$f"; done
-
-section "06 PERSISTENCE: PRISMA"
+# ---- 5. Database ----
+sep "PRISMA SCHEMA, MIGRATIONS, SEED"
 add_file packages/db/prisma/schema.prisma
-add_dir packages/db/prisma/migrations/20261129000000_r5_visualization_forge
+add_file packages/db/prisma/seed.ts
+add_file packages/db/prisma/verify-phase5.ts
+add_file packages/db/src/index.ts
+{
+  echo
+  echo "--- migrations directory ---"
+  ls -1 packages/db/prisma/migrations 2>&1 || true
+} >> "$OUT"
+for f in packages/db/prisma/migrations/20261104144224_phase5_data_model/migration.sql \
+         packages/db/prisma/migrations/20261116000000_phase1_foundation/migration.sql \
+         packages/db/prisma/migrations/20261127000000_r1_drop_forge/migration.sql \
+         packages/db/prisma/migrations/20261129000000_r5_visualization_forge/migration.sql \
+         packages/db/prisma/migration_lock.toml; do
+  add_file "$f"
+done
 
-section "07 PUBLIC SHARE + LIBRARY EMBED + PAGES"
-add_dir "$WEB/components/share"
-add_file "$WEB/app/s/[shareId]/page.tsx"
-add_file "$WEB/app/s/[shareId]/layout.tsx"
-add_file "$WEB/app/algos/page.tsx"
-add_file "$WEB/app/algos/[slug]/page.tsx"
-add_file "$WEB/app/visualizer/page.tsx"
-add_file "$WEB/app/dashboard/page.tsx"
+# ---- 6. Contracts and analysis package ----
+sep "CONTRACTS AND ANALYSIS PACKAGE"
+for f in packages/contracts/src/{analysis,visualizations,forge,forge-inputs,stored-results,shares,limits,registry,routes,errors,explain,capabilities,common,index,openapi,users}.ts \
+         packages/contracts/src/{visualizations,forge-inputs,forge-repair,analysis-schemas.smoke}.test.ts \
+         packages/analysis/src/index.ts packages/analysis/src/schema.ts; do
+  add_file "$f"
+done
 
-section "08 DASHBOARD / ANALYSIS INTEGRATION POINTS"
-for f in DashBoard FeaturePanel Toolbar TitleBar WorkspaceEditor ShareModal AiChatDrawer; do add_file "$WEB/components/DashBoard/$f.tsx"; done
+# ---- 7. API: prompts, services, repos, serializers, routes ----
+sep "API: ANALYSIS, VISUALIZATION, SHARE, PROMPTS"
+for f in apps/api/src/prompts/{analysis.prompt,assistant.prompt,forge.prompt,visualize.prompt}.ts \
+         apps/api/src/services/{analysis.service,ai.service,visualization.service,visualization-generate.service,forge-generate.service,public-share.service,share.service,script.service,quota.service,capabilities.service,explanation-session.service}.ts \
+         apps/api/src/services/lib/{ai-output,cache-version,layered-cache,share-cache}.ts \
+         apps/api/src/services/providers/{ai-provider,gemini.provider,provider-factory,provider-factory.test}.ts \
+         apps/api/src/repositories/{analysis,visualization,share,ai-usage}.repository.ts \
+         apps/api/src/serializers/{analysis,visualization,share,dates}.ts \
+         apps/api/src/controllers/{analysis,visualization,share}.controller.ts \
+         apps/api/src/routes/{analysis,visualizations,share,shares}.ts \
+         apps/api/src/validation/{analysis,visualization,share,common,code-limits.test}.ts \
+         apps/api/src/utils/ai-cache-keys.ts apps/api/src/utils/capabilities.ts \
+         apps/api/src/test-fixtures/scripts.ts \
+         apps/api/src/app.ts apps/api/src/config/env.ts \
+         apps/api/scripts/eval-forge.ts apps/api/scripts/eval-visualize.ts; do
+  add_file "$f"
+done
 
-section "09 UI PRIMITIVES (for InputPanel conventions)"
-add_dir "$WEB/components/ui"
-add_file "$WEB/components/CodeEditor/CodeEditor.tsx"
-add_file "$WEB/app/globals.css"
-add_file apps/web/tailwind.config.ts
+# ---- 8. Web: dashboard, editor, visualizer UI, workspace ----
+sep "WEB: DASHBOARD, EDITOR, WORKSPACE, VISUALIZER UI"
+D=apps/web/src/components/DashBoard
+for f in $D/{Analysis,AnalysisFeature,analysis-history,AnalysisHistoryFeature,DashBoard,DashboardGate,Toolbar,TitleBar,AiChatDrawer,WorkspaceEditor,FeaturePanel,Markdown,ShareModal,Setting,SampleAnalysis,SampleHistory,Resize,CodeSizeBadge}.tsx \
+         apps/web/src/components/share/SharedView.tsx \
+         apps/web/src/components/CodeEditor/{CodeEditor.tsx,constants.ts,types.ts,index.ts,lib/monacoTheme.ts,lib/formatters.ts,lib/pythonProvider.ts,EditorToolbar.tsx,EditorStatusBar.tsx} \
+         apps/web/src/app/dashboard/page.tsx "apps/web/src/app/dashboard/[id]/page.tsx" \
+         "apps/web/src/app/s/[shareId]/page.tsx" "apps/web/src/app/s/[shareId]/layout.tsx" \
+         apps/web/src/app/visualizer/page.tsx apps/web/src/app/layout.tsx; do
+  add_file "$f"
+done
+V=apps/web/src/components/visualizers/ui
+for f in $V/{SavedWork,VisualizerPanel,TransportBar,PlayerChrome,ScriptDrawer,ScriptEditor,LazyScriptEditor,InputPanel,ForgeBadge,ExamplesMenu,index}.ts* \
+         $V/{SavedWork,ScriptDrawer,ScriptDrawer.forge,TransportBar,TransportBar.fidelity,InputPanel,ExamplesMenu}.test.ts; do
+  add_file "$f"
+done
+W=apps/web/src/lib
+for f in $W/workspace/*.ts $W/forge/*.ts $W/assistant/*.ts $W/api/*.ts $W/query/*.ts* \
+         $W/navEvents.ts $W/analysisStatus.ts $W/types.ts $W/share/target.ts \
+         $W/auth/featureState.ts $W/auth/useFeatureState.ts $W/featureFlags.ts $W/featureStatus.ts \
+         $W/productFacts.ts $W/complexity.ts $W/utils.ts; do
+  add_file "$f"
+done
+for f in apps/web/src/components/visualizers/engine/{store,instance,controller,types}.ts \
+         apps/web/src/components/visualizers/script/{compile,storage,index}.ts \
+         apps/web/src/hooks/*.ts; do
+  add_file "$f"
+done
 
-section "10 EXISTING TESTS (web smoke, store tests)"
-add_file "$WEB/smoke.test.ts"
-add_file "$VIZ/engine/store.test.ts"
+# ---- 9. Discovery by symbol (call sites and importers) ----
+sep "DISCOVERED FILES (symbol search across apps/ and packages/)"
+SYMS='NAV_EVENT|useVisualize|runAnalysis|startRun|openAnalysis|useWorkspaceDraft|insertIntoEditor|AIChatDrawer|AiChatDrawer|ResultsScreen|isExplainerOpen|DiffEditor|analysisId|ANALYSIS_PROMPT_VERSION|BreakdownSchema|parseStoredAnalysisResult|SavedWork|savedVisualization|useForge|from "zustand|from '"'"'zustand|window\.confirm'
+list_sources | xargs -0 grep -lE -- "$SYMS" 2>/dev/null | sort -u > "$TMP/discovered.txt" || true
+while IFS= read -r f; do
+  [ -n "$f" ] && add_file "$f"
+done < "$TMP/discovered.txt"
 
-section "11 DISCOVERY GREPS (symbols R6 depends on)"
-grep_sym() {
-  printf '\n--- grep: %s ---\n' "$1" >> "$OUT"
-  grep -rnE "$1" apps packages --include='*.ts' --include='*.tsx' --include='*.json' --include='*.prisma' \
-    --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist --exclude-dir=coverage 2>/dev/null \
-    | grep -v 'opMeta.generated' | head -n 120 >> "$OUT" || true
-}
-for s in 'loadScriptText' 'scriptText' 'runForge' 'scriptFromEntries' 'validateForgeInputs' 'useForge' \
-         'generateForge|generate-forge|generateForgeRequest|GenerateForge' 'forgeCode|inputSpec' \
-         'savedVisualization' 'showVisualize' 'registerRunner|parkPlayback' 'from "zustand|from .zustand' \
-         'ForgeInputSpec|ForgeInputField|ForgeLimit|ForgeError' 'previous\??:' 'rateLimit: ?"ai"|reserve\(.*visualize' \
-         'createVisualizer\(' 'useVisualize'; do grep_sym "$s"; done
+# Related tests by path.
+list_sources | tr '\0' '\n' | grep -E '\.test\.tsx?$' | grep -Ei 'analy|visualiz|workspace|forge|share|assistant|explain|saved|history|prompt|serializ' | sort -u > "$TMP/tests.txt" || true
+while IFS= read -r f; do
+  [ -n "$f" ] && add_file "$f"
+done < "$TMP/tests.txt"
 
-printf '\n--- dependency check: zustand / acorn / @base-ui / radix / lucide ---\n' >> "$OUT"
-grep -nE '"(zustand|acorn|@base-ui[^"]*|@radix-ui/[^"]*|lucide-react|@testing-library/[^"]*|jsdom|vitest|@tanstack/react-query)"' \
-  apps/web/package.json apps/api/package.json packages/*/package.json >> "$OUT" 2>/dev/null || true
+# ---- 10. Symbol index with line numbers ----
+sep "SYMBOL INDEX (file:line for each key symbol)"
+for s in NAV_EVENT useVisualize runAnalysis startRun openAnalysis useWorkspaceDraft insertIntoEditor \
+         AIChatDrawer AiChatDrawer ResultsScreen isExplainerOpen DiffEditor analysisId \
+         ANALYSIS_PROMPT_VERSION parseStoredAnalysisResult "window.confirm"; do
+  {
+    echo
+    echo "--- $s ---"
+    list_sources | xargs -0 grep -nF -- "$s" 2>/dev/null | grep -v '^r7-code-dump' || echo "(no matches)"
+  } >> "$OUT"
+done
 
-section "12 REPOSITORY TREE (src only, no generated/vendor)"
-find apps packages -type f "${EXCLUDES[@]}" \( -path '*/src/*' -o -path '*/prisma/*' \) | LC_ALL=C sort >> "$OUT"
+# ---- 11. Tree of relevant folders ----
+sep "FILE TREE OF RELEVANT FOLDERS"
+for d in apps/web/src/components/DashBoard apps/web/src/lib apps/api/src/services apps/api/src/prompts packages/contracts/src packages/analysis/src; do
+  {
+    echo "--- $d ---"
+    find "$d" -type f -not -path '*/node_modules/*' | sort
+  } >> "$OUT"
+done
 
-section "13 MISSING FILES (expected but not found)"
-if [[ -s "$MISSING" ]]; then LC_ALL=C sort -u "$MISSING" >> "$OUT"; else echo "(none)" >> "$OUT"; fi
+# ---- 12. Missing and skipped ----
+sep "MISSING FILES AND UNRESOLVED ITEMS"
+{
+  echo "Files I looked for that do not exist:"
+  if [ -s "$MISSING" ]; then sort -u "$MISSING"; else echo "(none)"; fi
+  echo
+  echo "Files skipped on purpose (secret pattern or binary):"
+  if [ -s "$SKIPPED" ]; then sort -u "$SKIPPED"; else echo "(none)"; fi
+} >> "$OUT"
 
-echo "Collected $(wc -l < "$SEEN" | tr -d ' ') files, $(sort -u "$MISSING" | wc -l | tr -d ' ') missing."
-echo "Output: $OUT ($(wc -c < "$OUT" | tr -d ' ') bytes)"
-echo "Missing list is in section 13 of the dump."
+sep "SUMMARY"
+{
+  echo "files included: $(wc -l < "$SEEN")"
+  echo "files missing:  $(sort -u "$MISSING" | wc -l)"
+  echo "dump size:      $(wc -c < "$OUT") bytes"
+} >> "$OUT"
+
+echo "Done. Wrote $OUT"
+echo "included: $(wc -l < "$SEEN") files | missing: $(sort -u "$MISSING" | wc -l) | size: $(wc -c < "$OUT") bytes"

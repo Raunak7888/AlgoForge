@@ -121,6 +121,7 @@ model Analysis {
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visualizations Visualization[]
 
   @@index([userId, createdAt])
   @@index([userId, language, createdAt])
@@ -176,6 +177,8 @@ model Visualization {
   forgeCode    String?  @map("forge_code")
   inputSpec    Json?    @map("input_spec")
   inputs       Json?
+  // R7: the analysis this visualization's code came from. Deleting the analysis keeps the visualization.
+  analysisId   String?  @map("analysis_id")
   structures   Json     @default("[]")
   stepCount    Int      @default(0) @map("step_count")
   schemaVersion Int     @default(1) @map("schema_version")
@@ -186,9 +189,11 @@ model Visualization {
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   forkedFrom Visualization?  @relation("VisualizationFork", fields: [forkedFromId], references: [id], onDelete: SetNull)
   forks      Visualization[] @relation("VisualizationFork")
+  analysis   Analysis?       @relation(fields: [analysisId], references: [id], onDelete: SetNull)
 
   @@index([userId, updatedAt])
   @@index([forkedFromId])
+  @@index([analysisId])
   @@map("visualizations")
 }
 

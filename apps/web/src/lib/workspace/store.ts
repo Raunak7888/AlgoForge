@@ -47,6 +47,8 @@ export interface RunState {
   /** Epoch ms after which trying again can work (quota windows). */
   retryAt: number | null;
   startedAt: number | null;
+  /** R7: the exact code that was analyzed (never the optimized code). Null for a result that came without code. */
+  code: string | null;
 }
 
 export const IDLE_RUN: RunState = {
@@ -60,6 +62,7 @@ export const IDLE_RUN: RunState = {
   errorCode: null,
   retryAt: null,
   startedAt: null,
+  code: null,
 };
 
 export interface RunFailure {
@@ -93,6 +96,18 @@ export interface ForgeMetadata {
 /** "forge": recorded by running ForgeCode. "simulated": the AI wrote the script directly (the fallback). */
 export type VisualizationMode = "forge" | "simulated";
 
+/** R7: the code and language an analysis, or a visualization of it, works on. */
+export interface AnalyzedSource {
+  code: string;
+  language: AnalysisLanguage;
+}
+
+/** R7: "Visualize this code" in an analysis report leaves this for the Visualizer tab to run. It expires, so a stale request never starts later. */
+export interface VisualizeRequest extends AnalyzedSource {
+  at: number;
+}
+export const VISUALIZE_REQUEST_TTL_MS = 15_000;
+
 export interface WorkspaceStore {
   language: AnalysisLanguage;
   codes: Record<AnalysisLanguage, string>;
@@ -108,12 +123,14 @@ export interface WorkspaceStore {
   /** The ForgeCode behind the script on the canvas (null = a manual, opened or simulated script). */
   forge: ForgeMetadata | null;
   visualizationMode: VisualizationMode | null;
+  /** R7: a "Visualize this code" request waiting for the Visualizer tab. */
+  visualizeRequest: VisualizeRequest | null;
 
   setCode: (code: string) => void;
   restoreDraft: (draft: { language: AnalysisLanguage; codes: Record<AnalysisLanguage, string>; updatedAt: number }) => void;
   setLanguage: (language: AnalysisLanguage) => void;
   openAnalysis: (analysis: OpenedAnalysis) => void;
-  startRun: () => void;
+  startRun: (source?: AnalyzedSource) => void;
   finishRun: (done: Omit<OpenedAnalysis, "code">) => void;
   failRun: (failure: RunFailure) => void;
   resetRun: () => void;
@@ -121,6 +138,10 @@ export interface WorkspaceStore {
   selectAnalysis: (id: string | null) => void;
   setSavedVisualization: (v: SavedVisualizationRef | null) => void;
   setForge: (forge: ForgeMetadata | null, mode: VisualizationMode | null) => void;
+  /** R7: false when an unexpired request is already waiting (repeated clicks do nothing). */
+  requestVisualize: (source: AnalyzedSource) => boolean;
+  /** R7: returns the waiting request and clears it. Null when there is none or it expired. */
+  takeVisualizeRequest: () => VisualizeRequest | null;
   reset: () => void;
 }
 
@@ -133,12 +154,14 @@ const initial = () => ({
   savedVisualization: null as SavedVisualizationRef | null,
   forge: null as ForgeMetadata | null,
   visualizationMode: null as VisualizationMode | null,
+  visualizeRequest: null as VisualizeRequest | null,
   draftAt: null as number | null,
 });
 
-const completed = (a: Omit<OpenedAnalysis, "code">): RunState => ({
+const completed = (a: Omit<OpenedAnalysis, "code">, code: string | null): RunState => ({
   ...IDLE_RUN,
   status: "completed",
+  code,
   analysisId: a.id,
   language: a.language,
   title: a.title,
@@ -146,7 +169,7 @@ const completed = (a: Omit<OpenedAnalysis, "code">): RunState => ({
   unreadable: a.result === null,
 });
 
-export const useWorkspace = create<WorkspaceStore>()((set) => ({
+export const useWorkspace = create<WorkspaceStore>()((set, get) => ({
   ...initial(),
 
   setCode: (code) => set((s) => ({ codes: { ...s.codes, [s.language]: code }, draftAt: Date.now() })),
@@ -156,21 +179,40 @@ export const useWorkspace = create<WorkspaceStore>()((set) => ({
   openAnalysis: (a) =>
     set((s) => ({
       language: a.language,
-      codes: { ...s.codes, [a.language]: a.code },
+      codes: a.code === "" ? s.codes : { ...s.codes, [a.language]: a.code },
       lastOpenedId: a.id,
       draftAt: Date.now(),
-      run: completed(a),
+      run: completed(a, a.code === "" ? null : a.code),
     })),
 
-  startRun: () => set((s) => ({ run: { ...IDLE_RUN, status: "running", language: s.language, startedAt: Date.now() } })),
-  finishRun: (done) => set({ run: completed(done) }),
+  startRun: (source) =>
+    set((s) => {
+      const language = source?.language ?? s.language;
+      const code = source?.code ?? s.codes[language];
+      return { run: { ...IDLE_RUN, status: "running", language, code, startedAt: Date.now() } };
+    }),
+  finishRun: (done) => set((s) => ({ run: completed(done, s.run.code) })),
   failRun: (failure) =>
-    set((s) => ({ run: { ...IDLE_RUN, status: "error", language: s.run.language, error: failure.message, errorCode: failure.code, retryAt: failure.retryAt } })),
+    set((s) => ({
+      run: { ...IDLE_RUN, status: "error", language: s.run.language, code: s.run.code, error: failure.message, errorCode: failure.code, retryAt: failure.retryAt },
+    })),
   resetRun: () => set({ run: IDLE_RUN }),
 
   selectAnalysis: (id) => set({ selectedAnalysisId: id }),
   setSavedVisualization: (v) => set({ savedVisualization: v }),
   setForge: (forge, mode) => set({ forge, visualizationMode: mode }),
+  requestVisualize: (source) => {
+    const waiting = get().visualizeRequest;
+    if (waiting !== null && Date.now() - waiting.at < VISUALIZE_REQUEST_TTL_MS) return false;
+    set({ visualizeRequest: { code: source.code, language: source.language, at: Date.now() } });
+    return true;
+  },
+  takeVisualizeRequest: () => {
+    const request = get().visualizeRequest;
+    if (request === null) return null;
+    set({ visualizeRequest: null });
+    return Date.now() - request.at < VISUALIZE_REQUEST_TTL_MS ? request : null;
+  },
   forgetAnalysis: (id) =>
     set((s) => {
       const patch: Partial<WorkspaceStore> = {};

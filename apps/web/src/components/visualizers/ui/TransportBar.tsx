@@ -29,6 +29,7 @@ import { ForgeBadge, type Fidelity } from "./ForgeBadge";
 import { HOTKEY_HELP } from "./hotkeys";
 import { useFeatureState } from "@/lib/auth";
 import { useVisualize } from "../../../lib/workspace/VisualizerApi";
+import { useWorkspace } from "@/lib/workspace/store";
 
 
 const MAX_ALL_TICKS = 200;
@@ -82,13 +83,28 @@ export type TransportOptions = {
 export function TransportBar({ store = visualizer, options }: { store?: StoreApi<VisualizerStore>; options: TransportOptions }) {
     const t = useStore(store, (s) => s.transport);
     const compiled = useStore(store, (s) => s.compiled);
-    const { visualize, loading, error, warning } = useVisualize(store);
+    const { visualize, visualizeCode, loading, error, warning } = useVisualize(store);
     // No AI on the server: the button is disabled with a reason and never starts a request that would answer 503.
     // Guests stay enabled (the click opens the sign-in prompt).
     const visualizeState = useFeatureState("visualize", { uiReady: true });
     const visualizeUnavailable = visualizeState === "unavailable" || visualizeState === "preview";
     const visualizeBlocked = visualizeUnavailable || visualizeState === "loading";
     const showVisualize = options.showVisualize ?? true;
+    // R7: "Visualize this code" in an analysis report leaves a request in the workspace and switches to this tab.
+    // It runs here, through the same hook as the button, so loading, errors and warnings show next to the controls.
+    useEffect(() => {
+        if (!showVisualize || !visualizeCode) return;
+        if (visualizeUnavailable) {
+            useWorkspace.getState().takeVisualizeRequest(); // this server offers no visualization: drop it, never call the API
+            return;
+        }
+        if (visualizeBlocked) return; // still checking what the server can do: the request waits (it expires)
+        const id = setTimeout(() => {
+            const request = useWorkspace.getState().takeVisualizeRequest();
+            if (request) void visualizeCode({ code: request.code, language: request.language });
+        }, 0);
+        return () => clearTimeout(id);
+    }, [showVisualize, visualizeCode, visualizeUnavailable, visualizeBlocked]);
     const act = () => store.getState();
     const dragging = useRef(false);
 

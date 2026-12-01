@@ -13,6 +13,7 @@ import { cancelScheduledForge } from "@/lib/forge/detach";
 import { restoreForge } from "@/lib/forge/rerun";
 import { useForge } from "@/lib/forge/store";
 import { STARTER_CODE, useWorkspace } from "@/lib/workspace/store";
+import { analysisIdFor } from "@/lib/workspace/analysis-actions";
 import { btn, inputCls } from "../shared/styles";
 import type { ScriptApi } from "./ScriptDrawer";
 
@@ -126,7 +127,9 @@ export function SavedWork({ api }: { api: ScriptApi }) {
             const script = apiRef.current.text;
             if (script.trim() === "") throw new NoteError("Write or load a script first.");
             const source = readSource();
-            const body = { title: name, script, ...(source ?? {}) };
+            // R7: the link to the source analysis is sent only while the code being saved is exactly the analyzed code.
+            const analysisId = analysisIdFor(source);
+            const body = { title: name, script, ...(source ?? {}), ...(analysisId ? { analysisId } : {}) };
             // R5: the ForgeCode travels with the script it produced. A script edited since then has no ForgeCode.
             const generated = useWorkspace.getState().forge;
             const forge = generated !== null && generated.script === script ? generated : null;

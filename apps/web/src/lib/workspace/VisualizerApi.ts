@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StoreApi } from "zustand/vanilla";
-import { checkRunnableCode, type ForgeInputSpec, type GenerateForgeResponse } from "@algoforge/contracts";
+import { checkRunnableCode, type AnalysisLanguage, type ForgeInputSpec, type GenerateForgeResponse } from "@algoforge/contracts";
 import { scriptFromEntries } from "@algoforge/visualizer-core";
 import { cancelScheduledForge } from "@/lib/forge/detach";
 import { runForge } from "@/lib/forge/sandbox";
@@ -34,6 +34,12 @@ function describe(error: unknown): string {
 function readEditor() {
     const { language, codes } = useWorkspace.getState();
     return { code: codes[language] ?? "", language };
+}
+
+/** The code and language a visualization is made from: the editor's, or the analyzed code of an analysis report. */
+export interface VisualizeSource {
+    code: string;
+    language: AnalysisLanguage;
 }
 
 /** What the service returned: the script text and how many of its operations the compiler rejected. */
@@ -119,21 +125,23 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
         };
     }, []);
 
-    const visualize = useCallback(async () => {
+    const run = useCallback(async (source: VisualizeSource, fallback: boolean) => {
         if (status === "loading") return;
         if (status !== "authed") {
             openLoginModal({ message: "Sign in to turn your code into a visualization." });
             return;
         }
 
-        const { code, language } = readEditor();
+        // R7: one request at a time. A repeated click or request while one is running does nothing.
+        if (abort.current !== null) return;
+
+        const { code, language } = source;
         const check = checkRunnableCode(code);
         if (!check.ok) {
             setError(check.message);
             return;
         }
 
-        abort.current?.abort();
         const ctl = new AbortController();
         abort.current = ctl;
         setLoading(true);
@@ -152,6 +160,8 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
             } catch (forgeError) {
                 if ((forgeError as Error).name === "AbortError" || ctl.signal.aborted) throw forgeError;
                 if (forgeError instanceof ForgeFlowError && !forgeError.fallback) throw new VisualizeError(forgeError.message);
+                // R7: no automatic AI-simulated fallback for the code of an analysis report. The error is shown.
+                if (!fallback) throw new VisualizeError(forgeError instanceof Error ? forgeError.message : "The code could not be executed for this visualization.");
                 const reason = forgeError instanceof Error ? forgeError.message : "unknown error";
                 // Never swallowed: logged for developers and explained to the person.
                 console.warn("[visualize] ForgeCode failed; falling back to the AI-simulated visualization.", forgeError);
@@ -195,5 +205,10 @@ export function useVisualize(store: StoreApi<VisualizerStore> = visualizer) {
         }
     }, [store, status, openLoginModal]);
 
-    return { visualize, loading, error, warning };
+    /** The Visualize button: the code in the editor (R5 behaviour, including its AI-simulated fallback). */
+    const visualize = useCallback(() => run(readEditor(), true), [run]);
+    /** R7: the code of an analysis report. If the ForgeCode path fails there is no simulated fallback. */
+    const visualizeCode = useCallback((source: VisualizeSource) => run(source, false), [run]);
+
+    return { visualize, visualizeCode, loading, error, warning };
 }

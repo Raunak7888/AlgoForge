@@ -8,6 +8,8 @@ vi.mock("../repositories/visualization.repository", () => ({
   visualizationRepository: { create: m.create, countByUser: m.count, findOneByUser: m.findOne, updateByUser: m.update },
 }));
 
+vi.mock("../repositories/analysis.repository", () => ({ analysisRepository: { findOneByUser: vi.fn(async () => null) } }));
+
 import { visualizationService } from "./visualization.service";
 
 const base = { title: "t", script: CLEAN_SCRIPT };

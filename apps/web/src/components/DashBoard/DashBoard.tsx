@@ -15,6 +15,7 @@ import { NAV_EVENT, readDashboardParams } from "@/lib/navEvents";
 import { shareHintFor, targetForFeature } from "@/lib/share/target";
 import { useWorkspace } from "@/lib/workspace/store";
 import { useWorkspaceDraft } from "@/lib/workspace/useWorkspaceDraft";
+import { useUiStore } from "@/lib/ui/store";
 
 export type FeatureType = "analysis" | "visualizer" | "history";
 const FEATURE_LABEL: Record<FeatureType, string> = { analysis: "Analysis", visualizer: "Visualizer", history: "History" };
@@ -23,7 +24,8 @@ export default function AlgoforgeDashboard() {
     const [splitPct, setSplitPct] = useState<number>(SPLIT.default);
     const [hydrated, setHydrated] = useState(false);
     const [activeFeature, setActiveFeature] = useState<FeatureType>("analysis");
-    const [isExplainerOpen, setExplainerOpen] = useState(false);
+    const assistantOpen = useUiStore((s) => s.assistantOpen);
+    const closeAssistant = useUiStore((s) => s.closeAssistant);
     const [isShareOpen, setShareOpen] = useState(false);
 
     const containerRef = useRef<HTMLElement | null>(null);
@@ -90,12 +92,12 @@ export default function AlgoforgeDashboard() {
                     </motion.section>
 
                     <motion.div className="flex flex-col ml-1 overflow-hidden border-primary-foreground/30! border rounded-2xl " initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                        <Toolbar activeFeature={activeFeature} setActiveFeature={setActiveFeature} openAI={() => setExplainerOpen(true)} openShare={() => setShareOpen(true)} />
+                        <Toolbar activeFeature={activeFeature} setActiveFeature={setActiveFeature} openShare={() => setShareOpen(true)} />
                     </motion.div>
                 </main>
 
                 {/* Outside <main>: it is a side panel, not part of the main content. */}
-                <AIChatDrawer open={isExplainerOpen} onClose={() => setExplainerOpen(false)} />
+                <AIChatDrawer open={assistantOpen} onClose={closeAssistant} />
                 <ShareModal isOpen={isShareOpen} onClose={() => setShareOpen(false)} target={shareTarget} emptyHint={shareHintFor(activeFeature)} />
             </TooltipProvider>
         </div>

@@ -14,6 +14,7 @@ import { useAuth, useFeatureState } from "@/lib/auth";
 import { useExplainSessions } from "@/lib/query";
 import { queryKeys } from "@/lib/query/keys";
 import { useWorkspace } from "@/lib/workspace/store";
+import { useUiStore } from "@/lib/ui/store";
 import { Markdown } from "./Markdown";
 
 const MIN_WIDTH = 320;
@@ -174,6 +175,21 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
         el.style.height = "auto";
         el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
     };
+
+    // R7: text sent from elsewhere ("Ask AI" on an analysis finding) lands in the input. It is never sent automatically,
+    // an unsent message is never overwritten (the new text goes below it), and the text is consumed so it cannot return.
+    const prefill = useUiStore((s) => s.assistantPrefill);
+    useEffect(() => {
+        if (!open || prefill === null) return;
+        const text = useUiStore.getState().consumeAssistantPrefill();
+        if (text === null) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot text from the shared store into local input state
+        setInput((current) => (current.trim() === "" ? text : `${current.replace(/\s+$/, "")}\n\n${text}`));
+        requestAnimationFrame(() => {
+            resizeTextarea();
+            textareaRef.current?.focus();
+        });
+    }, [open, prefill]);
 
     // ── chat ──
     const send = async (text: string) => {

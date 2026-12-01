@@ -47,6 +47,7 @@
 │   │   │   ├── prompts
 │   │   │   │   ├── analysis.prompt.ts
 │   │   │   │   ├── assistant.prompt.ts
+│   │   │   │   ├── forge.prompt.repair.test.ts
 │   │   │   │   ├── forge.prompt.test.ts
 │   │   │   │   ├── forge.prompt.ts
 │   │   │   │   ├── visualize.prompt.test.ts
@@ -118,6 +119,7 @@
 │   │   │   │   │   ├── evaluate.ts
 │   │   │   │   │   ├── static-check.test.ts
 │   │   │   │   │   ├── static-check.ts
+│   │   │   │   ├── forge-generate.repair.test.ts
 │   │   │   │   ├── forge-generate.service.test.ts
 │   │   │   │   ├── forge-generate.service.ts
 │   │   │   │   ├── lib
@@ -417,14 +419,18 @@
 │   │   │   │   │   │   ├── describe.ts
 │   │   │   │   │   │   ├── ExamplesMenu.test.ts
 │   │   │   │   │   │   ├── ExamplesMenu.tsx
+│   │   │   │   │   │   ├── ForgeBadge.tsx
 │   │   │   │   │   │   ├── hotkeys.ts
 │   │   │   │   │   │   ├── icons.tsx
 │   │   │   │   │   │   ├── index.ts
 │   │   │   │   │   │   ├── inlineCode.ts
+│   │   │   │   │   │   ├── InputPanel.test.ts
+│   │   │   │   │   │   ├── InputPanel.tsx
 │   │   │   │   │   │   ├── LazyScriptEditor.tsx
 │   │   │   │   │   │   ├── MessageDock.tsx
 │   │   │   │   │   │   ├── PlayerChrome.tsx
 │   │   │   │   │   │   ├── SavedWork.tsx
+│   │   │   │   │   │   ├── ScriptDrawer.forge.test.ts
 │   │   │   │   │   │   ├── ScriptDrawer.test.ts
 │   │   │   │   │   │   ├── ScriptDrawer.tsx
 │   │   │   │   │   │   ├── ScriptEditor.tsx
@@ -432,6 +438,7 @@
 │   │   │   │   │   │   ├── scriptFile.ts
 │   │   │   │   │   │   ├── theme.ts
 │   │   │   │   │   │   ├── ThemeToggle.tsx
+│   │   │   │   │   │   ├── TransportBar.fidelity.test.ts
 │   │   │   │   │   │   ├── TransportBar.test.ts
 │   │   │   │   │   │   ├── TransportBar.tsx
 │   │   │   │   │   │   ├── useTransportHotkeys.ts
@@ -472,12 +479,19 @@
 │   │   │   │   ├── featureStatus.ts
 │   │   │   │   ├── fonts.ts
 │   │   │   │   ├── forge
+│   │   │   │   │   ├── detach.ts
+│   │   │   │   │   ├── fields.test.ts
+│   │   │   │   │   ├── fields.ts
 │   │   │   │   │   ├── load.test.ts
 │   │   │   │   │   ├── load.ts
+│   │   │   │   │   ├── rerun.test.ts
+│   │   │   │   │   ├── rerun.ts
 │   │   │   │   │   ├── sandbox.test.ts
 │   │   │   │   │   ├── sandbox.ts
 │   │   │   │   │   ├── sandbox-frame.test.ts
 │   │   │   │   │   ├── sandbox-frame.ts
+│   │   │   │   │   ├── store.test.ts
+│   │   │   │   │   ├── store.ts
 │   │   │   │   ├── lenis.ts
 │   │   │   │   ├── markdown
 │   │   │   │   │   ├── markdown.ts
@@ -549,6 +563,7 @@
 │   │   │   ├── forge.ts
 │   │   │   ├── forge-inputs.test.ts
 │   │   │   ├── forge-inputs.ts
+│   │   │   ├── forge-repair.test.ts
 │   │   │   ├── health.ts
 │   │   │   ├── index.ts
 │   │   │   ├── limits.ts

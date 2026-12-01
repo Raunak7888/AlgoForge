@@ -31,6 +31,8 @@ export interface VisualizationRow extends VisualizationSummaryRow {
   forgeCode?: string | null;
   inputSpec?: unknown;
   inputs?: unknown;
+  /** R7. Owner views only. */
+  analysisId?: string | null;
 }
 
 /** Stored JSON is data, not trusted: anything unreadable degrades to an empty list or null. */
@@ -66,5 +68,5 @@ function forgeOf(row: VisualizationRow): { forgeCode: string | null; inputSpec: 
 
 /** Never includes userId. The forge fields are for the owner only: public shares use their own whitelist. */
 export function serializeVisualization(row: VisualizationRow): Visualization {
-  return { ...serializeVisualizationSummary(row), script: row.script, code: row.code, ...forgeOf(row) };
+  return { ...serializeVisualizationSummary(row), script: row.script, code: row.code, ...forgeOf(row), analysisId: row.analysisId ?? null };
 }

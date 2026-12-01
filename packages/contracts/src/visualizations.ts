@@ -27,6 +27,8 @@ export const VisualizationSchema = z.object({
   forgeCode: z.string().nullable().optional(),
   inputSpec: ForgeInputSpecSchema.nullable().optional(),
   inputs: ForgeInputsSchema.nullable().optional(),
+  /** R7: the analysis this visualization's code came from. Owner views only: public shares never carry it. */
+  analysisId: z.string().nullable().optional(),
   structures: z.array(VisualizationStructureSchema),
   stepCount: z.number().int().min(0),
   schemaVersion: z.number().int().min(1),
@@ -34,11 +36,13 @@ export const VisualizationSchema = z.object({
   createdAt: IsoDateTimeSchema,
   updatedAt: IsoDateTimeSchema,
 });
-export const VisualizationSummarySchema = VisualizationSchema.omit({ script: true, code: true, forgeCode: true, inputSpec: true, inputs: true });
+export const VisualizationSummarySchema = VisualizationSchema.omit({ script: true, code: true, forgeCode: true, inputSpec: true, inputs: true, analysisId: true });
 export const VisualizationListResponseSchema = paginatedResponse(VisualizationSummarySchema);
 export const VisualizationListQuerySchema = pageQuerySchema(LIMITS.pagination.visualizations);
 
 const ScriptSchema = z.string().min(1).max(LIMITS.script.maxChars);
+/** R7: ids of analyses are cuid-like. */
+const AnalysisIdSchema = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/);
 
 export const CreateVisualizationRequestSchema = z.object({
   title: z.string().trim().min(1).max(LIMITS.title.maxChars),
@@ -49,7 +53,12 @@ export const CreateVisualizationRequestSchema = z.object({
   forgeCode: z.string().min(1).max(LIMITS.forge.codeMaxChars).optional(),
   inputSpec: ForgeInputSpecSchema.optional(),
   inputs: ForgeInputsSchema.optional(),
+  /** R7: the analysis whose code this is. Needs `code`; the server checks that the code really is the analyzed code. */
+  analysisId: AnalysisIdSchema.optional(),
 }).superRefine((value, ctx) => {
+  if (value.analysisId !== undefined && value.code === undefined) {
+    ctx.addIssue({ code: "custom", message: "code must be provided to link an analysis.", path: ["analysisId"] });
+  }
   const given = [value.forgeCode, value.inputSpec, value.inputs].filter((v) => v !== undefined).length;
   if (given !== 0 && given !== 3) {
     ctx.addIssue({ code: "custom", message: "forgeCode, inputSpec and inputs must be provided together.", path: ["forgeCode"] });
@@ -68,6 +77,8 @@ export const UpdateVisualizationRequestSchema = z.object({
   forgeCode: z.string().min(1).max(LIMITS.forge.codeMaxChars).nullable().optional(),
   inputSpec: ForgeInputSpecSchema.nullable().optional(),
   inputs: ForgeInputsSchema.nullable().optional(),
+  /** R7: link to an analysis (checked against the code), or null to unlink. */
+  analysisId: AnalysisIdSchema.nullable().optional(),
 });
 export const ValidateScriptRequestSchema = z.object({ script: ScriptSchema });
 export const ValidateScriptResponseSchema = z.object({

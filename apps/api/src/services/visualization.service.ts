@@ -6,8 +6,26 @@ import { AppError } from "../utils/app-error";
 import { paginate } from "../utils/pagination";
 import { checkForgeCode } from "./forge/static-check";
 import { assertValidScript } from "./script.service";
+import { analysisRepository } from "../repositories/analysis.repository";
+import { normalizeCodeForCache } from "../utils/ai-cache-keys";
 
 const asJson = (value: unknown) => value as unknown as Prisma.InputJsonValue;
+
+/** R7: a visualization may point at the analysis its code came from, but only when its code really is the analyzed code. */
+async function assertLinkable(userId: string, analysisId: string, code: string | null | undefined): Promise<void> {
+  const analysis = await analysisRepository.findOneByUser(userId, analysisId);
+  if (!analysis) throw AppError.notFound("Analysis not found.");
+  if (typeof code !== "string" || normalizeCodeForCache(code) !== normalizeCodeForCache(analysis.code)) {
+    throw AppError.badRequest("The code of this visualization is not the code that was analyzed, so it cannot be linked to that analysis.", [
+      { path: "analysisId", message: "The code does not match the analysis." },
+    ]);
+  }
+}
+
+async function stillMatches(userId: string, analysisId: string, code: string | null): Promise<boolean> {
+  const analysis = await analysisRepository.findOneByUser(userId, analysisId);
+  return analysis !== null && code !== null && normalizeCodeForCache(code) === normalizeCodeForCache(analysis.code);
+}
 
 interface ForgeBundle {
   forgeCode: string;
@@ -68,6 +86,9 @@ class VisualizationService {
         ? { forgeCode: input.forgeCode, inputSpec: input.inputSpec, inputs: input.inputs }
         : null;
     if (forge) assertValidForge(forge);
+    // R7: link to the analysis only when the code really is the analyzed code.
+    const analysisId = input.analysisId ?? null;
+    if (analysisId !== null) await assertLinkable(userId, analysisId, input.code);
     const count = await visualizationRepository.countByUser(userId);
     if (count >= LIMITS.visualization.maxPerUser) {
       throw AppError.conflict(`You have reached the limit of ${LIMITS.visualization.maxPerUser} saved visualizations. Delete one first.`);
@@ -82,6 +103,7 @@ class VisualizationService {
       stepCount: analysis.stepCount,
       schemaVersion: SCRIPT_SCHEMA_VERSION,
       ...(forge ? { forgeCode: forge.forgeCode, inputSpec: asJson(forge.inputSpec), inputs: asJson(forge.inputs) } : {}),
+      ...(analysisId !== null ? { analysisId } : {}),
     });
   }
 
@@ -91,6 +113,19 @@ class VisualizationService {
     if (input.description !== undefined) patch.description = input.description;
     if (input.code !== undefined) patch.code = input.code;
     if (input.language !== undefined) patch.language = input.language;
+    // R7: a link is set only against the code being saved; new code that no longer matches drops an existing link.
+    if (input.analysisId !== undefined) {
+      if (input.analysisId === null) {
+        patch.analysisId = null;
+      } else {
+        const code = input.code !== undefined ? input.code : (await this.get(userId, id)).code;
+        await assertLinkable(userId, input.analysisId, code);
+        patch.analysisId = input.analysisId;
+      }
+    } else if (input.code !== undefined) {
+      const row = await this.get(userId, id);
+      if (row.analysisId && !(await stillMatches(userId, row.analysisId, input.code))) patch.analysisId = null;
+    }
     if (input.script !== undefined) {
       const analysis = assertValidScript(input.script);
       patch.script = input.script;

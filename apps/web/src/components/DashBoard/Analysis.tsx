@@ -3,6 +3,8 @@
 import { growthFor } from "@/lib/complexity";
 import type { FeatureCopy } from "@/components/auth/FeatureGate";
 import { SampleChip } from "@/components/ui/SampleChip";
+import { bottleneckPrefill, edgeCasePrefill, improvementPrefill } from "@/lib/workspace/analysis-prefill";
+import dynamic from "next/dynamic";
 import type {
     AnalysisLanguage,
     AnalysisReport,
@@ -19,7 +21,9 @@ import {
     Check,
     ChevronRight,
     Copy,
+    FileInput,
     RotateCcw,
+    Sparkles,
     Zap,
 } from "lucide-react";
 import {
@@ -50,6 +54,12 @@ import {
 } from "framer-motion";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
+
+// R7: Monaco's diff editor is loaded only when the person asks to compare.
+const CodeDiff = dynamic(() => import("./CodeDiff").then((m) => m.CodeDiff), {
+    ssr: false,
+    loading: () => <div aria-busy aria-label="Loading comparison" className="h-90 animate-pulse rounded-lg bg-white/5" />,
+});
 
 // Analysis types come from the shared contracts package; none are declared here.
 export type { AnalysisResult, Bottleneck, Breakdown, Comparison, ComplexityResult, Improvement };
@@ -155,6 +165,21 @@ function Kbd({ children }: { children: ReactNode }) {
         <kbd className="rounded border border-white/10 bg-white/4 px-1.5 py-px font-mono text-[10px] leading-4 text-zinc-400">
             {children}
         </kbd>
+    );
+}
+
+function AskAiButton({ label, onClick }: { label: string; onClick: () => void }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-label={label}
+            title={label}
+            className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-white/10 px-2 font-mono text-[11px] text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100"
+        >
+            <Sparkles className="h-3 w-3" aria-hidden />
+            Ask AI
+        </button>
     );
 }
 
@@ -727,9 +752,17 @@ interface ResultsProps {
     sample?: boolean;
     resetLabel?: string;
     onReset: () => void;
+    /** R7: shown only when given. Public shared pages and samples never pass it. */
+    onApplyCode?: (code: string) => void;
+    /** R7: the code that was analyzed. Enables "Compare with original". */
+    originalCode?: string | null;
+    /** R7: "Visualize this code" in the header. */
+    onVisualize?: () => void;
+    /** R7: "Ask AI" on findings. Receives the text for the assistant's input. */
+    onAskAI?: (prefill: string) => void;
 }
 
-export function ResultsScreen({ language, result, sample = false, resetLabel = "Re-run", onReset }: ResultsProps) {
+export function ResultsScreen({ language, result, sample = false, resetLabel = "Re-run", onReset, onApplyCode, originalCode, onVisualize, onAskAI }: ResultsProps) {
     const { complexity } = result;
     const chart = useMemo(() => generateChartData(complexity), [complexity]);
 
@@ -742,6 +775,8 @@ export function ResultsScreen({ language, result, sample = false, resetLabel = "
     const [focusStep, setFocusStep] = useState<number | null>(null);
     const [openFix, setOpenFix] = useState<number | null>(0);
     const [checked, setChecked] = useState<Set<string>>(new Set());
+    const [compare, setCompare] = useState(false);
+    const canCompare = typeof originalCode === "string" && originalCode.trim() !== "" && result.optimizedCode.trim() !== "";
 
     const onScroll = useCallback(() => {
         const el = scrollRef.current;
@@ -806,6 +841,15 @@ export function ResultsScreen({ language, result, sample = false, resetLabel = "
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                             Complete
                         </span>
+                        {onVisualize && (
+                            <button
+                                type="button"
+                                onClick={onVisualize}
+                                className="flex h-7 cursor-pointer items-center gap-2 rounded-md border border-white/10 px-2.5 text-[11px] text-zinc-300 transition-colors hover:bg-white/5 hover:text-zinc-50"
+                            >
+                                Visualize this code
+                            </button>
+                        )}
                         <button
                             onClick={onReset}
                             className="flex h-7 cursor-pointer items-center gap-2 rounded-md border border-white/10 px-2.5 text-[11px] text-zinc-300 transition-colors hover:bg-white/5 hover:text-zinc-50"
@@ -1039,6 +1083,11 @@ export function ResultsScreen({ language, result, sample = false, resetLabel = "
                                         <p className="mt-1.5 text-[12px] leading-relaxed text-zinc-400">
                                             {b.impact}
                                         </p>
+                                        {onAskAI && (
+                                            <div className="mt-2">
+                                                <AskAiButton label="Ask AI about this bottleneck" onClick={() => onAskAI(bottleneckPrefill(b))} />
+                                            </div>
+                                        )}
                                     </motion.div>
                                 ))}
                             </div>
@@ -1078,10 +1127,10 @@ export function ResultsScreen({ language, result, sample = false, resetLabel = "
                                         {result.edgeCases.map((ec) => {
                                             const on = checked.has(ec);
                                             return (
-                                                <li key={ec}>
+                                                <li key={ec} className="flex items-center gap-2 border-b border-white/6">
                                                     <button
                                                         onClick={() => toggleEdge(ec)}
-                                                        className="group flex w-full cursor-pointer items-center gap-3 border-b border-white/6 py-2.5 text-left transition-colors hover:bg-white/2"
+                                                        className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 text-left transition-colors hover:bg-white/2"
                                                     >
                                                         <span
                                                             className={`flex h-4 w-4 items-center justify-center rounded border transition-colors duration-200 ${
@@ -1116,6 +1165,7 @@ export function ResultsScreen({ language, result, sample = false, resetLabel = "
                                                             {ec}
                                                         </span>
                                                     </button>
+                                                    {onAskAI && <AskAiButton label="Ask AI about this edge case" onClick={() => onAskAI(edgeCasePrefill(ec))} />}
                                                 </li>
                                             );
                                         })}
@@ -1168,6 +1218,11 @@ export function ResultsScreen({ language, result, sample = false, resetLabel = "
                                                         />
                                                         {imp.expectedImpact}
                                                     </p>
+                                                    {onAskAI && (
+                                                        <div className="px-4 pb-4 pl-13">
+                                                            <AskAiButton label="Ask AI about this improvement" onClick={() => onAskAI(improvementPrefill(imp.suggestion))} />
+                                                        </div>
+                                                    )}
                                                 </motion.div>
                                             )}
                                         </AnimatePresence>
@@ -1178,8 +1233,47 @@ export function ResultsScreen({ language, result, sample = false, resetLabel = "
                     </Section>
 
                     {/* 06 Code */}
-                    <Section id="code" index="06" title="Code">
+                    <Section
+                        id="code"
+                        index="06"
+                        title="Code"
+                        aside={
+                            onApplyCode || canCompare ? (
+                                <div className="flex items-center gap-2">
+                                    {canCompare && (
+                                        <button
+                                            type="button"
+                                            aria-pressed={compare}
+                                            onClick={() => setCompare((v) => !v)}
+                                            className={`flex h-7 cursor-pointer items-center rounded-md border px-2.5 text-[11px] transition-colors ${
+                                                compare
+                                                    ? "border-zinc-50 bg-zinc-50 text-zinc-950"
+                                                    : "border-white/10 text-zinc-300 hover:bg-white/5 hover:text-zinc-50"
+                                            }`}
+                                        >
+                                            Compare with original
+                                        </button>
+                                    )}
+                                    {onApplyCode && (
+                                        <button
+                                            type="button"
+                                            onClick={() => onApplyCode(result.optimizedCode)}
+                                            className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-white/10 px-2.5 text-[11px] text-zinc-300 transition-colors hover:bg-white/5 hover:text-zinc-50"
+                                        >
+                                            <FileInput className="h-3 w-3" aria-hidden />
+                                            Apply to editor
+                                        </button>
+                                    )}
+                                </div>
+                            ) : undefined
+                        }
+                    >
                         <CodeBlock code={result.optimizedCode} language={language} />
+                        {compare && canCompare && (
+                            <div className="mt-4">
+                                <CodeDiff original={originalCode} modified={result.optimizedCode} language={language} />
+                            </div>
+                        )}
 
                         {result.comparison && (
                             <div className="mt-4 grid divide-white/8 overflow-hidden rounded-lg border border-white/8 md:grid-cols-2 md:divide-x">
