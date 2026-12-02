@@ -8,7 +8,7 @@ import { SaveWorkspaceDraftRequestSchema, SaveWorkspaceDraftResponseSchema, Work
 import { CategoryListResponseSchema, CategorySchema, CreateCategoryRequestSchema, UpdateCategoryRequestSchema } from "./categories";
 import { PageMetaSchema } from "./common";
 import { ErrorResponseSchema } from "./errors";
-import { CreateExplainSessionRequestSchema, ExplainContextSchema, ExplainMessageListResponseSchema, ExplainSessionDetailSchema, ExplainSessionListResponseSchema, ExplainSessionSummarySchema, SendMessageRequestSchema, SendMessageResponseSchema, SessionMessageSchema, SharedExplainSessionResponseSchema, UpdateExplainSessionRequestSchema } from "./explain";
+import { CreateExplainSessionRequestSchema, ExplainContextSchema, ExplainMessageListResponseSchema, ExplainSessionDetailSchema, ExplainSessionListResponseSchema, ExplainSessionSummarySchema, SendMessageRequestSchema, SendMessageResponseSchema, SessionMessageSchema, SharedExplainSessionResponseSchema, UpdateExplainSessionRequestSchema, SummarizeExplainSessionResponseSchema } from "./explain";
 import { HealthResponseSchema, ReadyResponseSchema } from "./health";
 import { CreateShareRequestSchema, PublicShareResponseSchema, ShareListResponseSchema, ShareSchema } from "./shares";
 import { DeviceSessionListResponseSchema, DeviceSessionSchema, SafeUserSchema, UpdateProfileRequestSchema } from "./users";
@@ -53,6 +53,7 @@ export const SCHEMA_REGISTRY = {
   SharedExplainSessionResponse: SharedExplainSessionResponseSchema,
   ExplainContext: ExplainContextSchema,
   UpdateExplainSessionRequest: UpdateExplainSessionRequestSchema,
+  SummarizeExplainSessionResponse: SummarizeExplainSessionResponseSchema,
   ExplainMessageListResponse: ExplainMessageListResponseSchema,
   Visualization: VisualizationSchema,
   CreateVisualizationRequest: CreateVisualizationRequestSchema,

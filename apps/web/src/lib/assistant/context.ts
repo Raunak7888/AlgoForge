@@ -3,6 +3,7 @@ import { visualizer } from "@/components/visualizers/engine/instance";
 import { currentMessages, progressOf } from "@/components/visualizers/engine/selectors";
 import { describeStep } from "@/components/visualizers/ui/describe";
 import { useWorkspace } from "@/lib/workspace/store";
+import { analysisIdFor } from "@/lib/workspace/analysis-actions";
 import { recallAlgorithm } from "./algorithmContext";
 import { assembleContext, type ContextSources } from "./context-core";
 
@@ -20,6 +21,8 @@ export function readSources(): ContextSources {
     script,
     step: position > 0 && total >= position ? { position, total, call: info.call, messages: currentMessages(compiled, transport, true) } : null,
     algorithmSlug: recallAlgorithm(script),
+    // Only while the editor still holds exactly the analyzed code: an old analysis is never attached to new code.
+    analysisId: analysisIdFor({ code: ws.codes[ws.language], language: ws.language }),
   };
 }
 

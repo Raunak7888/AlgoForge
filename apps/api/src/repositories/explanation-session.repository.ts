@@ -75,7 +75,7 @@ export const explanationSessionRepository = {
   appendExchange(
     sessionId: string,
     userId: string,
-    input: { query: string; answer: string; intent: string | null; title: string; maxMessages: number },
+    input: { query: string; answer: string; intent: string | null; title: string; maxMessages: number; contextTokens?: number },
   ): Promise<{ userMessage: MessageRow; assistantMessage: MessageRow }> {
     return prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<{ id: string; title: string | null }[]>`SELECT id, title FROM explanation_sessions WHERE id = ${sessionId} AND user_id = ${userId} FOR UPDATE`;
@@ -98,10 +98,64 @@ export const explanationSessionRepository = {
       // Bump updatedAt (the chat sorts by it) and set the title once.
       await tx.explanationSession.updateMany({
         where: { id: sessionId, userId },
-        data: { updatedAt: new Date(), ...(row.title ? {} : { title: input.title }) },
+        data: {
+          updatedAt: new Date(),
+          ...(row.title ? {} : { title: input.title }),
+          ...(input.contextTokens !== undefined ? { contextTokens: input.contextTokens } : {}),
+        },
       });
 
       return { userMessage: toMessageRow(rows[0]), assistantMessage: toMessageRow(rows[1]) };
+    });
+  },
+
+  /** R8: ownership is in the query. Gives the summary state and the last measured prompt size. */
+  findContextState(id: string, userId: string) {
+    return prisma.explanationSession.findFirst({
+      where: { id, userId },
+      select: { id: true, title: true, summary: true, summaryUptoSeq: true, contextTokens: true },
+    });
+  },
+
+  /** R8: messages with seq > afterSeq, oldest first. */
+  async listMessagesAfterSeq(sessionId: string, userId: string, afterSeq: number, take: number): Promise<MessageRow[]> {
+    const rows = await prisma.explanationMessage.findMany({
+      where: { sessionId, session: { userId }, seq: { gt: afterSeq } },
+      orderBy: { seq: "asc" },
+      take,
+    });
+    return rows.map(toMessageRow);
+  },
+
+  /** R8: a new, independent chat that starts from a summary. No messages are copied; seq starts at 1 and the baseline is 0. */
+  createFromSummary(userId: string, input: { title: string; summary: string; contextTokens: number }) {
+    return prisma.explanationSession.create({
+      data: { userId, title: input.title, messages: [], summary: input.summary, summaryUptoSeq: 0, contextTokens: input.contextTokens },
+      select: summarySelect,
+    });
+  },
+
+  /**
+   * R8: compare-and-set under the session lock. The summary is written only when summary_upto_seq is still the value the
+   * summary was built from, and never past the last message that exists, so two concurrent summaries cannot disagree.
+   */
+  commitSummary(
+    sessionId: string,
+    userId: string,
+    input: { summary: string; uptoSeq: number; expectedUptoSeq: number; contextTokens: number },
+  ): Promise<{ summaryUptoSeq: number; contextTokens: number }> {
+    return prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<{ summary_upto_seq: number }[]>`SELECT summary_upto_seq FROM explanation_sessions WHERE id = ${sessionId} AND user_id = ${userId} FOR UPDATE`;
+      const row = locked[0];
+      if (!row) throw AppError.notFound("Session not found.");
+      if (row.summary_upto_seq !== input.expectedUptoSeq) throw AppError.conflict("This chat was summarized by another request. Reload it and try again.");
+      const agg = await tx.explanationMessage.aggregate({ where: { sessionId }, _max: { seq: true } });
+      if (input.uptoSeq > (agg._max.seq ?? 0) || input.uptoSeq <= input.expectedUptoSeq) throw AppError.conflict("There is nothing new to summarize.");
+      await tx.explanationSession.updateMany({
+        where: { id: sessionId, userId },
+        data: { summary: input.summary, summaryUptoSeq: input.uptoSeq, contextTokens: input.contextTokens, updatedAt: new Date() },
+      });
+      return { summaryUptoSeq: input.uptoSeq, contextTokens: input.contextTokens };
     });
   },
 

@@ -11,6 +11,7 @@ import {
   ExplainSessionListResponseSchema,
   ExplainSessionSummarySchema,
   SendMessageResponseSchema,
+  SummarizeExplainSessionResponseSchema,
   MeResponseSchema,
   SearchResponseSchema,
   GenerateForgeResponseSchema,
@@ -39,6 +40,7 @@ import {
   type ExplainSessionSummary,
   type SendMessageRequest,
   type SendMessageResponse,
+  type SummarizeExplainSessionResponse,
   type UpdateExplainSessionRequest,
   type MeResponse,
   type SearchResponse,
@@ -62,6 +64,7 @@ import {
 } from "@algoforge/contracts";
 import { z } from "zod";
 import { apiClient, type ApiClient } from "./client";
+import { readExplainStream, SseProtocolError } from "./sse";
 
 export interface PageParams {
   limit?: number;
@@ -104,6 +107,14 @@ export function createEndpoints(client: ApiClient) {
     deleteExplainSession: (id: string): Promise<void> => client.delete(`/api/explain-sessions/${seg(id)}`),
     sendExplainMessage: (id: string, body: SendMessageRequest): Promise<SendMessageResponse> =>
       client.post(`/api/explain-sessions/${seg(id)}/messages`, SendMessageResponseSchema, body),
+    /** R8: streams the answer. onDelta gets each piece; resolves with the saved exchange. Aborting rejects with an AbortError. */
+    streamExplainMessage: async (id: string, body: SendMessageRequest, handlers: { onDelta: (text: string) => void }, signal?: AbortSignal): Promise<SendMessageResponse> => {
+      const res = await client.stream(`/api/explain-sessions/${seg(id)}/messages/stream`, body, opt(signal));
+      if (!res.body) throw new SseProtocolError("The server did not send a response stream.");
+      return readExplainStream(res.body, handlers, signal);
+    },
+    summarizeExplainSession: (id: string): Promise<SummarizeExplainSessionResponse> =>
+      client.post(`/api/explain-sessions/${seg(id)}/summarize`, SummarizeExplainSessionResponseSchema, {}),
 
     algorithms: (params: AlgorithmListQuery = {}, signal?: AbortSignal): Promise<AlgorithmListResponse> =>
       client.get("/api/algorithms", AlgorithmListResponseSchema, { query: { ...params }, ...opt(signal) }),

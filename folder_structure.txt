@@ -17,6 +17,7 @@
 │   │   ├── src
 │   │   │   ├── ai
 │   │   │   │   ├── context-builder.ts
+│   │   │   ├── analysis-link.schema.test.ts
 │   │   │   ├── app.ts
 │   │   │   ├── catalog-seed.smoke.test.ts
 │   │   │   ├── config
@@ -45,6 +46,7 @@
 │   │   │   │   ├── request-id.ts
 │   │   │   │   ├── security-headers.ts
 │   │   │   ├── prompts
+│   │   │   │   ├── analysis.prompt.test.ts
 │   │   │   │   ├── analysis.prompt.ts
 │   │   │   │   ├── assistant.prompt.ts
 │   │   │   │   ├── forge.prompt.repair.test.ts
@@ -91,6 +93,7 @@
 │   │   │   │   ├── dates.ts
 │   │   │   │   ├── explain.ts
 │   │   │   │   ├── share.ts
+│   │   │   │   ├── visualization.analysis-link.test.ts
 │   │   │   │   ├── visualization.forge.test.ts
 │   │   │   │   ├── visualization.ts
 │   │   │   ├── server.ts
@@ -136,6 +139,7 @@
 │   │   │   │   │   ├── gemini-messages.ts
 │   │   │   │   │   ├── provider-factory.test.ts
 │   │   │   │   │   ├── provider-factory.ts
+│   │   │   │   ├── public-share.analysis-link.test.ts
 │   │   │   │   ├── public-share.forge.test.ts
 │   │   │   │   ├── public-share.service.ts
 │   │   │   │   ├── quota.service.ts
@@ -145,6 +149,7 @@
 │   │   │   │   ├── session-cleanup.service.ts
 │   │   │   │   ├── share.service.ts
 │   │   │   │   ├── user.service.ts
+│   │   │   │   ├── visualization.service.analysis-link.test.ts
 │   │   │   │   ├── visualization.service.forge.test.ts
 │   │   │   │   ├── visualization.service.ts
 │   │   │   │   ├── visualization-generate.service.test.ts
@@ -248,11 +253,16 @@
 │   │   │   │   │   ├── types.ts
 │   │   │   │   ├── DashBoard
 │   │   │   │   │   ├── AccountAvatar.tsx
+│   │   │   │   │   ├── AiChatDrawer.prefill.test.tsx
 │   │   │   │   │   ├── AiChatDrawer.tsx
+│   │   │   │   │   ├── Analysis.r7.test.tsx
 │   │   │   │   │   ├── Analysis.tsx
+│   │   │   │   │   ├── AnalysisFeature.recover.test.tsx
 │   │   │   │   │   ├── AnalysisFeature.tsx
 │   │   │   │   │   ├── analysis-history.tsx
 │   │   │   │   │   ├── AnalysisHistoryFeature.tsx
+│   │   │   │   │   ├── CodeDiff.test.tsx
+│   │   │   │   │   ├── CodeDiff.tsx
 │   │   │   │   │   ├── CodeSizeBadge.tsx
 │   │   │   │   │   ├── DashBoard.tsx
 │   │   │   │   │   ├── DashboardGate.tsx
@@ -266,6 +276,7 @@
 │   │   │   │   │   ├── Setting.tsx
 │   │   │   │   │   ├── ShareModal.tsx
 │   │   │   │   │   ├── TitleBar.tsx
+│   │   │   │   │   ├── Toolbar.test.tsx
 │   │   │   │   │   ├── Toolbar.tsx
 │   │   │   │   │   ├── WorkspaceEditor.tsx
 │   │   │   │   ├── LandingPage
@@ -439,6 +450,7 @@
 │   │   │   │   │   │   ├── theme.ts
 │   │   │   │   │   │   ├── ThemeToggle.tsx
 │   │   │   │   │   │   ├── TransportBar.fidelity.test.ts
+│   │   │   │   │   │   ├── TransportBar.pending.test.ts
 │   │   │   │   │   │   ├── TransportBar.test.ts
 │   │   │   │   │   │   ├── TransportBar.tsx
 │   │   │   │   │   │   ├── useTransportHotkeys.ts
@@ -513,8 +525,15 @@
 │   │   │   │   ├── site.ts
 │   │   │   │   ├── split.ts
 │   │   │   │   ├── types.ts
+│   │   │   │   ├── ui
+│   │   │   │   │   ├── store.test.ts
+│   │   │   │   │   ├── store.ts
 │   │   │   │   ├── utils.ts
 │   │   │   │   ├── workspace
+│   │   │   │   │   ├── analysis-actions.test.ts
+│   │   │   │   │   ├── analysis-actions.ts
+│   │   │   │   │   ├── analysis-prefill.test.ts
+│   │   │   │   │   ├── analysis-prefill.ts
 │   │   │   │   │   ├── analysis-run.ts
 │   │   │   │   │   ├── code-limits.ts
 │   │   │   │   │   ├── draft-storage.test.ts
@@ -523,8 +542,10 @@
 │   │   │   │   │   ├── rejected.test.ts
 │   │   │   │   │   ├── rejected.ts
 │   │   │   │   │   ├── store.forge.test.ts
+│   │   │   │   │   ├── store.run-code.test.ts
 │   │   │   │   │   ├── store.ts
 │   │   │   │   │   ├── useWorkspaceDraft.ts
+│   │   │   │   │   ├── VisualizerApi.analysis.test.ts
 │   │   │   │   │   ├── VisualizerApi.test.ts
 │   │   │   │   │   ├── VisualizerApi.ts
 │   │   │   ├── smoke.test.ts
@@ -552,6 +573,7 @@
 │   │   │   ├── admin.ts
 │   │   │   ├── algorithms.ts
 │   │   │   ├── analysis.ts
+│   │   │   ├── analysis-contract.test.ts
 │   │   │   ├── analysis-schemas.smoke.test.ts
 │   │   │   ├── auth.ts
 │   │   │   ├── capabilities.ts
@@ -576,6 +598,7 @@
 │   │   │   ├── smoke.test.ts
 │   │   │   ├── stored-results.ts
 │   │   │   ├── users.ts
+│   │   │   ├── visualizations.analysis-link.test.ts
 │   │   │   ├── visualizations.test.ts
 │   │   │   ├── visualizations.ts
 │   │   ├── tsconfig.json
@@ -597,6 +620,8 @@
 │   │   │   │   ├── 20261127000000_r1_drop_forge
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── 20261129000000_r5_visualization_forge
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261130000000_r7_visualization_analysis_link
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── migration_lock.toml
 │   │   │   ├── run-backfill.ts

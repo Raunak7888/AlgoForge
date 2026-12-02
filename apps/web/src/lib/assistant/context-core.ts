@@ -7,6 +7,8 @@ export interface ContextSources {
   script: string | null;
   step: { position: number; total: number; call: string | null; messages: readonly string[] } | null;
   algorithmSlug: string | null;
+  /** R8: the analysis of exactly this editor code, or null. */
+  analysisId?: string | null;
 }
 
 /** Everything is optional and bounded; empty parts are left out so the server never sees blanks. */
@@ -26,5 +28,6 @@ export function assembleContext(s: ContextSources): ExplainContext {
     };
   }
   if (s.algorithmSlug && /^[a-z0-9-]{1,100}$/.test(s.algorithmSlug)) ctx.algorithmSlug = s.algorithmSlug;
+  if (s.analysisId && /^[A-Za-z0-9_-]{1,64}$/.test(s.analysisId)) ctx.analysisId = s.analysisId;
   return ctx;
 }

@@ -137,6 +137,10 @@ model ExplanationSession {
   shareId     String?                @unique @map("share_id")
   isPublic    Boolean                @default(false) @map("is_public")
   messages    Json                   @default("[]") // Array of SessionMessage objects
+  // R8: summary of the earlier part of the chat, the last message it covers, and the last measured prompt size
+  summary        String?
+  summaryUptoSeq Int     @default(0) @map("summary_upto_seq")
+  contextTokens  Int     @default(0) @map("context_tokens")
   // Phase 5 additions
   createdAt   DateTime               @default(now()) @map("created_at")
   updatedAt   DateTime               @updatedAt @map("updated_at")

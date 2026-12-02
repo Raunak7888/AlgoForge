@@ -50,6 +50,10 @@ export class AppError extends Error {
     return new AppError(429, message, "QUOTA_EXCEEDED", undefined, { quota, retryAfterSeconds });
   }
 
+  static contextLimitExceeded(message: string): AppError {
+    return new AppError(409, message, "CONTEXT_LIMIT_EXCEEDED");
+  }
+
   static badGateway(message: string): AppError {
     return new AppError(502, message, "BAD_GATEWAY");
   }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CSRF_HEADER_NAME, ERROR_CODES, ErrorResponseSchema, REQUEST_ID_HEADER, RETRY_AFTER_HEADER, type ErrorCode } from "@algoforge/contracts";
-import { API_BASE_URL } from "./config";
+import { API_BASE_URL, STREAM_BASE_URL } from "./config";
 import { getCsrfToken } from "./csrf";
 import { ApiError, NetworkError, ResponseValidationError } from "./errors";
 import { notifySessionExpired } from "../auth/sessionEvents";
@@ -16,11 +16,17 @@ export interface ApiClientOptions {
   /** A GET that gets a 429 with a Retry-After at most this long is retried once automatically. */
   maxAutoRetryWaitSeconds?: number;
   sleep?: (ms: number) => Promise<void>;
+  /** R8: origin used by stream(). Defaults to NEXT_PUBLIC_STREAM_API_URL, then to baseUrl. */
+  streamBaseUrl?: string;
 }
 
 export interface RequestOptions {
   query?: QueryParams;
   signal?: AbortSignal;
+  /** Internal (stream): overrides the Accept header. */
+  accept?: string;
+  /** Internal (stream): overrides the origin for this request. */
+  baseUrl?: string;
 }
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
@@ -79,16 +85,17 @@ export function createApiClient(options: ApiClientOptions = {}) {
   const csrfToken = options.getCsrfToken ?? getCsrfToken;
   const sleep = options.sleep ?? defaultSleep;
   const maxAutoRetryWait = options.maxAutoRetryWaitSeconds ?? 5;
+  const streamBaseUrl = (options.streamBaseUrl ?? STREAM_BASE_URL).replace(/\/+$/, "");
 
-  async function transport(method: Method, path: string, body: unknown, query: QueryParams | undefined, signal: AbortSignal | undefined): Promise<Response> {
-    const headers: Record<string, string> = { Accept: "application/json" };
+  async function transport(method: Method, path: string, body: unknown, query: QueryParams | undefined, signal: AbortSignal | undefined, extra?: { accept?: string; baseUrl?: string }): Promise<Response> {
+    const headers: Record<string, string> = { Accept: extra?.accept ?? "application/json" };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (MUTATING.has(method)) {
       const token = csrfToken(); // read per attempt: a refresh rotates the cookie
       if (token) headers[CSRF_HEADER_NAME] = token;
     }
     try {
-      return await doFetch(`${baseUrl}${path}${buildQuery(query)}`, {
+      return await doFetch(`${extra?.baseUrl ?? baseUrl}${path}${buildQuery(query)}`, {
         method,
         headers,
         credentials: "include",
@@ -118,10 +125,11 @@ export function createApiClient(options: ApiClientOptions = {}) {
   }
 
   async function execute(method: Method, path: string, body: unknown, opts: RequestOptions): Promise<Response> {
-    let res = await transport(method, path, body, opts.query, opts.signal);
+    const extra = { accept: opts.accept, baseUrl: opts.baseUrl };
+    let res = await transport(method, path, body, opts.query, opts.signal, extra);
 
     if (res.status === 401 && !NO_REFRESH_PREFIXES.some((p) => path.startsWith(p))) {
-      if (await refreshSession()) res = await transport(method, path, body, opts.query, opts.signal); // exactly one retry
+      if (await refreshSession()) res = await transport(method, path, body, opts.query, opts.signal, extra); // exactly one retry
       if (res.status === 401) options.onSessionExpired?.();
     }
 
@@ -129,7 +137,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
       const wait = parseRetryAfter(res.headers.get(RETRY_AFTER_HEADER));
       if (wait !== null && wait <= maxAutoRetryWait) {
         await sleep(wait * 1000);
-        res = await transport(method, path, body, opts.query, opts.signal);
+        res = await transport(method, path, body, opts.query, opts.signal, extra);
       }
     }
 
@@ -165,6 +173,9 @@ export function createApiClient(options: ApiClientOptions = {}) {
     delete: async (path: string, opts: RequestOptions = {}): Promise<void> => {
       await execute("DELETE", path, undefined, opts);
     },
+    /** R8: POST that answers with text/event-stream. Same transport, CSRF header, session refresh and error normalization; returns the open response. */
+    stream: async (path: string, body?: unknown, opts: RequestOptions = {}): Promise<Response> =>
+      execute("POST", path, body, { ...opts, accept: "text/event-stream", ...(streamBaseUrl ? { baseUrl: streamBaseUrl } : {}) }),
     refreshSession,
   };
 }
