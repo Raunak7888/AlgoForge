@@ -1,4 +1,5 @@
 //# filename: apps/api/src/repositories/algorithm.repository.ts
+/* R9-MANAGED: detail rows carry content, forgeCode, inputSpec and defaultInputs. */
 
 import { prisma, Prisma } from "@algoforge/db";
 import type { Difficulty } from "@algoforge/db";
@@ -34,6 +35,10 @@ const detailSelect = {
   spaceComplexity: true,
   script: true,
   scriptVersion: true,
+  content: true,
+  forgeCode: true,
+  inputSpec: true,
+  defaultInputs: true,
   displayCodes: { select: { language: true, code: true } },
   tags: { select: { tag: { select: { id: true, label: true } } } },
 } as const;
@@ -83,6 +88,12 @@ export const algorithmRepository = {
     return prisma.algorithm.findUnique({ where: { slug }, select: { id: true } });
   },
 
+  /** Every slug, published or not. Used to check relations and to tell the AI which slugs are real. */
+  async listSlugs(): Promise<string[]> {
+    const rows = await prisma.algorithm.findMany({ select: { slug: true }, orderBy: { slug: "asc" } });
+    return rows.map((r) => r.slug);
+  },
+
   create(data: {
     slug: string;
     name: string;
@@ -99,6 +110,10 @@ export const algorithmRepository = {
     displayCodes: { language: string; code: string }[];
     script: string | null;
     scriptVersion: number;
+    content?: Prisma.InputJsonValue | null;
+    forgeCode?: string | null;
+    inputSpec?: Prisma.InputJsonValue | null;
+    defaultInputs?: Prisma.InputJsonValue | null;
     tags: string[];
   }) {
     return prisma.algorithm.create({
@@ -117,6 +132,10 @@ export const algorithmRepository = {
         spaceComplexity: data.spaceComplexity,
         script: data.script,
         scriptVersion: data.scriptVersion,
+        ...(data.content != null ? { content: data.content } : {}),
+        ...(data.forgeCode != null ? { forgeCode: data.forgeCode } : {}),
+        ...(data.inputSpec != null ? { inputSpec: data.inputSpec } : {}),
+        ...(data.defaultInputs != null ? { defaultInputs: data.defaultInputs } : {}),
         displayCodes: { create: data.displayCodes },
         tags: {
           create: data.tags.map((label) => ({

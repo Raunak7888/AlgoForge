@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { AdminRoleChangeRequestSchema, AdminRoleChangeResponseSchema, AdminUserListQuerySchema, AdminUserListResponseSchema } from "./admin";
-import { AlgorithmDetailResponseSchema, AlgorithmExecutionResponseSchema, AlgorithmLangQuerySchema, AlgorithmListQuerySchema, AlgorithmListResponseSchema, CreateAlgorithmRequestSchema, UpdateAlgorithmRequestSchema } from "./algorithms";
+import { AlgorithmDetailResponseSchema, AlgorithmDraftResponseSchema, DraftAlgorithmRequestSchema, AlgorithmExecutionResponseSchema, AlgorithmLangQuerySchema, AlgorithmListQuerySchema, AlgorithmListResponseSchema, CreateAlgorithmRequestSchema, UpdateAlgorithmRequestSchema } from "./algorithms";
 import { AnalysisQuotaResponseSchema, AnalysisHistoryQuerySchema, AnalysisHistoryResponseSchema, AnalysisRecordResponseSchema, CreateAnalysisRequestSchema, SharedAnalysisResponseSchema, ShareUrlResponseSchema } from "./analysis";
 import { AuthStartQuerySchema, MeResponseSchema, RefreshResponseSchema } from "./auth";
 import { CategoryListResponseSchema, CategorySchema, CreateCategoryRequestSchema, UpdateCategoryRequestSchema } from "./categories";
@@ -93,6 +93,8 @@ export const routes: readonly RouteDef[] = [
   { id: "adminUsers", method: "get", path: "/api/admin/users", summary: "List users (cursor pagination)", tag: "Admin", auth: "admin", csrf: false, query: AdminUserListQuerySchema, responses: { 200: AdminUserListResponseSchema } },
   { id: "adminUpgrade", method: "post", path: "/api/admin/upgrade-user", summary: "Promote a user to ADMIN", tag: "Admin", auth: "admin", csrf: true, body: AdminRoleChangeRequestSchema, responses: { 200: AdminRoleChangeResponseSchema } },
   { id: "adminDowngrade", method: "post", path: "/api/admin/downgrade-user", summary: "Demote a user to USER", tag: "Admin", auth: "admin", csrf: true, body: AdminRoleChangeRequestSchema, responses: { 200: AdminRoleChangeResponseSchema } },
+  // R9-MANAGED
+  { id: "adminAlgorithmsDraft", method: "post", path: "/api/admin/algorithms/draft", summary: "Draft an algorithm with AI for human review (never saved or published)", tag: "Admin", auth: "admin", csrf: true, body: DraftAlgorithmRequestSchema, responses: { 200: AlgorithmDraftResponseSchema }, notes: "Uses the visualize quota pool; the reservation is released when the draft fails. The draft passes the same checks as publishing (strict script, ForgeCode static check, valid slugs). The admin reviews it, then creates and publishes it through the normal endpoints." },
 
   { id: "authSessions", method: "get", path: "/api/auth/sessions", summary: "Devices signed in to this account", tag: "Auth", auth: "user", csrf: false, responses: { 200: DeviceSessionListResponseSchema } },
   { id: "authSessionRevoke", method: "delete", path: "/api/auth/sessions/{id}", summary: "Sign out one device", tag: "Auth", auth: "user", csrf: true, params: IdParamsSchema, responses: { 204: "empty" } },

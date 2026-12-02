@@ -8,7 +8,7 @@
 ├── .pnpmfile.cjs
 ├── apps
 │   ├── api
-│   │   ├── .env.example
+│   │   ├── .env
 │   │   ├── eslint.config.mjs
 │   │   ├── package.json
 │   │   ├── scripts
@@ -16,9 +16,15 @@
 │   │   │   ├── eval-visualize.ts
 │   │   ├── src
 │   │   │   ├── ai
+│   │   │   │   ├── context-budget.test.ts
+│   │   │   │   ├── context-budget.ts
+│   │   │   │   ├── context-builder.analysis.test.ts
 │   │   │   │   ├── context-builder.ts
 │   │   │   ├── analysis-link.schema.test.ts
 │   │   │   ├── app.ts
+│   │   │   ├── catalog
+│   │   │   │   ├── seed-catalog.test.ts
+│   │   │   │   ├── verify.test.ts
 │   │   │   ├── catalog-seed.smoke.test.ts
 │   │   │   ├── config
 │   │   │   │   ├── env.ts
@@ -26,6 +32,7 @@
 │   │   │   ├── controllers
 │   │   │   │   ├── admin.controller.ts
 │   │   │   │   ├── algorithm.controller.ts
+│   │   │   │   ├── algorithm-draft.controller.ts
 │   │   │   │   ├── analysis.controller.ts
 │   │   │   │   ├── auth.controller.ts
 │   │   │   │   ├── category.controller.ts
@@ -46,14 +53,19 @@
 │   │   │   │   ├── request-id.ts
 │   │   │   │   ├── security-headers.ts
 │   │   │   ├── prompts
+│   │   │   │   ├── algorithm-draft.prompt.ts
 │   │   │   │   ├── analysis.prompt.test.ts
 │   │   │   │   ├── analysis.prompt.ts
+│   │   │   │   ├── assistant.prompt.analysis.test.ts
 │   │   │   │   ├── assistant.prompt.ts
 │   │   │   │   ├── forge.prompt.repair.test.ts
 │   │   │   │   ├── forge.prompt.test.ts
 │   │   │   │   ├── forge.prompt.ts
+│   │   │   │   ├── summary.prompt.test.ts
+│   │   │   │   ├── summary.prompt.ts
 │   │   │   │   ├── visualize.prompt.test.ts
 │   │   │   │   ├── visualize.prompt.ts
+│   │   │   ├── r8-migration.smoke.test.ts
 │   │   │   ├── repositories
 │   │   │   │   ├── ai-usage.repository.ts
 │   │   │   │   ├── algorithm.repository.ts
@@ -69,6 +81,7 @@
 │   │   │   │   ├── visualization.repository.forge.test.ts
 │   │   │   │   ├── visualization.repository.ts
 │   │   │   ├── routes
+│   │   │   │   ├── admin.draft.test.ts
 │   │   │   │   ├── admin.ts
 │   │   │   │   ├── algorithm.ts
 │   │   │   │   ├── analysis.ts
@@ -87,6 +100,7 @@
 │   │   │   │   ├── visualizations.ts
 │   │   │   ├── serializers
 │   │   │   │   ├── admin.ts
+│   │   │   │   ├── algorithm.content.test.ts
 │   │   │   │   ├── algorithm.ts
 │   │   │   │   ├── analysis.ts
 │   │   │   │   ├── auth.ts
@@ -105,9 +119,13 @@
 │   │   │   │   ├── algorithm.service.ts
 │   │   │   │   │   ├── cache-keys.ts
 │   │   │   │   │   ├── detail.service.ts
+│   │   │   │   │   ├── draft.service.test.ts
+│   │   │   │   │   ├── draft.service.ts
+│   │   │   │   │   ├── draft-evaluate.ts
 │   │   │   │   │   ├── index.ts
 │   │   │   │   │   ├── mutation.service.test.ts
 │   │   │   │   │   ├── mutation.service.ts
+│   │   │   │   │   ├── publish-validation.ts
 │   │   │   │   │   ├── query.service.ts
 │   │   │   │   │   ├── viz.service.ts
 │   │   │   │   ├── analysis.service.ts
@@ -117,6 +135,7 @@
 │   │   │   │   ├── capabilities.service.ts
 │   │   │   │   ├── category.service.ts
 │   │   │   │   ├── draft.service.ts
+│   │   │   │   ├── explanation-session.service.test.ts
 │   │   │   │   ├── explanation-session.service.ts
 │   │   │   │   ├── forge
 │   │   │   │   │   ├── evaluate.ts
@@ -135,6 +154,7 @@
 │   │   │   │   │   ├── share-cache.ts
 │   │   │   │   ├── providers
 │   │   │   │   │   ├── ai-provider.ts
+│   │   │   │   │   ├── gemini.provider.stream.test.ts
 │   │   │   │   │   ├── gemini.provider.ts
 │   │   │   │   │   ├── gemini-messages.ts
 │   │   │   │   │   ├── provider-factory.test.ts
@@ -173,6 +193,7 @@
 │   │   │   │   ├── token.ts
 │   │   │   ├── validation
 │   │   │   │   ├── algorithm.ts
+│   │   │   │   ├── algorithm-draft.ts
 │   │   │   │   ├── analysis.ts
 │   │   │   │   ├── category.ts
 │   │   │   │   ├── code-limits.test.ts
@@ -186,7 +207,7 @@
 │   │   ├── tsup.config.ts
 │   │   ├── vitest.config.ts
 │   ├── web
-│   │   ├── .env.example
+│   │   ├── .env
 │   │   ├── .gitignore
 │   │   ├── components.json
 │   │   ├── eslint.config.mjs
@@ -253,6 +274,9 @@
 │   │   │   │   │   ├── types.ts
 │   │   │   │   ├── DashBoard
 │   │   │   │   │   ├── AccountAvatar.tsx
+│   │   │   │   │   ├── ai
+│   │   │   │   │   │   ├── ContextMeter.test.tsx
+│   │   │   │   │   │   ├── ContextMeter.tsx
 │   │   │   │   │   ├── AiChatDrawer.prefill.test.tsx
 │   │   │   │   │   ├── AiChatDrawer.tsx
 │   │   │   │   │   ├── Analysis.r7.test.tsx
@@ -471,11 +495,16 @@
 │   │   │   │   │   ├── endpoints.ts
 │   │   │   │   │   ├── errors.ts
 │   │   │   │   │   ├── index.ts
+│   │   │   │   │   ├── sse.test.ts
+│   │   │   │   │   ├── sse.ts
 │   │   │   │   ├── assistant
 │   │   │   │   │   ├── algorithmContext.ts
 │   │   │   │   │   ├── context.ts
+│   │   │   │   │   ├── context-core.analysis.test.ts
 │   │   │   │   │   ├── context-core.ts
 │   │   │   │   │   ├── suggestions.ts
+│   │   │   │   │   ├── usage.test.ts
+│   │   │   │   │   ├── usage.ts
 │   │   │   │   ├── async.ts
 │   │   │   │   ├── auth
 │   │   │   │   │   ├── AuthProvider.tsx
@@ -571,6 +600,7 @@
 │   │   ├── package.json
 │   │   ├── src
 │   │   │   ├── admin.ts
+│   │   │   ├── algorithm-content.test.ts
 │   │   │   ├── algorithms.ts
 │   │   │   ├── analysis.ts
 │   │   │   ├── analysis-contract.test.ts
@@ -603,10 +633,24 @@
 │   │   │   ├── visualizations.ts
 │   │   ├── tsconfig.json
 │   ├── db
+│   │   ├── .env
 │   │   ├── package.json
 │   │   ├── prisma
 │   │   │   ├── backfills
 │   │   │   │   ├── phase5_backfill.sql
+│   │   │   ├── catalog
+│   │   │   │   ├── binary-search.ts
+│   │   │   │   ├── breadth-first-search.ts
+│   │   │   │   ├── bubble-sort.ts
+│   │   │   │   ├── categories.ts
+│   │   │   │   ├── cli.ts
+│   │   │   │   ├── depth-first-search.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── linear-search.ts
+│   │   │   │   ├── merge-sort.ts
+│   │   │   │   ├── seed-catalog.ts
+│   │   │   │   ├── types.ts
+│   │   │   │   ├── verify.ts
 │   │   │   ├── make-admin.ts
 │   │   │   ├── migrations
 │   │   │   │   ├── 20260501175040_init
@@ -623,10 +667,15 @@
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── 20261130000000_r7_visualization_analysis_link
 │   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261202000000_r8_explain_context
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261202111400_r9_algorithm_content
+│   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── migration_lock.toml
 │   │   │   ├── run-backfill.ts
 │   │   │   ├── schema.prisma
 │   │   │   ├── seed.ts
+│   │   │   ├── verify-catalog.ts
 │   │   │   ├── verify-phase5.ts
 │   │   ├── src
 │   │   │   ├── index.ts
@@ -732,4 +781,5 @@
 │   │   ├── vitest.config.ts
 ├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml
+├── r9-code-dump.txt
 ├── README.md

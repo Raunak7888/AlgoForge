@@ -4,7 +4,8 @@ import { prisma } from "@algoforge/db";
 
 export const categoryRepository = {
   findAll() {
-    return prisma.category.findMany({ orderBy: { sortOrder: "asc" } });
+    // R9-MANAGED: id breaks ties, so the order is always the same.
+    return prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
   },
 
   findByIdentifier(identifier: string) {

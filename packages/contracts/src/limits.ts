@@ -19,6 +19,20 @@ export const LIMITS = {
   visualization: { maxPerUser: 100 },
   /** R5: ForgeCode generation. */
   forge: { codeMaxChars: 8_000 },
+  /** R9-MANAGED: structured lesson content of a catalog algorithm. */
+  algorithm: {
+    slugMaxChars: 100,
+    overviewMaxChars: 1_500,
+    howItWorksMaxChars: 8_000,
+    pseudocodeMaxChars: 4_000,
+    listItemMaxChars: 500,
+    maxUseCases: 10,
+    maxPitfalls: 10,
+    maxVariants: 8,
+    variantNameMaxChars: 100,
+    variantNoteMaxChars: 500,
+    maxSlugRefs: 10,
+  },
   /** Assistant: one chat holds at most maxMessagesPerSession rows; only the last historyMessages go to the model. */
   assistant: { maxMessagesPerSession: 200, historyMessages: 10, scriptContextChars: 30_000 },
   /** Must stay >= 4x script.maxChars so an escaped script still fits in a JSON body. */

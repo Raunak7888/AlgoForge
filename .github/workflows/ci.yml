@@ -69,6 +69,10 @@ jobs:
       - name: Apply database migrations
         run: pnpm db:migrate:deploy
 
+      # R9-MANAGED: catalog errors fail CI. This needs no database.
+      - name: Verify the algorithm catalog
+        run: pnpm db:verify:catalog
+
       # `pnpm ci` is pnpm's built-in command; `pnpm run ci` runs the repository script:
       # db:generate, typecheck, typecheck:web, lint, lint:web, test, build:api, build:web.
       - name: Run the CI script

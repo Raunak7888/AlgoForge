@@ -120,7 +120,7 @@ model Analysis {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   visualizations Visualization[]
 
   @@index([userId, createdAt])
@@ -130,20 +130,20 @@ model Analysis {
 }
 
 model ExplanationSession {
-  id          String                 @id @default(cuid())
-  userId      String                 @map("user_id")
-  title       String? // Auto-set from first message if not provided
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  title          String? // Auto-set from first message if not provided
   // Legacy columns: kept until Phase 8 (messages) and Phase 9 (sharing) switch to the new tables.
-  shareId     String?                @unique @map("share_id")
-  isPublic    Boolean                @default(false) @map("is_public")
-  messages    Json                   @default("[]") // Array of SessionMessage objects
+  shareId        String?  @unique @map("share_id")
+  isPublic       Boolean  @default(false) @map("is_public")
+  messages       Json     @default("[]") // Array of SessionMessage objects
   // R8: summary of the earlier part of the chat, the last message it covers, and the last measured prompt size
   summary        String?
-  summaryUptoSeq Int     @default(0) @map("summary_upto_seq")
-  contextTokens  Int     @default(0) @map("context_tokens")
+  summaryUptoSeq Int      @default(0) @map("summary_upto_seq")
+  contextTokens  Int      @default(0) @map("context_tokens")
   // Phase 5 additions
-  createdAt   DateTime               @default(now()) @map("created_at")
-  updatedAt   DateTime               @updatedAt @map("updated_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   messageRows ExplanationMessage[]
@@ -170,25 +170,25 @@ model ExplanationMessage {
 }
 
 model Visualization {
-  id           String   @id @default(cuid())
-  userId       String   @map("user_id")
-  title        String
-  description  String?
-  script       String
-  code         String?
-  language     String?
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  title         String
+  description   String?
+  script        String
+  code          String?
+  language      String?
   // R5: ForgeCode behind the script. All three are set together, or all are null.
-  forgeCode    String?  @map("forge_code")
-  inputSpec    Json?    @map("input_spec")
-  inputs       Json?
+  forgeCode     String?  @map("forge_code")
+  inputSpec     Json?    @map("input_spec")
+  inputs        Json?
   // R7: the analysis this visualization's code came from. Deleting the analysis keeps the visualization.
-  analysisId   String?  @map("analysis_id")
-  structures   Json     @default("[]")
-  stepCount    Int      @default(0) @map("step_count")
-  schemaVersion Int     @default(1) @map("schema_version")
-  forkedFromId String?  @map("forked_from_id")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+  analysisId    String?  @map("analysis_id")
+  structures    Json     @default("[]")
+  stepCount     Int      @default(0) @map("step_count")
+  schemaVersion Int      @default(1) @map("schema_version")
+  forkedFromId  String?  @map("forked_from_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
 
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   forkedFrom Visualization?  @relation("VisualizationFork", fields: [forkedFromId], references: [id], onDelete: SetNull)
@@ -289,6 +289,11 @@ model Algorithm {
   // Phase 5 additions (visualizer script)
   script          String?
   scriptVersion   Int        @default(1) @map("script_version")
+  // R9-MANAGED: lesson content, ForgeCode and its inputs. All nullable, so old rows stay valid.
+  content         Json?
+  forgeCode       String?    @map("forge_code")
+  inputSpec       Json?      @map("input_spec")
+  defaultInputs   Json?      @map("default_inputs")
   sortOrder       Int        @default(0) @map("sort_order")
   publishedAt     DateTime?  @map("published_at")
   createdById     String?    @map("created_by_id")

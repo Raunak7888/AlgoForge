@@ -10,24 +10,27 @@
         "build": "prisma generate",
         "migrate:dev": "prisma migrate dev",
         "migrate:deploy": "prisma migrate deploy",
-        "seed": "tsx prisma/seed.ts",
+        "seed": "tsx --require dotenv/config prisma/seed.ts",
         "reset": "prisma migrate reset",
         "typecheck": "tsc --noEmit",
         "make-admin": "tsx prisma/make-admin.ts",
         "verify:phase5": "tsx prisma/verify-phase5.ts",
-        "backfill:phase5": "tsx prisma/run-backfill.ts"
+        "backfill:phase5": "tsx prisma/run-backfill.ts",
+        "verify:catalog": "tsx prisma/verify-catalog.ts --min 6"
     },
     "dependencies": {
-        "@prisma/client": "5.22.0",
-        "@algoforge/visualizer-core": "workspace:*"
+        "@algoforge/contracts": "workspace:*",
+        "@algoforge/visualizer-core": "workspace:*",
+        "@prisma/client": "5.22.0"
     },
     "devDependencies": {
         "@types/node": "^24.0.0",
+        "dotenv": "^18.0.10",
         "prisma": "^5.22.0",
         "tsx": "^4.20.0",
         "typescript": "^5.9.3"
     },
     "prisma": {
-        "seed": "tsx prisma/seed.ts"
+        "seed": "tsx --require dotenv/config prisma/seed.ts"
     }
 }

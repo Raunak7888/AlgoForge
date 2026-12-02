@@ -14,6 +14,8 @@ export const AUDIT_ACTIONS = {
   CATEGORY_CREATE: "category.create",
   CATEGORY_UPDATE: "category.update",
   CATEGORY_DELETE: "category.delete",
+  // R9-MANAGED
+  ALGORITHM_DRAFT: "algorithm.draft",
 } as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
 

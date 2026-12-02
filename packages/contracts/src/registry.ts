@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { AdminRoleChangeRequestSchema, AdminRoleChangeResponseSchema, AdminUserListResponseSchema, AdminUserSchema } from "./admin";
-import { AlgorithmDetailResponseSchema, AlgorithmExecutionResponseSchema, AlgorithmListResponseSchema, AlgorithmSummarySchema, CreateAlgorithmRequestSchema, UpdateAlgorithmRequestSchema } from "./algorithms";
+import { AlgorithmContentSchema, AlgorithmDetailResponseSchema, AlgorithmDraftResponseSchema, DraftAlgorithmRequestSchema, AlgorithmExecutionResponseSchema, AlgorithmListResponseSchema, AlgorithmSummarySchema, CreateAlgorithmRequestSchema, UpdateAlgorithmRequestSchema } from "./algorithms";
 import { AnalysisQuotaResponseSchema, AnalysisHistoryItemSchema, AnalysisHistoryResponseSchema, AnalysisRecordResponseSchema, AnalysisResultSchema, CreateAnalysisRequestSchema, SharedAnalysisResponseSchema, ShareUrlResponseSchema } from "./analysis";
 import { AuthUserSchema, MeResponseSchema } from "./auth";
 import { CapabilitiesResponseSchema } from "./capabilities";
@@ -31,6 +31,10 @@ export const SCHEMA_REGISTRY = {
   AlgorithmExecutionResponse: AlgorithmExecutionResponseSchema,
   CreateAlgorithmRequest: CreateAlgorithmRequestSchema,
   UpdateAlgorithmRequest: UpdateAlgorithmRequestSchema,
+  // R9-MANAGED
+  AlgorithmContent: AlgorithmContentSchema,
+  DraftAlgorithmRequest: DraftAlgorithmRequestSchema,
+  AlgorithmDraftResponse: AlgorithmDraftResponseSchema,
   Category: CategorySchema,
   CategoryListResponse: CategoryListResponseSchema,
   CreateCategoryRequest: CreateCategoryRequestSchema,
