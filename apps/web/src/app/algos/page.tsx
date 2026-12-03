@@ -1,86 +1,39 @@
-"use client";
-
+/* R10-MANAGED: a server component. The first page of algorithms is fetched here (cached five minutes) and handed to React Query,
+ * so it is in the HTML; search, filters and "load more" stay interactive in <AlgorithmCatalog />. */
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import { PageShell } from "@/components/site/PageShell";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { QueryBoundary, useAlgorithmCatalog, useCategories } from "@/lib/query";
-import { btn, inputCls } from "@/components/visualizers/shared/styles";
+import { AlgorithmCatalog, CATALOG_PAGE_SIZE } from "@/components/algos/AlgorithmCatalog";
+import { createQueryClient } from "@/lib/query/queryClient";
+import { queryKeys } from "@/lib/query/keys";
+import { fetchAlgorithmPage, fetchCategories } from "@/lib/server/api";
 
-const DIFFICULTIES = ["beginner", "intermediate", "advanced"] as const;
-type Difficulty = (typeof DIFFICULTIES)[number];
+export const revalidate = 300;
 
-export default function AlgorithmsPage() {
-    const [q, setQ] = useState("");
-    const [categoryId, setCategoryId] = useState("");
-    const [difficulty, setDifficulty] = useState<"" | Difficulty>("");
-    const term = useDebouncedValue(q.trim(), 250);
-    const categories = useCategories();
-    const catalog = useAlgorithmCatalog({
-        limit: 12,
-        ...(term ? { q: term } : {}),
-        ...(categoryId ? { categoryId } : {}),
-        ...(difficulty ? { difficulty } : {}),
-    });
-    const items = catalog.data?.pages.flatMap((p) => p.data) ?? [];
+export const metadata: Metadata = {
+  title: "Algorithms · AlgoForge",
+  description: "Browse sorting, searching and graph algorithms. Pick one and watch it run, step by step.",
+  alternates: { canonical: "/algos" },
+};
 
-    return (
-        <PageShell wide>
-            <h1 className="mb-1 text-3xl font-bold tracking-tight">Algorithms</h1>
-            <p className="mb-6 text-foreground/60">Pick one and watch it run, step by step.</p>
+export default async function AlgorithmsPage() {
+  const [first, categories] = await Promise.all([fetchAlgorithmPage({ limit: CATALOG_PAGE_SIZE }), fetchCategories()]);
+  const queryClient = createQueryClient();
+  // Same keys and shapes as the client hooks (useAlgorithmCatalog / useCategories). On a failure nothing is set and the client fetches as before.
+  if (first.kind === "ok") queryClient.setQueryData(queryKeys.algorithmCatalog({ limit: CATALOG_PAGE_SIZE }), { pages: [first.data], pageParams: [undefined] });
+  if (categories.kind === "ok") queryClient.setQueryData(queryKeys.categories(), categories.data);
 
-            <div className="mb-6 flex flex-wrap gap-3">
-                <label className="sr-only" htmlFor="alg-q">Search algorithms</label>
-                <input id="alg-q" className={`${inputCls} max-w-xs`} placeholder="Search by name or topic" value={q} onChange={(e) => setQ(e.target.value)} maxLength={100} />
-                <label className="sr-only" htmlFor="alg-cat">Category</label>
-                <select id="alg-cat" className={`${inputCls} w-auto`} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                    <option value="">All categories</option>
-                    {(categories.data?.data ?? []).map((c) => (
-                        <option key={c.id} value={c.id}>{c.label}</option>
-                    ))}
-                </select>
-                <label className="sr-only" htmlFor="alg-diff">Difficulty</label>
-                <select id="alg-diff" className={`${inputCls} w-auto`} value={difficulty} onChange={(e) => setDifficulty(e.target.value as "" | Difficulty)}>
-                    <option value="">Any difficulty</option>
-                    {DIFFICULTIES.map((d) => (
-                        <option key={d} value={d}>{d}</option>
-                    ))}
-                </select>
-            </div>
-
-            <QueryBoundary query={catalog} loadingLabel="Loading algorithms…">
-                {items.length === 0 ? (
-                    <p className="py-10 text-center text-foreground/60">No algorithms match. Try fewer filters.</p>
-                ) : (
-                    <ul className="grid gap-4 sm:grid-cols-2">
-                        {items.map((a) => (
-                            <li key={a.id}>
-                                <Link href={`/algos/${a.slug}`} className="flex h-full flex-col gap-2 rounded-2xl border border-foreground/10 bg-foreground/[.03] p-5 transition hover:border-accent/40">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <h2 className="text-lg font-semibold">{a.name}</h2>
-                                        <span className="rounded-full border border-foreground/15 px-2 py-0.5 font-mono text-[11px] uppercase text-foreground/60">{a.difficulty}</span>
-                                    </div>
-                                    <p className="text-sm text-foreground/60">{a.description}</p>
-                                    <div className="mt-auto flex flex-wrap items-center gap-2 pt-2 text-xs text-foreground/50">
-                                        <span>{a.categoryLabel}</span>
-                                        {a.complexity?.timeAverage && <span className="font-mono">· {a.complexity.timeAverage}</span>}
-                                        {a.tags.slice(0, 3).map((t) => (
-                                            <span key={t.id}>#{t.label}</span>
-                                        ))}
-                                    </div>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-                {catalog.hasNextPage && (
-                    <div className="mt-8 text-center">
-                        <button type="button" className={btn} onClick={() => void catalog.fetchNextPage()} disabled={catalog.isFetchingNextPage}>
-                            {catalog.isFetchingNextPage ? "Loading…" : "Load more"}
-                        </button>
-                    </div>
-                )}
-            </QueryBoundary>
-        </PageShell>
-    );
+  return (
+    <PageShell wide>
+      <h1 className="mb-1 text-3xl font-bold tracking-tight">Algorithms</h1>
+      <p className="mb-2 text-foreground/60">Pick one and watch it run, step by step.</p>
+      <p className="mb-6 text-sm">
+        <Link href="/learn" className="text-accent underline underline-offset-2">Follow a learning path</Link>
+      </p>
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <AlgorithmCatalog />
+      </HydrationBoundary>
+    </PageShell>
+  );
 }

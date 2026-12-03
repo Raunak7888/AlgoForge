@@ -16,6 +16,7 @@ export function PageShell({ children, wide = false }: { children: ReactNode; wid
                     </Link>
                     <nav className="flex items-center gap-5 text-sm text-foreground/70">
                         <Link href="/algos" className="hover:text-foreground">Algorithms</Link>
+                        <Link href="/learn" className="hover:text-foreground">Learn</Link>
                         <Link href="/dashboard" className="hover:text-foreground">Open app</Link>
                     </nav>
                 </div>
@@ -31,3 +32,5 @@ export function PageShell({ children, wide = false }: { children: ReactNode; wid
         </div>
     );
 }
+
+// R10-MANAGED: Learn link in the header.

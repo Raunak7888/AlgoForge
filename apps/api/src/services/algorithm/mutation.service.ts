@@ -6,6 +6,7 @@ import { algorithmRepository } from "../../repositories/algorithm.repository";
 import { categoryRepository } from "../../repositories/category.repository";
 import { serializeAlgorithmDetail } from "../../serializers/algorithm";
 import { ALGO_CACHE_NAMESPACE } from "./cache-keys";
+import { PATHS_CACHE_NAMESPACE } from "../paths/cache-keys";
 import { AppError } from "../../utils/app-error";
 import { bumpCacheVersion } from "../lib/cache-version";
 import { layeredCache } from "../lib/layered-cache";
@@ -91,6 +92,7 @@ export async function deleteAlgorithm(id: string): Promise<void> {
  */
 async function bustCache(): Promise<void> {
   await bumpCacheVersion(ALGO_CACHE_NAMESPACE);
+  await bumpCacheVersion(PATHS_CACHE_NAMESPACE); // learning paths only list published algorithms
   await layeredCache.del("meta:slugs");
 }
 
@@ -169,3 +171,5 @@ async function resolveCategory(categoryIdOrLabel: string) {
   }
   return category;
 }
+
+// R10-MANAGED: paths cache invalidation.

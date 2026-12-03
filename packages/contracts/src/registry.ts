@@ -14,6 +14,7 @@ import { CreateShareRequestSchema, PublicShareResponseSchema, ShareListResponseS
 import { DeviceSessionListResponseSchema, DeviceSessionSchema, SafeUserSchema, UpdateProfileRequestSchema } from "./users";
 import { CreateVisualizationRequestSchema, UpdateVisualizationRequestSchema, ValidateScriptRequestSchema, ValidateScriptResponseSchema, VisualizationSchema } from "./visualizations";
 import { ForgeInputFieldSchema, ForgeInputSpecSchema, GenerateForgeRequestSchema, GenerateForgeResponseSchema } from "./forge";
+import { PathDetailSchema, PathListResponseSchema, PathSummarySchema } from "./paths";
 
 /** Named schemas published under components.schemas. A name ending in "Request" is documented by its input shape. */
 export const SCHEMA_REGISTRY = {
@@ -82,4 +83,9 @@ export const SCHEMA_REGISTRY = {
   AdminRoleChangeResponse: AdminRoleChangeResponseSchema,
   HealthResponse: HealthResponseSchema,
   ReadyResponse: ReadyResponseSchema,
+  PathSummary: PathSummarySchema,
+  PathDetail: PathDetailSchema,
+  PathListResponse: PathListResponseSchema,
 } as const satisfies Record<string, z.ZodType>;
+
+// R10-MANAGED: paths schemas registered.

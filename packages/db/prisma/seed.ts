@@ -9,6 +9,8 @@ import { CATALOG_SCRIPTS } from "@algoforge/visualizer-core/src/catalog-scripts/
 // R9-MANAGED: ./catalog is the source of truth for categories and algorithms.
 import { CATALOG, CATEGORIES } from "./catalog";
 import { seedCatalog } from "./catalog/seed-catalog";
+import { PATHS } from "./catalog/paths";
+import { seedPaths } from "./catalog/seed-paths";
 
 if (process.env.NODE_ENV === "production") {
   console.error("Refusing to seed: NODE_ENV=production.");
@@ -43,6 +45,7 @@ async function main() {
 
   // ── catalog ──
   await seedCatalog(prisma, CATEGORIES, CATALOG, admin.id);
+  await seedPaths(prisma, PATHS);
 
   const bubble = await prisma.algorithm.findUnique({ where: { slug: "bubble-sort" }, select: { id: true } });
 
@@ -179,3 +182,5 @@ async function main() {
 main()
   .catch((e) => { console.error(e); process.exitCode = 1; })
   .finally(() => prisma.$disconnect());
+
+// R10-MANAGED: seed learning paths.

@@ -100,6 +100,8 @@ export const env = {
     defaultRateLimitPerMinute: parseInteger("DEFAULT_RATE_LIMIT_PER_MINUTE", 10),
     /** Catalog and search are cheap, cached reads: a dashboard plus a catalog page must not hit the analysis limit (A-13). */
     catalogRateLimitPerMinute: parseInteger("CATALOG_RATE_LIMIT_PER_MINUTE", 120),
+    /** R10: search has its own bucket, so typing in the search box cannot use up the catalog allowance. */
+    searchRateLimitPerMinute: parseInteger("SEARCH_RATE_LIMIT_PER_MINUTE", 60),
     visualizationRateLimitPerMinute: parseInteger("VISUALIZATION_RATE_LIMIT_PER_MINUTE", 60),
     shareRateLimitPerMinute: parseInteger("SHARE_RATE_LIMIT_PER_MINUTE", 30),
     publicShareRateLimitPerMinute: parseInteger("PUBLIC_SHARE_RATE_LIMIT_PER_MINUTE", 60),
@@ -119,3 +121,5 @@ export const googleOAuthConfig = {
   redirectUri: `${apiBaseUrl}/api/auth/google/callback`,
   scopes: ["openid", "email", "profile"],
 };
+
+// R10-MANAGED: search rate limit.

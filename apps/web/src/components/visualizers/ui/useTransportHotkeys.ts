@@ -11,13 +11,14 @@ export interface UiHandlers {
 }
 
 /** Window-level shortcuts for the transport. Ignored while typing and inside the editor. */
-export function useTransportHotkeys(store: StoreApi<VisualizerStore>, ui: UiHandlers): void {
+export function useTransportHotkeys(store: StoreApi<VisualizerStore>, ui: UiHandlers, enabled = true): void {
     const uiRef = useRef(ui);
     useEffect(() => {
         uiRef.current = ui;
     });
 
     useEffect(() => {
+        if (!enabled) return;
         const run = (cmd: Command) => {
             const s = store.getState();
             const t = s.transport;
@@ -61,5 +62,7 @@ export function useTransportHotkeys(store: StoreApi<VisualizerStore>, ui: UiHand
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [store]);
+    }, [store, enabled]);
 }
+
+// R10-MANAGED: hotkeys can be disabled.

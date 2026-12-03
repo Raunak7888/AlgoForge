@@ -20,6 +20,7 @@ import shareRouter              from "./routes/share";
 import userRouter               from "./routes/users";
 import visualizationRouter from "./routes/visualizations";
 import searchRouter from "./routes/search";
+import pathsRouter from "./routes/paths";
 import explanationSessionRouter from "./routes/explanation-session";
 import shareManageRouter from "./routes/shares";
 import draftRouter from "./routes/drafts";
@@ -55,6 +56,7 @@ app.use("/api/visualizations", visualizationRouter);
 app.use("/api/search", searchRouter);
 app.use("/api/algorithms", generalRateLimiter({ scope: "catalog", limitPerMinute: env.redis.catalogRateLimitPerMinute }), algorithmRouter);
 app.use("/api/categories", categoryRouter);
+app.use("/api/paths", generalRateLimiter({ scope: "paths", limitPerMinute: env.redis.catalogRateLimitPerMinute }), pathsRouter);
 app.use("/api/analysis",  generalRateLimiter({ scope: "analysis", limitPerMinute: env.redis.catalogRateLimitPerMinute }), analysisRouter);
 
 // Assistant chat sessions.
@@ -69,3 +71,5 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 export { app };
+
+// R10-MANAGED: paths router.

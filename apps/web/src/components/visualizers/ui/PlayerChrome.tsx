@@ -9,7 +9,7 @@ import { ShortcutsHelp, TransportBar } from "./TransportBar";
 import { useTransportHotkeys } from "./useTransportHotkeys";
 
 /** Everything under the canvas, kept compact so the canvas gets the space: narration (only when present), one transport row, shortcut help. */
-export function PlayerChrome({ store = visualizer, showVisualize = true, fidelity = "live" }: { store?: StoreApi<VisualizerStore>; showVisualize?: boolean; fidelity?: Fidelity }) {
+export function PlayerChrome({ store = visualizer, showVisualize = true, fidelity = "live", hotkeys = true }: { store?: StoreApi<VisualizerStore>; showVisualize?: boolean; fidelity?: Fidelity; hotkeys?: boolean }) {
     const [details, setDetails] = useState(false);
     const [persist, setPersist] = useState(true);
     const [help, setHelp] = useState(false);
@@ -17,7 +17,7 @@ export function PlayerChrome({ store = visualizer, showVisualize = true, fidelit
     const toggleDetails = () => setDetails((d) => !d);
     const toggleHelp = () => setHelp((h) => !h);
 
-    useTransportHotkeys(store, { messages: toggleDetails, help: toggleHelp });
+    useTransportHotkeys(store, { messages: toggleDetails, help: toggleHelp }, hotkeys);
 
     return (
         <div className="flex flex-col gap-1.5">
@@ -39,3 +39,5 @@ export function PlayerChrome({ store = visualizer, showVisualize = true, fidelit
         </div>
     );
 }
+
+// R10-MANAGED: PlayerChrome hotkeys prop.

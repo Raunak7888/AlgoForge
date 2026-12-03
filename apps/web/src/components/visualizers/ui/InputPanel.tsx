@@ -6,7 +6,7 @@ import { validateForgeInputs, type ForgeInputField, type ForgeInputSpec } from "
 import { cancelScheduledForge } from "@/lib/forge/detach";
 import { addEdge, addVertex, asGraph, parseIntList, parseWholeNumber, randomValue, removeEdge, removeVertex, renameVertex, setEdgeEnd, setEdgeWeight, type FieldOf, type GraphValue } from "@/lib/forge/fields";
 import { executeForge, repairForge, scheduleForgeRun } from "@/lib/forge/rerun";
-import { useForge, type ForgeInputValues } from "@/lib/forge/store";
+import { useForge, type ForgeInputValues, type ForgeStore } from "@/lib/forge/store";
 import { visualizer } from "../engine/instance";
 import type { VisualizerStore } from "../engine/store";
 import { btn, inputCls } from "../shared/styles";
@@ -214,14 +214,17 @@ function FieldView({ field, value, error, onCommit }: { field: ForgeInputField; 
   );
 }
 
-export function InputPanel({ store = visualizer }: { store?: StoreApi<VisualizerStore> }) {
-  const forgeCode = useForge((s) => s.forgeCode);
-  const spec = useForge((s) => s.inputSpec);
-  const inputs = useForge((s) => s.inputs);
-  const mode = useForge((s) => s.mode);
-  const status = useForge((s) => s.status);
-  const error = useForge((s) => s.error);
-  const revision = useForge((s) => s.revision);
+export function InputPanel({ store = visualizer, forge, onRun, onSchedule, repair = true }: { store?: StoreApi<VisualizerStore>; forge?: ForgeStore; onRun?: () => unknown; onSchedule?: () => void; repair?: boolean }) {
+  const useForgeState: ForgeStore = forge ?? useForge;
+  const schedule = () => (onSchedule ? onSchedule() : scheduleForgeRun(store));
+  const execute = () => (onRun ? onRun() : executeForge(store));
+  const forgeCode = useForgeState((s) => s.forgeCode);
+  const spec = useForgeState((s) => s.inputSpec);
+  const inputs = useForgeState((s) => s.inputs);
+  const mode = useForgeState((s) => s.mode);
+  const status = useForgeState((s) => s.status);
+  const error = useForgeState((s) => s.error);
+  const revision = useForgeState((s) => s.revision);
   const [open, setOpen] = useState(true);
   const [repairing, setRepairing] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -241,21 +244,21 @@ export function InputPanel({ store = visualizer }: { store?: StoreApi<Visualizer
   const detached = mode !== "forge";
 
   const commit = (name: string): Commit => (value, source = "user") => {
-    const st = useForge.getState();
+    const st = useForgeState.getState();
     st.setInputs({ ...st.inputs, [name]: value }, source);
-    if (st.mode === "forge") scheduleForgeRun(store);
+    if (st.mode === "forge") schedule();
   };
   const resetDefaults = () => {
-    const st = useForge.getState();
+    const st = useForgeState.getState();
     st.setInputs({ ...st.defaults }, "program");
-    if (st.mode === "forge") scheduleForgeRun(store);
+    if (st.mode === "forge") schedule();
   };
   const runNow = () => {
     cancelScheduledForge();
-    void executeForge(store);
+    void execute();
   };
   const reattach = () => {
-    useForge.getState().setMode("forge");
+    useForgeState.getState().setMode("forge");
     runNow();
   };
   const fix = async () => {
@@ -317,9 +320,7 @@ export function InputPanel({ store = visualizer }: { store?: StoreApi<Visualizer
               <p role="alert" className={`${errCls} min-w-0 flex-1`}>
                 {error}
               </p>
-              <button type="button" className={btn} onClick={() => void fix()} disabled={busy}>
-                Fix with AI
-              </button>
+              {repair && (<button type="button" className={btn} onClick={() => void fix()} disabled={busy}>Fix with AI</button>)}
             </div>
           )}
           {note && (
@@ -332,3 +333,5 @@ export function InputPanel({ store = visualizer }: { store?: StoreApi<Visualizer
     </section>
   );
 }
+
+// R10-MANAGED: InputPanel accepts a private forge store and runner (library players).

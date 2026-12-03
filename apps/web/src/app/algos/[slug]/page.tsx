@@ -1,94 +1,101 @@
-"use client";
-
+/* R10-MANAGED: a server component with real metadata, JSON-LD, ISR (five minutes) and static params for the published slugs.
+ * If the API is down at build time the list of params is empty and pages are generated on first request instead. */
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { notFound } from "next/navigation";
 import { PageShell } from "@/components/site/PageShell";
-import { visualizer } from "@/components/visualizers/engine/instance";
-import { rememberAlgorithm } from "@/lib/assistant/algorithmContext";
-import { btn, btnPrimary } from "@/components/visualizers/shared/styles";
-import { isApiError } from "@/lib/api/errors";
-import { QueryBoundary, useAlgorithm } from "@/lib/query";
-import { useWorkspace } from "@/lib/workspace/store";
+import { CodeTabs, OpenInVisualizer } from "@/components/algos/AlgorithmActions";
+import {
+  AlgorithmExplanation,
+  AlgorithmLinks,
+  AlgorithmOverview,
+  AlgorithmPitfalls,
+  AlgorithmPseudocode,
+  AlgorithmUseCases,
+  AlgorithmVariants,
+} from "@/components/algos/AlgorithmContent";
+import { ComplexityCharts } from "@/components/algos/ComplexityCharts";
+import { LazyEmbeddedPlayer } from "@/components/algos/LazyEmbeddedPlayer";
+import { algorithmJsonLd, algorithmMetadata, serializeJsonLd } from "@/lib/seo";
+import { fetchAlgorithm, fetchAllPublished, isSlug } from "@/lib/server/api";
 
-export default function AlgorithmPage() {
-    const params = useParams<{ slug: string }>();
-    const slug = typeof params.slug === "string" ? params.slug : "";
-    const router = useRouter();
-    const query = useAlgorithm(slug);
-    const [lang, setLang] = useState<string | null>(null);
+export const revalidate = 300;
 
-    if (query.isError && isApiError(query.error) && query.error.status === 404) {
-        return (
-            <PageShell>
-                <h1 className="mb-2 text-2xl font-bold">Algorithm not found</h1>
-                <p className="mb-4 text-foreground/60">It may have been removed, or it is not published.</p>
-                <Link href="/algos" className={btn}>Back to the catalog</Link>
-            </PageShell>
-        );
-    }
+type Params = Promise<{ slug: string }>;
 
-    const a = query.data;
-    const code = a ? (a.displayCodes.find((c) => c.language === lang) ?? a.displayCode) : null;
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  return (await fetchAllPublished()).map((a) => ({ slug: a.slug }));
+}
 
-    // The visualizer reads the script saved in this browser; the store is loaded too so the canvas is ready at once.
-    const open = () => {
-        if (!a?.script) return;
-        useWorkspace.getState().setSavedVisualization(null);
-        rememberAlgorithm(a.slug, a.script);
-        // One call updates the store (canvas and editor text) and the browser copy.
-        visualizer.getState().loadScriptText(a.script);
-        router.push("/dashboard?tab=visualizer");
-    };
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { slug } = await params;
+  const missing: Metadata = { title: "Algorithm not found · AlgoForge", robots: { index: false, follow: false } };
+  if (!isSlug(slug)) return missing;
+  const result = await fetchAlgorithm(slug);
+  return result.kind === "ok" ? algorithmMetadata(result.data) : missing;
+}
 
-    return (
-        <PageShell wide>
-            <Link href="/algos" className="mb-4 inline-block text-sm text-foreground/60 hover:text-foreground">← All algorithms</Link>
-            <QueryBoundary query={query} loadingLabel="Loading…">
-                {a && (
-                    <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
-                        <div>
-                            <p className="mb-1 font-mono text-xs uppercase tracking-widest text-foreground/50">{a.categoryLabel} · {a.difficulty}</p>
-                            <h1 className="mb-3 text-3xl font-bold tracking-tight">{a.name}</h1>
-                            <p className="mb-5 text-foreground/70">{a.description}</p>
-                            {a.complexity && (
-                                <dl className="mb-5 grid grid-cols-2 gap-3 text-sm">
-                                    {([["Best", a.complexity.timeBest], ["Average", a.complexity.timeAverage], ["Worst", a.complexity.timeWorst], ["Space", a.complexity.space]] as const).map(([k, v]) => (
-                                        <div key={k} className="rounded-xl border border-foreground/10 px-3 py-2">
-                                            <dt className="text-xs text-foreground/50">{k}</dt>
-                                            <dd className="font-mono">{v ?? "–"}</dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                            )}
-                            <div className="mb-5 flex flex-wrap gap-2 text-xs text-foreground/60">
-                                {a.tags.map((t) => (
-                                    <span key={t.id} className="rounded-full border border-foreground/15 px-2 py-0.5">#{t.label}</span>
-                                ))}
-                            </div>
-                            {a.script ? (
-                                <button type="button" className={btnPrimary} onClick={open}>Open in the visualizer</button>
-                            ) : (
-                                <p className="text-sm text-foreground/50">This algorithm has no visualization yet.</p>
-                            )}
-                        </div>
-                        <div>
-                            {code ? (
-                                <div className="overflow-hidden rounded-2xl border border-foreground/10">
-                                    <div className="flex items-center gap-2 border-b border-foreground/10 px-3 py-2">
-                                        {a.displayCodes.map((c) => (
-                                            <button key={c.language} type="button" aria-pressed={c.language === code.language} onClick={() => setLang(c.language)} className={`rounded-md px-2 py-1 font-mono text-xs ${c.language === code.language ? "bg-foreground text-background" : "text-foreground/60 hover:text-foreground"}`}>
-                                                {c.language}
-                                            </button>
-                                        ))}
-                                    </div>
-                                    <pre className="overflow-x-auto p-4 font-mono text-[12.5px] leading-6"><code>{code.code}</code></pre>
-                                </div>
-                            ) : null}
-                        </div>
-                    </div>
-                )}
-            </QueryBoundary>
-        </PageShell>
-    );
+export default async function AlgorithmPage({ params }: { params: Params }) {
+  const { slug } = await params;
+  if (!isSlug(slug)) notFound();
+  const [result, published] = await Promise.all([fetchAlgorithm(slug), fetchAllPublished()]);
+  if (result.kind === "notfound") notFound();
+  // An unreachable API must not be cached as a page: throwing keeps the last good page during revalidation.
+  if (result.kind === "error") throw new Error(`Could not load the algorithm: ${result.message}`);
+
+  const a = result.data;
+  const known = new Map(published.map((x) => [x.slug, x.name] as const));
+  const forge = a.forgeCode && a.inputSpec && a.defaultInputs ? { forgeCode: a.forgeCode, inputSpec: a.inputSpec, defaultInputs: a.defaultInputs } : null;
+  const c = a.content ?? null;
+
+  return (
+    <PageShell wide>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(algorithmJsonLd(a)) }} />
+
+      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-foreground/60">
+        <Link href="/algos" className="hover:text-foreground">Algorithms</Link>
+        <span aria-hidden className="mx-2">/</span>
+        <span aria-current="page">{a.name}</span>
+      </nav>
+
+      <header>
+        <p className="mb-1 font-mono text-xs uppercase tracking-widest text-foreground/50">{a.categoryLabel} · {a.difficulty}</p>
+        <h1 className="mb-3 text-3xl font-bold tracking-tight">{a.name}</h1>
+        <p className="mb-4 max-w-prose text-foreground/70">{a.description}</p>
+        <div className="mb-4 flex flex-wrap gap-2 text-xs text-foreground/60">
+          {a.tags.map((t) => (
+            <span key={t.id} className="rounded-full border border-foreground/15 px-2 py-0.5">#{t.label}</span>
+          ))}
+        </div>
+        {a.script && <OpenInVisualizer slug={a.slug} script={a.script} forge={forge} />}
+      </header>
+
+      <section aria-labelledby="visualization" className="mt-8">
+        <h2 id="visualization" className="sr-only">Visualization</h2>
+        <LazyEmbeddedPlayer script={a.script} title={a.name} forge={forge} />
+      </section>
+
+      {c && <AlgorithmOverview text={c.overview} />}
+      {c && <AlgorithmExplanation markdown={c.howItWorks} />}
+      {c && <AlgorithmPseudocode text={c.pseudocode} />}
+
+      <section aria-labelledby="complexity" className="mt-10">
+        <h2 id="complexity" className="mb-3 text-xl font-semibold tracking-tight">Complexity</h2>
+        <ComplexityCharts summary={a.complexity} />
+      </section>
+
+      {c && <AlgorithmUseCases items={c.useCases} />}
+      {c && <AlgorithmPitfalls items={c.pitfalls} />}
+      {c && <AlgorithmVariants variants={c.variants} />}
+      {c && <AlgorithmLinks id="prerequisites" title="Prerequisites" slugs={c.prerequisites} known={known} />}
+      {c && <AlgorithmLinks id="related" title="Related algorithms" slugs={c.relatedSlugs} known={known} />}
+
+      {a.displayCodes.length > 0 && (
+        <section aria-labelledby="code" className="mt-10">
+          <h2 id="code" className="mb-3 text-xl font-semibold tracking-tight">Code</h2>
+          <CodeTabs codes={a.displayCodes} />
+        </section>
+      )}
+    </PageShell>
+  );
 }

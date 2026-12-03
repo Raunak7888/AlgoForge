@@ -1,6 +1,7 @@
-/* R6-MANAGED: live ForgeCode state for the visualizer. Pure state: no React components, no network.
+/* R6-MANAGED (R10-MANAGED: a store factory, so a library player can have its own Forge state; `useForge` is the unchanged dashboard store).
+ * Live ForgeCode state for the visualizer. Pure state: no React components, no network.
  * The workspace store keeps the record of the last SUCCESSFUL run (what SavedWork saves); this store is what the panel edits. */
-import { create } from "zustand";
+import { create, type StoreApi, type UseBoundStore } from "zustand";
 import type { ForgeInputSpec } from "@algoforge/contracts";
 
 /** forge = recorded by running ForgeCode; simulated = the AI wrote the script (legacy path); manual = edited by hand. */
@@ -38,7 +39,9 @@ const initial = () => ({
   revision: 0,
 });
 
-export const useForge = create<ForgeState>()((set) => ({
+type SetState = (partial: Partial<ForgeState> | ((state: ForgeState) => Partial<ForgeState>)) => void;
+
+const build = (set: SetState): ForgeState => ({
   ...initial(),
   setGenerated: (forgeCode, inputSpec, inputs, mode = "forge") =>
     set((s) => ({ forgeCode, inputSpec, inputs: { ...inputs }, defaults: { ...inputs }, mode, status: "idle", error: null, revision: s.revision + 1 })),
@@ -46,4 +49,12 @@ export const useForge = create<ForgeState>()((set) => ({
   setMode: (mode) => set({ mode }),
   setStatus: (status, error = null) => set({ status, error: status === "error" ? error : null }),
   reset: () => set((s) => ({ ...initial(), revision: s.revision + 1 })),
-}));
+});
+
+export type ForgeStore = UseBoundStore<StoreApi<ForgeState>>;
+
+/** A new, independent Forge state (used by library players). */
+export const createForgeStore = (): ForgeStore => create<ForgeState>()((set) => build(set));
+
+/** The dashboard's Forge state. */
+export const useForge: ForgeStore = createForgeStore();
