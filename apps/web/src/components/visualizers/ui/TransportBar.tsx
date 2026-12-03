@@ -184,7 +184,7 @@ export function TransportBar({ store = visualizer, options }: { store?: StoreApi
             </span>
 
             <div className="ml-auto flex items-center gap-1">
-                <ForgeBadge fidelity={options.fidelity} hasScript={total > 0} />
+                {/* <ForgeBadge fidelity={options.fidelity} hasScript={total > 0} /> */}
                 <button
                     type="button"
                     onClick={cycleSpeed}

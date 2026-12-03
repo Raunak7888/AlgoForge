@@ -24,6 +24,7 @@
 │   │   │   ├── app.ts
 │   │   │   ├── catalog
 │   │   │   │   ├── seed-catalog.test.ts
+│   │   │   │   ├── seed-paths.test.ts
 │   │   │   │   ├── verify.test.ts
 │   │   │   ├── catalog-seed.smoke.test.ts
 │   │   │   ├── config
@@ -39,6 +40,7 @@
 │   │   │   │   ├── draft.controller.ts
 │   │   │   │   ├── explanation-session.controller.ts
 │   │   │   │   ├── meta.controller.ts
+│   │   │   │   ├── paths.controller.ts
 │   │   │   │   ├── search.controller.ts
 │   │   │   │   ├── share.controller.ts
 │   │   │   │   ├── user.controller.ts
@@ -49,6 +51,7 @@
 │   │   │   │   ├── csrf.ts
 │   │   │   │   ├── error-handler.ts
 │   │   │   │   ├── not-found.ts
+│   │   │   │   ├── rate-limit.scopes.test.ts
 │   │   │   │   ├── rate-limit.ts
 │   │   │   │   ├── request-id.ts
 │   │   │   │   ├── security-headers.ts
@@ -75,6 +78,8 @@
 │   │   │   │   ├── draft.repository.ts
 │   │   │   │   ├── explanation-message.repository.ts
 │   │   │   │   ├── explanation-session.repository.ts
+│   │   │   │   ├── paths.repository.test.ts
+│   │   │   │   ├── paths.repository.ts
 │   │   │   │   ├── session.repository.ts
 │   │   │   │   ├── share.repository.ts
 │   │   │   │   ├── user.repository.ts
@@ -92,6 +97,7 @@
 │   │   │   │   ├── health.ts
 │   │   │   │   ├── meta.ts
 │   │   │   │   ├── openapi.ts
+│   │   │   │   ├── paths.ts
 │   │   │   │   ├── search.ts
 │   │   │   │   ├── share.ts
 │   │   │   │   ├── shares.ts
@@ -106,6 +112,7 @@
 │   │   │   │   ├── auth.ts
 │   │   │   │   ├── dates.ts
 │   │   │   │   ├── explain.ts
+│   │   │   │   ├── paths.ts
 │   │   │   │   ├── share.ts
 │   │   │   │   ├── visualization.analysis-link.test.ts
 │   │   │   │   ├── visualization.forge.test.ts
@@ -152,6 +159,10 @@
 │   │   │   │   │   ├── lru.cache.ts
 │   │   │   │   │   ├── redis.cache.ts
 │   │   │   │   │   ├── share-cache.ts
+│   │   │   │   ├── paths
+│   │   │   │   │   ├── cache-keys.ts
+│   │   │   │   │   ├── paths.service.test.ts
+│   │   │   │   │   ├── paths.service.ts
 │   │   │   │   ├── providers
 │   │   │   │   │   ├── ai-provider.ts
 │   │   │   │   │   ├── gemini.provider.stream.test.ts
@@ -228,21 +239,32 @@
 │   │   │   ├── app
 │   │   │   │   ├── algos
 │   │   │   │   │   ├── [slug]
+│   │   │   │   │   │   ├── not-found.tsx
+│   │   │   │   │   │   ├── page.tsx
+│   │   │   │   │   ├── compare
 │   │   │   │   │   │   ├── page.tsx
 │   │   │   │   │   ├── page.tsx
+│   │   │   │   │   ├── structure.test.ts
 │   │   │   │   ├── dashboard
 │   │   │   │   │   ├── [id]
 │   │   │   │   │   │   ├── page.tsx
 │   │   │   │   │   ├── page.tsx
 │   │   │   │   ├── globals.css
 │   │   │   │   ├── layout.tsx
+│   │   │   │   ├── learn
+│   │   │   │   │   ├── [slug]
+│   │   │   │   │   │   ├── page.tsx
+│   │   │   │   │   ├── page.tsx
 │   │   │   │   ├── page.tsx
 │   │   │   │   ├── privacy
 │   │   │   │   │   ├── page.tsx
+│   │   │   │   ├── robots.ts
 │   │   │   │   ├── s
 │   │   │   │   │   ├── [shareId]
 │   │   │   │   │   │   ├── layout.tsx
 │   │   │   │   │   │   ├── page.tsx
+│   │   │   │   ├── sitemap.test.ts
+│   │   │   │   ├── sitemap.ts
 │   │   │   │   ├── terms
 │   │   │   │   │   ├── page.tsx
 │   │   │   │   ├── visualizer
@@ -253,6 +275,16 @@
 │   │   │   │   │   ├── DialogShell.tsx
 │   │   │   │   │   ├── ProfileDialog.tsx
 │   │   │   │   │   ├── SettingsDialog.tsx
+│   │   │   │   ├── algos
+│   │   │   │   │   ├── AlgorithmActions.tsx
+│   │   │   │   │   ├── AlgorithmCatalog.tsx
+│   │   │   │   │   ├── AlgorithmContent.test.ts
+│   │   │   │   │   ├── AlgorithmContent.tsx
+│   │   │   │   │   ├── ComplexityCharts.tsx
+│   │   │   │   │   ├── ComplexityChartsInner.tsx
+│   │   │   │   │   ├── EmbeddedPlayer.test.ts
+│   │   │   │   │   ├── EmbeddedPlayer.tsx
+│   │   │   │   │   ├── LazyEmbeddedPlayer.tsx
 │   │   │   │   ├── auth
 │   │   │   │   │   ├── FeatureGate.tsx
 │   │   │   │   │   ├── GlassCard.tsx
@@ -487,6 +519,9 @@
 │   │   │   │   ├── useIsClient.ts
 │   │   │   │   ├── useIsMobile.ts
 │   │   │   ├── lib
+│   │   │   │   ├── algos
+│   │   │   │   │   ├── complexity.test.ts
+│   │   │   │   │   ├── complexity.ts
 │   │   │   │   ├── analysisStatus.ts
 │   │   │   │   ├── api
 │   │   │   │   │   ├── client.ts
@@ -514,6 +549,8 @@
 │   │   │   │   │   ├── loginUrl.ts
 │   │   │   │   │   ├── sessionEvents.ts
 │   │   │   │   │   ├── useFeatureState.ts
+│   │   │   │   ├── compare.test.ts
+│   │   │   │   ├── compare.ts
 │   │   │   │   ├── complexity.ts
 │   │   │   │   ├── device.ts
 │   │   │   │   ├── featureFlags.ts
@@ -523,6 +560,8 @@
 │   │   │   │   │   ├── detach.ts
 │   │   │   │   │   ├── fields.test.ts
 │   │   │   │   │   ├── fields.ts
+│   │   │   │   │   ├── library.test.ts
+│   │   │   │   │   ├── library.ts
 │   │   │   │   │   ├── load.test.ts
 │   │   │   │   │   ├── load.ts
 │   │   │   │   │   ├── rerun.test.ts
@@ -549,9 +588,15 @@
 │   │   │   │   ├── search
 │   │   │   │   │   ├── items.ts
 │   │   │   │   │   ├── useSearch.ts
+│   │   │   │   ├── seo.test.ts
+│   │   │   │   ├── seo.ts
+│   │   │   │   ├── server
+│   │   │   │   │   ├── api.test.ts
+│   │   │   │   │   ├── api.ts
 │   │   │   │   ├── share
 │   │   │   │   │   ├── target.ts
 │   │   │   │   ├── site.ts
+│   │   │   │   ├── siteUrl.ts
 │   │   │   │   ├── split.ts
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── ui
@@ -620,6 +665,8 @@
 │   │   │   ├── index.ts
 │   │   │   ├── limits.ts
 │   │   │   ├── openapi.ts
+│   │   │   ├── paths.test.ts
+│   │   │   ├── paths.ts
 │   │   │   ├── registry.ts
 │   │   │   ├── return-to.ts
 │   │   │   ├── routes.ts
@@ -648,7 +695,9 @@
 │   │   │   │   ├── index.ts
 │   │   │   │   ├── linear-search.ts
 │   │   │   │   ├── merge-sort.ts
+│   │   │   │   ├── paths.ts
 │   │   │   │   ├── seed-catalog.ts
+│   │   │   │   ├── seed-paths.ts
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── verify.ts
 │   │   │   ├── make-admin.ts
@@ -670,6 +719,8 @@
 │   │   │   │   ├── 20261202000000_r8_explain_context
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── 20261202111400_r9_algorithm_content
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261202143000_r10_learning_paths
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── migration_lock.toml
 │   │   │   ├── run-backfill.ts
