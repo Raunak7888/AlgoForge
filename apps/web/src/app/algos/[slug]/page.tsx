@@ -3,7 +3,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChartLineData01Icon, CodeIcon, PlayIcon } from "@hugeicons/core-free-icons";
 import { PageShell } from "@/components/site/PageShell";
+import { Chip, DIFFICULTY_DOT, Section } from "@/components/site/Section";
+import { Toc, type TocItem } from "@/components/site/Toc";
+import { Reveal } from "@/components/LandingPage/shared";
 import { CodeTabs, OpenInVisualizer } from "@/components/algos/AlgorithmActions";
 import {
   AlgorithmExplanation,
@@ -47,55 +51,93 @@ export default async function AlgorithmPage({ params }: { params: Params }) {
   const known = new Map(published.map((x) => [x.slug, x.name] as const));
   const forge = a.forgeCode && a.inputSpec && a.defaultInputs ? { forgeCode: a.forgeCode, inputSpec: a.inputSpec, defaultInputs: a.defaultInputs } : null;
   const c = a.content ?? null;
+  const linked = (slugs: readonly string[]) => slugs.some((s) => known.has(s));
+
+  // The contents rail lists only sections that will really render.
+  const toc: TocItem[] = [{ id: "visualization", label: "Visualization" }];
+  if (c) toc.push({ id: "overview", label: "Overview" }, { id: "how-it-works", label: "How it works" }, { id: "pseudocode", label: "Pseudocode" });
+  toc.push({ id: "complexity", label: "Complexity" });
+  if (c && c.useCases.length > 0) toc.push({ id: "use-cases", label: "Use cases" });
+  if (c && c.pitfalls.length > 0) toc.push({ id: "pitfalls", label: "Common pitfalls" });
+  if (c && c.variants.length > 0) toc.push({ id: "variants", label: "Variants" });
+  if (c && linked(c.prerequisites)) toc.push({ id: "prerequisites", label: "Prerequisites" });
+  if (c && linked(c.relatedSlugs)) toc.push({ id: "related", label: "Related algorithms" });
+  if (a.displayCodes.length > 0) toc.push({ id: "code", label: "Code" });
 
   return (
     <PageShell wide>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(algorithmJsonLd(a)) }} />
 
-      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-foreground/60">
-        <Link href="/algos" className="hover:text-foreground">Algorithms</Link>
-        <span aria-hidden className="mx-2">/</span>
-        <span aria-current="page">{a.name}</span>
+      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-foreground/50">
+        <Link href="/algos" className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground">
+          <span aria-hidden>←</span> Algorithms
+        </Link>
+        <span aria-hidden className="mx-2 text-foreground/25">/</span>
+        <span aria-current="page" className="text-foreground/70">{a.name}</span>
       </nav>
 
-      <header>
-        <p className="mb-1 font-mono text-xs uppercase tracking-widest text-foreground/50">{a.categoryLabel} · {a.difficulty}</p>
-        <h1 className="mb-3 text-3xl font-bold tracking-tight">{a.name}</h1>
-        <p className="mb-4 max-w-prose text-foreground/70">{a.description}</p>
-        <div className="mb-4 flex flex-wrap gap-2 text-xs text-foreground/60">
-          {a.tags.map((t) => (
-            <span key={t.id} className="rounded-full border border-foreground/15 px-2 py-0.5">#{t.label}</span>
-          ))}
-        </div>
-        {a.script && <OpenInVisualizer slug={a.slug} script={a.script} forge={forge} />}
+      <header className="mb-12 max-w-3xl">
+        <Reveal y={12}>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Chip>{a.categoryLabel}</Chip>
+            <Chip dot={DIFFICULTY_DOT[a.difficulty]} className="capitalize">{a.difficulty}</Chip>
+            {a.complexity?.timeAverage && <Chip className="font-mono">avg {a.complexity.timeAverage}</Chip>}
+            {a.complexity?.space && <Chip className="font-mono">space {a.complexity.space}</Chip>}
+          </div>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">{a.name}</h1>
+        </Reveal>
+        <Reveal delay={0.1} y={12}>
+          <p className="mt-5 max-w-prose text-lg leading-relaxed text-foreground/65">{a.description}</p>
+          {a.tags.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-sm text-foreground/45">
+              {a.tags.map((t) => (
+                <li key={t.id}>#{t.label}</li>
+              ))}
+            </ul>
+          )}
+          {a.script && (
+            <div className="mt-7">
+              <OpenInVisualizer slug={a.slug} script={a.script} forge={forge} />
+            </div>
+          )}
+        </Reveal>
       </header>
 
-      <section aria-labelledby="visualization" className="mt-8">
-        <h2 id="visualization" className="sr-only">Visualization</h2>
-        <LazyEmbeddedPlayer script={a.script} title={a.name} forge={forge} />
-      </section>
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_200px]">
+        <div className="min-w-0">
+          <Section id="visualization" title="Visualization" icon={PlayIcon} first>
+            <div className="rounded-3xl border border-foreground/10 bg-foreground/[.02] p-3 sm:p-4">
+              <LazyEmbeddedPlayer script={a.script} title={a.name} forge={forge} />
+            </div>
+          </Section>
 
-      {c && <AlgorithmOverview text={c.overview} />}
-      {c && <AlgorithmExplanation markdown={c.howItWorks} />}
-      {c && <AlgorithmPseudocode text={c.pseudocode} />}
+          {c && <AlgorithmOverview text={c.overview} />}
+          {c && <AlgorithmExplanation markdown={c.howItWorks} />}
+          {c && <AlgorithmPseudocode text={c.pseudocode} />}
 
-      <section aria-labelledby="complexity" className="mt-10">
-        <h2 id="complexity" className="mb-3 text-xl font-semibold tracking-tight">Complexity</h2>
-        <ComplexityCharts summary={a.complexity} />
-      </section>
+          <Section id="complexity" title="Complexity" icon={ChartLineData01Icon}>
+            <ComplexityCharts summary={a.complexity} />
+          </Section>
 
-      {c && <AlgorithmUseCases items={c.useCases} />}
-      {c && <AlgorithmPitfalls items={c.pitfalls} />}
-      {c && <AlgorithmVariants variants={c.variants} />}
-      {c && <AlgorithmLinks id="prerequisites" title="Prerequisites" slugs={c.prerequisites} known={known} />}
-      {c && <AlgorithmLinks id="related" title="Related algorithms" slugs={c.relatedSlugs} known={known} />}
+          {c && <AlgorithmUseCases items={c.useCases} />}
+          {c && <AlgorithmPitfalls items={c.pitfalls} />}
+          {c && <AlgorithmVariants variants={c.variants} />}
+          {c && <AlgorithmLinks id="prerequisites" title="Prerequisites" slugs={c.prerequisites} known={known} />}
+          {c && <AlgorithmLinks id="related" title="Related algorithms" slugs={c.relatedSlugs} known={known} />}
 
-      {a.displayCodes.length > 0 && (
-        <section aria-labelledby="code" className="mt-10">
-          <h2 id="code" className="mb-3 text-xl font-semibold tracking-tight">Code</h2>
-          <CodeTabs codes={a.displayCodes} />
-        </section>
-      )}
+          {a.displayCodes.length > 0 && (
+            <Section id="code" title="Code" icon={CodeIcon}>
+              <CodeTabs codes={a.displayCodes} />
+            </Section>
+          )}
+        </div>
+
+        <aside className="hidden lg:block">
+          <div className="sticky top-24">
+            <Toc items={toc} />
+          </div>
+        </aside>
+      </div>
     </PageShell>
   );
 }

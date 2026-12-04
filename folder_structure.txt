@@ -6,6 +6,39 @@
 ├── .npmrc
 ├── .nvmrc
 ├── .pnpmfile.cjs
+├── .remove-learn-backup-20261203-215055
+│   ├── apps
+│   │   ├── api
+│   │   │   ├── src
+│   │   │   │   ├── app.ts
+│   │   │   │   ├── services
+│   │   │   │   │   ├── algorithm
+│   │   │   │   │   │   ├── mutation.service.ts
+│   │   ├── web
+│   │   │   ├── src
+│   │   │   │   ├── app
+│   │   │   │   │   ├── algos
+│   │   │   │   │   │   ├── page.tsx
+│   │   │   │   │   │   ├── structure.test.ts
+│   │   │   │   │   ├── robots.ts
+│   │   │   │   │   ├── sitemap.test.ts
+│   │   │   │   │   ├── sitemap.ts
+│   │   │   │   ├── components
+│   │   │   │   │   ├── site
+│   │   │   │   │   │   ├── PageShell.tsx
+│   │   │   │   ├── lib
+│   │   │   │   │   ├── server
+│   │   │   │   │   │   ├── api.ts
+│   ├── packages
+│   │   ├── contracts
+│   │   │   ├── src
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── registry.ts
+│   │   │   │   ├── routes.ts
+│   │   ├── db
+│   │   │   ├── prisma
+│   │   │   │   ├── schema.prisma
+│   │   │   │   ├── seed.ts
 ├── apps
 │   ├── api
 │   │   ├── .env
@@ -24,7 +57,6 @@
 │   │   │   ├── app.ts
 │   │   │   ├── catalog
 │   │   │   │   ├── seed-catalog.test.ts
-│   │   │   │   ├── seed-paths.test.ts
 │   │   │   │   ├── verify.test.ts
 │   │   │   ├── catalog-seed.smoke.test.ts
 │   │   │   ├── config
@@ -40,7 +72,6 @@
 │   │   │   │   ├── draft.controller.ts
 │   │   │   │   ├── explanation-session.controller.ts
 │   │   │   │   ├── meta.controller.ts
-│   │   │   │   ├── paths.controller.ts
 │   │   │   │   ├── search.controller.ts
 │   │   │   │   ├── share.controller.ts
 │   │   │   │   ├── user.controller.ts
@@ -78,8 +109,6 @@
 │   │   │   │   ├── draft.repository.ts
 │   │   │   │   ├── explanation-message.repository.ts
 │   │   │   │   ├── explanation-session.repository.ts
-│   │   │   │   ├── paths.repository.test.ts
-│   │   │   │   ├── paths.repository.ts
 │   │   │   │   ├── session.repository.ts
 │   │   │   │   ├── share.repository.ts
 │   │   │   │   ├── user.repository.ts
@@ -97,7 +126,6 @@
 │   │   │   │   ├── health.ts
 │   │   │   │   ├── meta.ts
 │   │   │   │   ├── openapi.ts
-│   │   │   │   ├── paths.ts
 │   │   │   │   ├── search.ts
 │   │   │   │   ├── share.ts
 │   │   │   │   ├── shares.ts
@@ -112,7 +140,6 @@
 │   │   │   │   ├── auth.ts
 │   │   │   │   ├── dates.ts
 │   │   │   │   ├── explain.ts
-│   │   │   │   ├── paths.ts
 │   │   │   │   ├── share.ts
 │   │   │   │   ├── visualization.analysis-link.test.ts
 │   │   │   │   ├── visualization.forge.test.ts
@@ -159,10 +186,6 @@
 │   │   │   │   │   ├── lru.cache.ts
 │   │   │   │   │   ├── redis.cache.ts
 │   │   │   │   │   ├── share-cache.ts
-│   │   │   │   ├── paths
-│   │   │   │   │   ├── cache-keys.ts
-│   │   │   │   │   ├── paths.service.test.ts
-│   │   │   │   │   ├── paths.service.ts
 │   │   │   │   ├── providers
 │   │   │   │   │   ├── ai-provider.ts
 │   │   │   │   │   ├── gemini.provider.stream.test.ts
@@ -241,8 +264,6 @@
 │   │   │   │   │   ├── [slug]
 │   │   │   │   │   │   ├── not-found.tsx
 │   │   │   │   │   │   ├── page.tsx
-│   │   │   │   │   ├── compare
-│   │   │   │   │   │   ├── page.tsx
 │   │   │   │   │   ├── page.tsx
 │   │   │   │   │   ├── structure.test.ts
 │   │   │   │   ├── dashboard
@@ -251,10 +272,6 @@
 │   │   │   │   │   ├── page.tsx
 │   │   │   │   ├── globals.css
 │   │   │   │   ├── layout.tsx
-│   │   │   │   ├── learn
-│   │   │   │   │   ├── [slug]
-│   │   │   │   │   │   ├── page.tsx
-│   │   │   │   │   ├── page.tsx
 │   │   │   │   ├── page.tsx
 │   │   │   │   ├── privacy
 │   │   │   │   │   ├── page.tsx
@@ -484,8 +501,6 @@
 │   │   │   │   │   │   ├── validate.ts
 │   │   │   │   │   ├── ui
 │   │   │   │   │   │   ├── describe.ts
-│   │   │   │   │   │   ├── ExamplesMenu.test.ts
-│   │   │   │   │   │   ├── ExamplesMenu.tsx
 │   │   │   │   │   │   ├── ForgeBadge.tsx
 │   │   │   │   │   │   ├── hotkeys.ts
 │   │   │   │   │   │   ├── icons.tsx
@@ -493,16 +508,8 @@
 │   │   │   │   │   │   ├── inlineCode.ts
 │   │   │   │   │   │   ├── InputPanel.test.ts
 │   │   │   │   │   │   ├── InputPanel.tsx
-│   │   │   │   │   │   ├── LazyScriptEditor.tsx
 │   │   │   │   │   │   ├── MessageDock.tsx
 │   │   │   │   │   │   ├── PlayerChrome.tsx
-│   │   │   │   │   │   ├── SavedWork.tsx
-│   │   │   │   │   │   ├── ScriptDrawer.forge.test.ts
-│   │   │   │   │   │   ├── ScriptDrawer.test.ts
-│   │   │   │   │   │   ├── ScriptDrawer.tsx
-│   │   │   │   │   │   ├── ScriptEditor.tsx
-│   │   │   │   │   │   ├── scriptFile.test.ts
-│   │   │   │   │   │   ├── scriptFile.ts
 │   │   │   │   │   │   ├── theme.ts
 │   │   │   │   │   │   ├── ThemeToggle.tsx
 │   │   │   │   │   │   ├── TransportBar.fidelity.test.ts
@@ -665,8 +672,6 @@
 │   │   │   ├── index.ts
 │   │   │   ├── limits.ts
 │   │   │   ├── openapi.ts
-│   │   │   ├── paths.test.ts
-│   │   │   ├── paths.ts
 │   │   │   ├── registry.ts
 │   │   │   ├── return-to.ts
 │   │   │   ├── routes.ts
@@ -695,9 +700,7 @@
 │   │   │   │   ├── index.ts
 │   │   │   │   ├── linear-search.ts
 │   │   │   │   ├── merge-sort.ts
-│   │   │   │   ├── paths.ts
 │   │   │   │   ├── seed-catalog.ts
-│   │   │   │   ├── seed-paths.ts
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── verify.ts
 │   │   │   ├── make-admin.ts
@@ -721,6 +724,8 @@
 │   │   │   │   ├── 20261202111400_r9_algorithm_content
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── 20261202143000_r10_learning_paths
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261203000000_r11_drop_learning_paths
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── migration_lock.toml
 │   │   │   ├── run-backfill.ts

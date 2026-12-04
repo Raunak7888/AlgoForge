@@ -1,4 +1,4 @@
-/* R10-MANAGED: the library, algorithm pages and learning paths are open to crawlers; the app, admin and API are not. */
+/* R10-MANAGED: the library and algorithm pages are open to crawlers; the app, admin and API are not. */
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/siteUrl";
 

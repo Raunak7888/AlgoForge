@@ -304,9 +304,6 @@ model Algorithm {
   createdBy    User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
   displayCodes DisplayCode[]
   tags         AlgorithmTag[]
-
-  pathItems LearningPathItem[]
-
   @@index([categoryId])
   @@index([slug])
   @@index([difficulty])
@@ -364,37 +361,3 @@ model WorkspaceDraft {
   @@map("workspace_drafts")
 }
 
-// R10: ordered learning paths over published algorithms.
-model LearningPath {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  title       String
-  description String
-  isPublished Boolean  @default(false) @map("is_published")
-  sortOrder   Int      @default(0) @map("sort_order")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  items LearningPathItem[]
-
-  @@index([isPublished, sortOrder])
-  @@map("learning_paths")
-}
-
-model LearningPathItem {
-  id          String  @id @default(cuid())
-  pathId      String  @map("path_id")
-  algorithmId String  @map("algorithm_id")
-  position    Int
-  note        String?
-
-  path      LearningPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
-  algorithm Algorithm    @relation(fields: [algorithmId], references: [id], onDelete: Cascade)
-
-  @@unique([pathId, position])
-  @@unique([pathId, algorithmId])
-  @@index([algorithmId])
-  @@map("learning_path_items")
-}
-
-// R10-MANAGED: learning path models.

@@ -1,66 +1,76 @@
-#!/usr/bin/env bash
-OUT=dump.txt
-: > "$OUT"
+OUT=ui-dump.txt; : > "$OUT"
 
-W=apps/web/src
-V=$W/components/visualizers
-
-section () { printf '\n\n===== %s =====\n' "$1" >> "$OUT"; }
-
-dump () {
-  if [ -f "$1" ]; then
-    section "FILE: $1 ($(wc -l < "$1") lines)"
-    head -n "${2:-400}" "$1" >> "$OUT"
-  else
-    section "MISSING: $1"
-  fi
+dump() {
+  for f in "$@"; do
+    if [ -f "$f" ]; then
+      printf '\n\n=============== FILE: %s ===============\n' "$f" >> "$OUT"
+      cat "$f" >> "$OUT"
+    else
+      echo "MISSING: $f" >&2
+    fi
+  done
 }
 
-# 1. Who uses the drawer and the editor
-section "GREP: drawer and editor usage"
-grep -rn "ScriptDrawer\|LazyScriptEditor\|ScriptEditor" $W \
-  --include=*.ts --include=*.tsx >> "$OUT"
+W=apps/web/src
 
-# 2. Who uses the default script
-section "GREP: default script and catalog scripts"
-grep -rn "catalog-scripts\|CATALOG_SCRIPTS\|defaultScript\|DEFAULT_SCRIPT\|initialScript\|STARTER\|starter" \
-  apps packages --include=*.ts --include=*.tsx \
-  --exclude-dir=node_modules >> "$OUT"
+# 1. The three pages
+dump $W/app/algos/page.tsx \
+     "$W/app/algos/[slug]/page.tsx" \
+     "$W/app/algos/[slug]/not-found.tsx" \
+     $W/app/terms/page.tsx \
+     $W/app/privacy/page.tsx
 
-# 3. Who uses autorun and mount effects
-section "GREP: autorun and mount"
-grep -rn "autoRun\|autorun\|runOnMount\|autoPlay\|autoplay" $V $W/lib/workspace \
-  --include=*.ts --include=*.tsx >> "$OUT"
+# 2. Shared shell / layout / global styles
+dump $W/components/site/PageShell.tsx \
+     $W/app/layout.tsx \
+     $W/app/globals.css \
+     apps/web/tailwind.config.ts \
+     apps/web/components.json \
+     apps/web/postcss.config.mjs \
+     apps/web/package.json
 
-# 4. Who uses scriptFile and script storage
-section "GREP: scriptFile and storage"
-grep -rn "scriptFile\|script/storage\|loadScript\|saveScript" $W \
-  --include=*.ts --include=*.tsx >> "$OUT"
+# 3. Algos components
+dump $W/components/algos/AlgorithmActions.tsx \
+     $W/components/algos/AlgorithmCatalog.tsx \
+     $W/components/algos/AlgorithmContent.tsx \
+     $W/components/algos/ComplexityCharts.tsx \
+     $W/components/algos/ComplexityChartsInner.tsx \
+     $W/components/algos/EmbeddedPlayer.tsx \
+     $W/components/algos/LazyEmbeddedPlayer.tsx
 
-# 5. Core files
-dump $V/ui/VisualizerPanel.tsx 600
-dump $V/ui/index.ts 100
-dump $V/ui/ScriptDrawer.tsx 300
-dump $V/ui/PlayerChrome.tsx 250
-dump $V/ui/InputPanel.tsx 250
-dump $V/ui/ExamplesMenu.tsx 200
-dump $V/ui/hotkeys.ts 100
-dump $V/ui/useTransportHotkeys.ts 100
-dump $V/ui/scriptFile.ts 150
-dump $V/script/index.ts 80
-dump $V/script/storage.ts 150
+# 4. Design-language references (so the new UI matches the landing page)
+dump $W/components/LandingPage/Navbar.tsx \
+     $W/components/LandingPage/Footer.tsx \
+     $W/components/LandingPage/shared.tsx \
+     $W/components/LandingPage/Hero.tsx \
+     $W/components/LandingPage/FinalCTA.tsx \
+     $W/components/Logo.tsx \
+     $W/components/MotionProvider.tsx \
+     $W/components/SmoothScroll.tsx
 
-# 6. State
-dump $W/lib/workspace/store.ts 600
-dump $W/lib/workspace/VisualizerApi.ts 300
-dump $W/lib/forge/store.ts 300
+# 5. UI primitives
+dump $W/components/ui/button.tsx \
+     $W/components/ui/ButtonAnimated.tsx \
+     $W/components/ui/comet-card.tsx \
+     $W/components/ui/interactive-hover-button.tsx \
+     $W/components/ui/resizable-navbar.tsx \
+     $W/components/ui/StatusChip.tsx \
+     $W/components/ui/tooltip.tsx \
+     $W/components/ui/scroll-area.tsx
 
-# 7. Entry points
-dump $W/app/visualizer/page.tsx 150
-dump $W/components/DashBoard/WorkspaceEditor.tsx 300
-dump $W/components/algos/EmbeddedPlayer.tsx 250
+# 6. Lib / data helpers used by these pages
+dump $W/lib/site.ts \
+     $W/lib/siteUrl.ts \
+     $W/lib/seo.ts \
+     $W/lib/fonts.ts \
+     $W/lib/utils.ts \
+     $W/lib/server/api.ts \
+     $W/lib/algos/complexity.ts \
+     $W/lib/types.ts \
+     $W/lib/reducedMotion.ts \
+     $W/hooks/useIsMobile.ts
 
-# 8. Catalog scripts
-dump packages/visualizer-core/src/catalog-scripts/index.ts 120
+# 7. Data shape for algorithm content
+dump packages/contracts/src/algorithms.ts
 
-echo "Done. $(wc -c < "$OUT") bytes in $OUT"
+echo "Done -> $OUT ($(wc -l < "$OUT") lines, $(du -h "$OUT" | cut -f1))"

@@ -16,8 +16,6 @@ describe("server-rendered pages", () => {
     "algos/page.tsx": read(here, "page.tsx"),
     "algos/[slug]/page.tsx": read(here, "[slug]", "page.tsx"),
     "algos/compare/page.tsx": read(here, "compare", "page.tsx"),
-    "learn/page.tsx": read(app, "learn", "page.tsx"),
-    "learn/[slug]/page.tsx": read(app, "learn", "[slug]", "page.tsx"),
   };
   it.each(Object.entries(pages))("%s is a server component", (_name, text) => {
     expect(firstCode(text)).not.toMatch(/^["']use client["']/);

@@ -5,15 +5,10 @@ import {
   AlgorithmDetailResponseSchema,
   AlgorithmListResponseSchema,
   CategoryListResponseSchema,
-  PathDetailSchema,
-  PathListResponseSchema,
   type AlgorithmDetailResponse,
   type AlgorithmListResponse,
   type AlgorithmSummary,
   type CategoryListResponse,
-  type PathDetail,
-  type PathListResponse,
-  type PathSummary,
 } from "@algoforge/contracts";
 import type { z } from "zod";
 
@@ -70,18 +65,4 @@ export async function fetchAllPublished(): Promise<AlgorithmSummary[]> {
     cursor = r.data.meta.nextCursor;
   }
   return out;
-}
-
-export function fetchPaths(): Promise<Fetched<PathListResponse>> {
-  return getJson("/api/paths", PathListResponseSchema);
-}
-
-export async function fetchPublishedPaths(): Promise<PathSummary[]> {
-  const r = await fetchPaths();
-  return r.kind === "ok" ? r.data.data : [];
-}
-
-export async function fetchPath(slug: string): Promise<Fetched<PathDetail>> {
-  if (!isSlug(slug)) return { kind: "notfound" };
-  return getJson(`/api/paths/${encodeURIComponent(slug)}`, PathDetailSchema);
 }

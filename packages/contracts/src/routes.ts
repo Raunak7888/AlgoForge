@@ -12,7 +12,6 @@ import { CapabilitiesResponseSchema } from "./capabilities";
 import { SaveWorkspaceDraftRequestSchema, SaveWorkspaceDraftResponseSchema, WorkspaceDraftResponseSchema } from "./drafts";
 import { DeviceSessionListResponseSchema, UpdateProfileRequestSchema } from "./users";
 import { SearchQuerySchema, SearchResponseSchema } from "./search";
-import { PathDetailSchema, PathListResponseSchema } from "./paths";
 import { GenerateForgeRequestSchema, GenerateForgeResponseSchema } from "./forge";
 import { CreateVisualizationRequestSchema, GenerateVisualizationRequestSchema, GenerateVisualizationResponseSchema, UpdateVisualizationRequestSchema, ValidateScriptRequestSchema, ValidateScriptResponseSchema, VisualizationListQuerySchema, VisualizationListResponseSchema, VisualizationSchema } from "./visualizations";
 
@@ -112,8 +111,6 @@ export const routes: readonly RouteDef[] = [
   { id: "visualizationsUpdate", method: "patch", path: "/api/visualizations/{id}", summary: "Update one of my visualizations", tag: "Visualizations", auth: "user", csrf: true, rateLimit: "general", params: IdParamsSchema, body: UpdateVisualizationRequestSchema, responses: { 200: VisualizationSchema } },
   { id: "visualizationsDelete", method: "delete", path: "/api/visualizations/{id}", summary: "Delete one of my visualizations", tag: "Visualizations", auth: "user", csrf: true, rateLimit: "general", params: IdParamsSchema, responses: { 204: "empty" } },
 
-  { id: "pathsList", method: "get", path: "/api/paths", summary: "List published learning paths", tag: "Paths", auth: "none", csrf: false, rateLimit: "general", responses: { 200: PathListResponseSchema }, notes: "Only published paths, and only their published algorithms." },
-  { id: "pathsBySlug", method: "get", path: "/api/paths/{slug}", summary: "One published learning path with its algorithms in order", tag: "Paths", auth: "none", csrf: false, rateLimit: "general", params: SlugParamsSchema, responses: { 200: PathDetailSchema } },
   { id: "search", method: "get", path: "/api/search", summary: "Search published algorithms (and my saved visualizations when signed in)", tag: "Search", auth: "optional", csrf: false, rateLimit: "general", query: SearchQuerySchema, responses: { 200: SearchResponseSchema } },
   { id: "draftsGet", method: "get", path: "/api/drafts/workspace", summary: "My autosaved editor draft", tag: "Drafts", auth: "user", csrf: false, rateLimit: "general", responses: { 200: WorkspaceDraftResponseSchema } },
   { id: "draftsSave", method: "patch", path: "/api/drafts/workspace", summary: "Save my editor draft (kept only when newer than the stored one)", tag: "Drafts", auth: "user", csrf: true, rateLimit: "general", body: SaveWorkspaceDraftRequestSchema, responses: { 200: SaveWorkspaceDraftResponseSchema } },
@@ -122,4 +119,3 @@ export const routes: readonly RouteDef[] = [
 
 export const toExpressPath = (path: string): string => path.replace(/\{(\w+)\}/g, ":$1");
 
-// R10-MANAGED: paths routes.
