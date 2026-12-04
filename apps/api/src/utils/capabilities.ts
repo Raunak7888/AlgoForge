@@ -15,6 +15,7 @@ export function buildCapabilities(input: CapabilityInputs): CapabilitiesResponse
     assistant: input.aiConfigured,
     sharing: true,
     savedWork: true,
+    visualize: input.aiConfigured,
     limits: { ...CAPABILITY_LIMITS },
   };
 }

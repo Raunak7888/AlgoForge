@@ -6,10 +6,17 @@ import { useEffect, useState } from "react";
 import { checkRunnableCode, countLines, LIMITS } from "@algoforge/contracts";
 import { FeatureGate } from "@/components/auth/FeatureGate";
 import { btn, btnPrimary } from "@/components/visualizers/shared/styles";
+import { useFeatureState } from "@/lib/auth";
 import { useAnalysisQuota, useCapabilities } from "@/lib/query";
+import { useUiStore } from "@/lib/ui/store";
+import { applyOptimizedCode, visualizeAnalyzedCode } from "@/lib/workspace/analysis-actions";
 import { runAnalysis } from "@/lib/workspace/analysis-run";
 import { useWorkspace } from "@/lib/workspace/store";
-import { ANALYSIS_COPY, ResultsScreen, SampleAnalysisPanel } from "./Analysis";
+import dynamic from "next/dynamic";
+import { ANALYSIS_COPY, ResultsScreen } from "./Analysis";
+
+// Development-only sample report: loaded on demand, never part of the production path.
+const SampleAnalysisPanel = dynamic(() => import("./SampleAnalysis").then((m) => m.SampleAnalysisPanel), { ssr: false });
 
 const LANGUAGE_LABEL = { javascript: "JavaScript", python: "Python" } as const;
 const noop = () => {};
@@ -36,6 +43,7 @@ function RealAnalysisPanel() {
     const code = useWorkspace((s) => s.codes[s.language]);
     const run = useWorkspace((s) => s.run);
     const resetRun = useWorkspace((s) => s.resetRun);
+    const visualizeState = useFeatureState("visualize", { uiReady: true });
 
     const running = run.status === "running";
     const minuteUsedUp = quota.data ? quota.data.minute.remaining <= 0 : false;
@@ -43,8 +51,28 @@ function RealAnalysisPanel() {
 
     if (run.status === "completed") {
         if (run.result && run.language) {
-            return <ResultsScreen language={run.language} result={run.result} resetLabel="Analyze again" onReset={resetRun} />;
+            return (
+                <ResultsScreen
+                    language={run.language}
+                    result={run.result}
+                    resetLabel="Analyze again"
+                    onReset={resetRun}
+                    originalCode={run.code}
+                    onApplyCode={(optimized) => {
+                        applyOptimizedCode(optimized);
+                    }}
+                    onAskAI={(prefill) => useUiStore.getState().askAssistant(prefill)}
+                    onVisualize={
+                        run.code !== null && visualizeState === "ready"
+                            ? () => {
+                                  visualizeAnalyzedCode();
+                              }
+                            : undefined
+                    }
+                />
+            );
         }
+        const rerunSource = run.code !== null && run.language !== null ? { code: run.code, language: run.language } : null;
         return (
             <div role="status" className="flex h-full items-center justify-center bg-primary-background p-8 text-center">
                 <div className="flex max-w-sm flex-col items-center gap-3">
@@ -52,6 +80,13 @@ function RealAnalysisPanel() {
                     <p className="text-sm leading-relaxed text-zinc-400">
                         It was saved in an older or newer format than this version understands. Your code was restored in the editor, so you can analyze it again.
                     </p>
+                    {rerunSource ? (
+                        <button type="button" className={btnPrimary} onClick={() => void runAnalysis(queryClient, rerunSource)}>
+                            Re-run analysis
+                        </button>
+                    ) : (
+                        <p className="text-xs leading-relaxed text-zinc-400">The original code is not stored with this analysis, so it cannot be re-run from here.</p>
+                    )}
                     <button type="button" className={btn} onClick={resetRun}>
                         Back
                     </button>

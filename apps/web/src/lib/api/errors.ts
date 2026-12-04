@@ -69,6 +69,8 @@ export function errorMessage(error: unknown): string {
         const wait = error.retryAfterSeconds;
         return wait !== null ? `You are analyzing too quickly. Try again in ${wait}s.` : "You are analyzing too quickly. Try again in a moment.";
       }
+      case "CONTEXT_LIMIT_EXCEEDED":
+        return "This conversation is too long for the assistant. Summarize it or start a new chat from a summary. Your message was not sent.";
       case "AI_PROVIDER_UNAVAILABLE":
         return "The analysis service is temporarily unavailable. Try again in a minute. This did not use your quota.";
       case "AI_PROVIDER_TIMEOUT":

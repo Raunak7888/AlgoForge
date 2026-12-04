@@ -1,7 +1,10 @@
 import { z } from "zod";
 import {
   AnalysisLanguageSchema,
+  ForgeInputSpecSchema,
   VisualizationStructureSchema,
+  validateForgeInputs,
+  type ForgeInputSpec,
   type Visualization,
   type VisualizationSummary,
 } from "@algoforge/contracts";
@@ -24,6 +27,12 @@ export interface VisualizationSummaryRow {
 export interface VisualizationRow extends VisualizationSummaryRow {
   script: string;
   code: string | null;
+  /** R5. Optional so rows from before the forge columns (and test fixtures) still serialize. */
+  forgeCode?: string | null;
+  inputSpec?: unknown;
+  inputs?: unknown;
+  /** R7. Owner views only. */
+  analysisId?: string | null;
 }
 
 /** Stored JSON is data, not trusted: anything unreadable degrades to an empty list or null. */
@@ -45,6 +54,19 @@ export function serializeVisualizationSummary(row: VisualizationSummaryRow): Vis
 }
 
 /** Never includes userId. */
+/** Stored JSON is data, not trusted: forge data is returned only when all of it is readable and consistent. */
+function forgeOf(row: VisualizationRow): { forgeCode: string | null; inputSpec: ForgeInputSpec | null; inputs: Record<string, unknown> | null } {
+  const none = { forgeCode: null, inputSpec: null, inputs: null };
+  if (typeof row.forgeCode !== "string" || row.forgeCode === "") return none;
+  const spec = ForgeInputSpecSchema.safeParse(row.inputSpec);
+  if (!spec.success) return none;
+  const inputs = row.inputs;
+  if (typeof inputs !== "object" || inputs === null || Array.isArray(inputs)) return none;
+  if (!validateForgeInputs(spec.data, inputs).ok) return none;
+  return { forgeCode: row.forgeCode, inputSpec: spec.data, inputs: inputs as Record<string, unknown> };
+}
+
+/** Never includes userId. The forge fields are for the owner only: public shares use their own whitelist. */
 export function serializeVisualization(row: VisualizationRow): Visualization {
-  return { ...serializeVisualizationSummary(row), script: row.script, code: row.code };
+  return { ...serializeVisualizationSummary(row), script: row.script, code: row.code, ...forgeOf(row), analysisId: row.analysisId ?? null };
 }

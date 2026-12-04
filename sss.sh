@@ -12,6 +12,7 @@ find "$TARGET_DIR" \
 -path "$TARGET_DIR/target" -o \
 -path "$TARGET_DIR/.git" -o \
 -path "*/node_modules" -o \
+-path "*.sh" -o \
 -path "*/.next" -o \
 -path "*/dist" \
 \) -prune -o \

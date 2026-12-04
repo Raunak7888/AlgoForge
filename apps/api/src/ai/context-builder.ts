@@ -1,5 +1,6 @@
-import { LIMITS, type AnalysisLanguage, type ExplainContext } from "@algoforge/contracts";
+import { LIMITS, parseStoredAnalysisResult, type AnalysisLanguage, type ExplainContext } from "@algoforge/contracts";
 import { algorithmRepository } from "../repositories/algorithm.repository";
+import { analysisRepository } from "../repositories/analysis.repository";
 import { logger, serializeError } from "../utils/logger";
 
 /**
@@ -24,10 +25,24 @@ export interface AssistantContext {
   scriptTruncated: boolean;
   step: { position: number; total: number; call: string | null; narration: string | null } | null;
   algorithm: AlgorithmContext | null;
+  /** R8: a completed analysis that belongs to the signed-in user. */
+  analysis: AnalysisContext | null;
 }
 
 const CATALOG_CODE_CHARS = 4_000;
 const NARRATION_CHARS = 1_000;
+export const OPTIMIZED_CODE_CHARS = 4_000;
+
+/** R8: the few analysis fields the assistant needs. Built from the parsed result, never from raw database JSON. */
+export interface AnalysisContext {
+  summary: string;
+  complexity: { time: { best: string; average: string; worst: string }; space: string };
+  bottlenecks: { issue: string; impact: string; location: string | null }[];
+  improvements: { suggestion: string; expectedImpact: string }[];
+  edgeCases: string[];
+  optimizedCode: string;
+  optimizedCodeTruncated: boolean;
+}
 
 function clip(value: string | undefined, max: number): { text: string | null; truncated: boolean } {
   if (value === undefined || value.trim() === "") return { text: null, truncated: false };
@@ -56,7 +71,31 @@ async function resolveAlgorithm(slug: string, language: AnalysisLanguage | null)
   }
 }
 
-export async function buildAssistantContext(input: ExplainContext | undefined): Promise<AssistantContext> {
+/** Owner-scoped lookup. Another user's id, a missing id and an unreadable result all give null, with no message that tells them apart. */
+async function resolveAnalysis(userId: string, analysisId: string): Promise<AnalysisContext | null> {
+  try {
+    const row = await analysisRepository.findOneByUser(userId, analysisId);
+    if (!row) return null;
+    const parsed = parseStoredAnalysisResult(row.result);
+    if (parsed.status !== "ok") return null;
+    const r = parsed.result;
+    const optimized = clip(r.optimizedCode, OPTIMIZED_CODE_CHARS);
+    return {
+      summary: r.summary,
+      complexity: { time: { best: r.complexity.time.best, average: r.complexity.time.average, worst: r.complexity.time.worst }, space: r.complexity.space },
+      bottlenecks: r.bottlenecks.map((b) => ({ issue: b.issue, impact: b.impact, location: b.location ?? null })),
+      improvements: r.improvements.map((i) => ({ suggestion: i.suggestion, expectedImpact: i.expectedImpact })),
+      edgeCases: [...r.edgeCases],
+      optimizedCode: optimized.text ?? "",
+      optimizedCodeTruncated: optimized.truncated,
+    };
+  } catch (error) {
+    logger.warn("assistant: could not resolve analysis context", serializeError(error));
+    return null;
+  }
+}
+
+export async function buildAssistantContext(input: ExplainContext | undefined, userId: string): Promise<AssistantContext> {
   const language = input?.language ?? null;
   const code = clip(input?.code, LIMITS.code.maxChars);
   const script = clip(input?.script, LIMITS.assistant.scriptContextChars);
@@ -69,6 +108,7 @@ export async function buildAssistantContext(input: ExplainContext | undefined): 
     scriptTruncated: script.truncated,
     step: input?.step ? { position: input.step.position, total: input.step.total, call: input.step.call?.trim() || null, narration: narration.text } : null,
     algorithm: input?.algorithmSlug ? await resolveAlgorithm(input.algorithmSlug, language) : null,
+    analysis: input?.analysisId ? await resolveAnalysis(userId, input.analysisId) : null,
   };
 }
 

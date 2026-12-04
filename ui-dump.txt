@@ -1,0 +1,3418 @@
+
+
+=============== FILE: apps/web/src/app/algos/page.tsx ===============
+/* R10-MANAGED: a server component. The first page of algorithms is fetched here (cached five minutes) and handed to React Query,
+ * so it is in the HTML; search, filters and "load more" stay interactive in <AlgorithmCatalog />. */
+import type { Metadata } from "next";
+import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
+import { PageShell } from "@/components/site/PageShell";
+import { AlgorithmCatalog, CATALOG_PAGE_SIZE } from "@/components/algos/AlgorithmCatalog";
+import { createQueryClient } from "@/lib/query/queryClient";
+import { queryKeys } from "@/lib/query/keys";
+import { fetchAlgorithmPage, fetchCategories } from "@/lib/server/api";
+
+export const revalidate = 300;
+
+export const metadata: Metadata = {
+  title: "Algorithms · AlgoForge",
+  description: "Browse sorting, searching and graph algorithms. Pick one and watch it run, step by step.",
+  alternates: { canonical: "/algos" },
+};
+
+export default async function AlgorithmsPage() {
+  const [first, categories] = await Promise.all([fetchAlgorithmPage({ limit: CATALOG_PAGE_SIZE }), fetchCategories()]);
+  const queryClient = createQueryClient();
+  // Same keys and shapes as the client hooks (useAlgorithmCatalog / useCategories). On a failure nothing is set and the client fetches as before.
+  if (first.kind === "ok") queryClient.setQueryData(queryKeys.algorithmCatalog({ limit: CATALOG_PAGE_SIZE }), { pages: [first.data], pageParams: [undefined] });
+  if (categories.kind === "ok") queryClient.setQueryData(queryKeys.categories(), categories.data);
+
+  return (
+    <PageShell wide>
+      <h1 className="mb-1 text-3xl font-bold tracking-tight">Algorithms</h1>
+      <p className="mb-6 text-foreground/60">Pick one and watch it run, step by step.</p>
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <AlgorithmCatalog />
+      </HydrationBoundary>
+    </PageShell>
+  );
+}
+
+
+=============== FILE: apps/web/src/app/algos/[slug]/page.tsx ===============
+/* R10-MANAGED: a server component with real metadata, JSON-LD, ISR (five minutes) and static params for the published slugs.
+ * If the API is down at build time the list of params is empty and pages are generated on first request instead. */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PageShell } from "@/components/site/PageShell";
+import { CodeTabs, OpenInVisualizer } from "@/components/algos/AlgorithmActions";
+import {
+  AlgorithmExplanation,
+  AlgorithmLinks,
+  AlgorithmOverview,
+  AlgorithmPitfalls,
+  AlgorithmPseudocode,
+  AlgorithmUseCases,
+  AlgorithmVariants,
+} from "@/components/algos/AlgorithmContent";
+import { ComplexityCharts } from "@/components/algos/ComplexityCharts";
+import { LazyEmbeddedPlayer } from "@/components/algos/LazyEmbeddedPlayer";
+import { algorithmJsonLd, algorithmMetadata, serializeJsonLd } from "@/lib/seo";
+import { fetchAlgorithm, fetchAllPublished, isSlug } from "@/lib/server/api";
+
+export const revalidate = 300;
+
+type Params = Promise<{ slug: string }>;
+
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  return (await fetchAllPublished()).map((a) => ({ slug: a.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { slug } = await params;
+  const missing: Metadata = { title: "Algorithm not found · AlgoForge", robots: { index: false, follow: false } };
+  if (!isSlug(slug)) return missing;
+  const result = await fetchAlgorithm(slug);
+  return result.kind === "ok" ? algorithmMetadata(result.data) : missing;
+}
+
+export default async function AlgorithmPage({ params }: { params: Params }) {
+  const { slug } = await params;
+  if (!isSlug(slug)) notFound();
+  const [result, published] = await Promise.all([fetchAlgorithm(slug), fetchAllPublished()]);
+  if (result.kind === "notfound") notFound();
+  // An unreachable API must not be cached as a page: throwing keeps the last good page during revalidation.
+  if (result.kind === "error") throw new Error(`Could not load the algorithm: ${result.message}`);
+
+  const a = result.data;
+  const known = new Map(published.map((x) => [x.slug, x.name] as const));
+  const forge = a.forgeCode && a.inputSpec && a.defaultInputs ? { forgeCode: a.forgeCode, inputSpec: a.inputSpec, defaultInputs: a.defaultInputs } : null;
+  const c = a.content ?? null;
+
+  return (
+    <PageShell wide>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(algorithmJsonLd(a)) }} />
+
+      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-foreground/60">
+        <Link href="/algos" className="hover:text-foreground">Algorithms</Link>
+        <span aria-hidden className="mx-2">/</span>
+        <span aria-current="page">{a.name}</span>
+      </nav>
+
+      <header>
+        <p className="mb-1 font-mono text-xs uppercase tracking-widest text-foreground/50">{a.categoryLabel} · {a.difficulty}</p>
+        <h1 className="mb-3 text-3xl font-bold tracking-tight">{a.name}</h1>
+        <p className="mb-4 max-w-prose text-foreground/70">{a.description}</p>
+        <div className="mb-4 flex flex-wrap gap-2 text-xs text-foreground/60">
+          {a.tags.map((t) => (
+            <span key={t.id} className="rounded-full border border-foreground/15 px-2 py-0.5">#{t.label}</span>
+          ))}
+        </div>
+        {a.script && <OpenInVisualizer slug={a.slug} script={a.script} forge={forge} />}
+      </header>
+
+      <section aria-labelledby="visualization" className="mt-8">
+        <h2 id="visualization" className="sr-only">Visualization</h2>
+        <LazyEmbeddedPlayer script={a.script} title={a.name} forge={forge} />
+      </section>
+
+      {c && <AlgorithmOverview text={c.overview} />}
+      {c && <AlgorithmExplanation markdown={c.howItWorks} />}
+      {c && <AlgorithmPseudocode text={c.pseudocode} />}
+
+      <section aria-labelledby="complexity" className="mt-10">
+        <h2 id="complexity" className="mb-3 text-xl font-semibold tracking-tight">Complexity</h2>
+        <ComplexityCharts summary={a.complexity} />
+      </section>
+
+      {c && <AlgorithmUseCases items={c.useCases} />}
+      {c && <AlgorithmPitfalls items={c.pitfalls} />}
+      {c && <AlgorithmVariants variants={c.variants} />}
+      {c && <AlgorithmLinks id="prerequisites" title="Prerequisites" slugs={c.prerequisites} known={known} />}
+      {c && <AlgorithmLinks id="related" title="Related algorithms" slugs={c.relatedSlugs} known={known} />}
+
+      {a.displayCodes.length > 0 && (
+        <section aria-labelledby="code" className="mt-10">
+          <h2 id="code" className="mb-3 text-xl font-semibold tracking-tight">Code</h2>
+          <CodeTabs codes={a.displayCodes} />
+        </section>
+      )}
+    </PageShell>
+  );
+}
+
+
+=============== FILE: apps/web/src/app/algos/[slug]/not-found.tsx ===============
+/* R10-MANAGED */
+import Link from "next/link";
+import { PageShell } from "@/components/site/PageShell";
+import { btn } from "@/components/visualizers/shared/styles";
+
+export default function AlgorithmNotFound() {
+  return (
+    <PageShell>
+      <h1 className="mb-2 text-2xl font-bold">Algorithm not found</h1>
+      <p className="mb-4 text-foreground/60">It may have been removed, or it is not published.</p>
+      <Link href="/algos" className={btn}>Back to the catalog</Link>
+    </PageShell>
+  );
+}
+
+
+=============== FILE: apps/web/src/app/terms/page.tsx ===============
+import type { Metadata } from "next";
+import { PageShell } from "@/components/site/PageShell";
+
+export const metadata: Metadata = { title: "Terms of Use · AlgoForge" };
+
+export default function TermsPage() {
+    return (
+        <PageShell>
+            <h1 className="mb-2 text-3xl font-bold tracking-tight">Terms of Use</h1>
+            <p className="mb-8 text-sm text-foreground/60">Last updated: 5 November 2026. This is a short plain-language draft. Have it reviewed before you rely on it.</p>
+            <div className="space-y-6 text-[15px] leading-relaxed text-foreground/80">
+                <section>
+                    <h2 className="mb-1 text-lg font-semibold text-foreground">Using AlgoForge</h2>
+                    <p>AlgoForge lets you write short scripts and watch data structures change step by step. The editor and the visualizer work without an account. Analysis, the assistant, history, saved work and sharing need you to sign in with Google.</p>
+                </section>
+                <section>
+                    <h2 className="mb-1 text-lg font-semibold text-foreground">Your content</h2>
+                    <p>You own the scripts and code you write. By saving or sharing something you allow AlgoForge to store it and, if you share it, to show it to people who have the link. You can delete saved work and delete your account at any time.</p>
+                </section>
+                <section>
+                    <h2 className="mb-1 text-lg font-semibold text-foreground">Acceptable use</h2>
+                    <p>Do not abuse the service, try to break or overload it, or use it to attack others. Limits on size and request rate exist to keep it fast for everyone.</p>
+                </section>
+                <section>
+                    <h2 className="mb-1 text-lg font-semibold text-foreground">No guarantees</h2>
+                    <p>The service is provided as it is. AI output can be wrong. Check results before you depend on them.</p>
+                </section>
+            </div>
+        </PageShell>
+    );
+}
+
+
+=============== FILE: apps/web/src/app/privacy/page.tsx ===============
+import type { Metadata } from "next";
+import { PageShell } from "@/components/site/PageShell";
+
+export const metadata: Metadata = { title: "Privacy Policy · AlgoForge" };
+
+export default function PrivacyPage() {
+    return (
+        <PageShell>
+            <h1 className="mb-2 text-3xl font-bold tracking-tight">Privacy Policy</h1>
+            <p className="mb-8 text-sm text-foreground/60">Last updated: 5 November 2026. This is a short plain-language draft. Have it reviewed before you rely on it.</p>
+            <div className="space-y-6 text-[15px] leading-relaxed text-foreground/80">
+                <section>
+                    <h2 className="mb-1 text-lg font-semibold text-foreground">Without an account</h2>
+                    <p>Your script and settings stay in your browser (local storage). Nothing is sent to our servers when you only use the editor and the visualizer.</p>
+                </section>
+                <section>
+                    <h2 className="mb-1 text-lg font-semibold text-foreground">With an account</h2>
+                    <p>When you sign in with Google we receive your name, email address and profile picture. We store what you create: saved visualizations, analyses and chats. We store basic details about your sign-in sessions (time, IP address and browser) so you can see and end them in Settings.</p>
+                </section>
+                <section>
+                    <h2 className="mb-1 text-lg font-semibold text-foreground">Cookies</h2>
+                    <p>We use cookies only to keep you signed in and to protect requests from forgery. We do not use advertising cookies.</p>
+                </section>
+                <section>
+                    <h2 className="mb-1 text-lg font-semibold text-foreground">Your choices</h2>
+                    <p>You can delete any saved item, sign out of any device, and delete your account in Settings. Deleting your account removes what you created, and shared links stop working.</p>
+                </section>
+            </div>
+        </PageShell>
+    );
+}
+
+
+=============== FILE: apps/web/src/components/site/PageShell.tsx ===============
+import Link from "next/link";
+import type { ReactNode } from "react";
+import AlgoForgeLogo from "@/components/Logo";
+
+/** A simple frame for static and catalog pages. Works in server and client components. */
+export function PageShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+    return (
+        <div className="min-h-dvh bg-background text-foreground">
+            <header className="border-b border-foreground/10">
+                <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5">
+                    <Link href="/" className="flex items-center" aria-label="AlgoForge home">
+                        <AlgoForgeLogo size={19} />
+                        <span className="font-chango text-lg tracking-tight">
+                            lgo<span className="text-accent">Forge</span>
+                        </span>
+                    </Link>
+                    <nav className="flex items-center gap-5 text-sm text-foreground/70">
+                        <Link href="/algos" className="hover:text-foreground">Algorithms</Link>
+                        <Link href="/dashboard" className="hover:text-foreground">Open app</Link>
+                    </nav>
+                </div>
+            </header>
+            <main id="main-content" className={`mx-auto px-5 py-10 ${wide ? "max-w-5xl" : "max-w-3xl"}`}>
+                {children}
+            </main>
+            <footer className="border-t border-foreground/10 py-6 text-center text-xs text-foreground/50">
+                <Link href="/terms" className="hover:text-foreground">Terms</Link>
+                <span className="mx-3">·</span>
+                <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+            </footer>
+        </div>
+    );
+}
+
+
+
+=============== FILE: apps/web/src/app/layout.tsx ===============
+import type { Metadata } from "next";
+import "./globals.css";
+import {
+    Alan_Sans,
+    JetBrains_Mono,
+    Playfair_Display,
+    Chango,
+    Inter,
+} from "next/font/google";
+import { cn } from "@/lib/utils";
+import MotionProvider from "@/components/MotionProvider";
+import { QueryProvider } from "@/lib/query/QueryProvider";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { SITE_URL } from "@/lib/siteUrl";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+
+const alan = Alan_Sans({
+    subsets: ["latin"],
+    variable: "--font-alan",
+    weight: ["300", "400", "500", "600", "700", "800", "900"],
+});
+
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
+
+const playfair = Playfair_Display({
+    subsets: ["latin"],
+    variable: "--font-playfair",
+});
+
+const chango = Chango({
+    subsets: ["latin"],
+    weight: "400", // Chango only has one weight
+    variable: "--font-chango",
+});
+
+export const metadata: Metadata = {
+    metadataBase: new URL(SITE_URL),
+    title: "AlgoForge — Visualize Data Structures Step by Step",
+    description:
+        "Write a short script and watch arrays, stacks, queues, linked lists, trees, hash maps and graphs change one operation at a time.",
+    keywords: ["algorithms", "DSA", "data structures", "visualization"],
+    openGraph: {
+        title: "AlgoForge",
+        description: "See your data structures run, one step at a time.",
+        type: "website",
+    },
+    icons: {
+        icon: "/Algoforgelogo.png",
+    },
+};
+
+// All font variables live on <html>, so :root can reference them.
+const fontVars = [inter, alan, mono, playfair, chango].map((f) => f.variable).join(" ");
+
+export default function RootLayout({
+    children,
+}: {
+    children: React.ReactNode;
+}) {
+    return (
+        <html lang="en" className={cn("dark", "font-sans", fontVars)}>
+            <head>
+                <link rel="preconnect" href="https://fonts.googleapis.com" />
+                <link
+                    rel="preconnect"
+                    href="https://fonts.gstatic.com"
+                    crossOrigin="anonymous"
+                />
+            </head>
+            <body className="bg-background text-white antialiased">
+                <MotionProvider>
+                    <QueryProvider>
+                        <AuthProvider>{children}</AuthProvider>
+                    </QueryProvider>
+                </MotionProvider>
+            </body>
+        </html>
+    );
+}
+
+// R10-MANAGED: metadataBase for canonical URLs.
+
+
+=============== FILE: apps/web/src/app/globals.css ===============
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* ─── Fonts ───────────────────────────────────────────────── */
+
+/* ─── Design Tokens ───────────────────────────────────────── */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: #1e1e1e;
+  --primary-background: #F0EAD6;
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: #FF430F;
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: #ffffff;
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 0.625rem;
+  --shadow-x: 0px;
+  --shadow-y: 1px;
+  --shadow-blur: 2px;
+  --shadow-spread: 0px;
+  --shadow-opacity: 0.18;
+  --shadow-color: hsl(0 0% 0%);
+  --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.09);
+  --shadow-xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.09);
+  --shadow-sm: 0px 1px 2px 0px hsl(0 0% 0% / 0.18), 0px 1px 2px -1px hsl(0 0% 0% / 0.18);
+  --shadow: 0px 1px 2px 0px hsl(0 0% 0% / 0.18), 0px 1px 2px -1px hsl(0 0% 0% / 0.18);
+  --shadow-md: 0px 1px 2px 0px hsl(0 0% 0% / 0.18), 0px 2px 4px -1px hsl(0 0% 0% / 0.18);
+  --shadow-lg: 0px 1px 2px 0px hsl(0 0% 0% / 0.18), 0px 4px 6px -1px hsl(0 0% 0% / 0.18);
+  --shadow-xl: 0px 1px 2px 0px hsl(0 0% 0% / 0.18), 0px 8px 10px -1px hsl(0 0% 0% / 0.18);
+  --shadow-2xl: 0px 1px 2px 0px hsl(0 0% 0% / 0.45);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: #F0EAD6;
+  --primary-background: #1e1e1e;
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: #FF430F;
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: #000000;
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+  --radius: 0.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-background: var(--primary-background);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+  --font-heading: var(--font-sans);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+.font-alan {
+  font-family: var(--font-alan), sans-serif;
+}
+
+.font-mono {
+  font-family: var(--font-mono), monospace;
+}
+
+.font-playfair {
+  font-family: var(--font-playfair), serif;
+}
+
+.font-chango {
+  font-family: var(--font-chango), cursive;
+}
+
+/* ─── Base Reset ──────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+.root {
+  isolation: isolate;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: auto; /* Lenis handles this */
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-alan), system-ui, -apple-system, sans-serif;
+}
+
+/* ─── Scrollbar ───────────────────────────────────────────── */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* ─── Glass surface ───────────────────────────────────────── */
+.glass {
+  background: rgba(13, 17, 23, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* ─── Glow utilities ──────────────────────────────────────── */
+.glow-cyan {
+  box-shadow:
+    0 0 0 1px rgba(6, 182, 212, 0.15),
+    0 0 24px rgba(6, 182, 212, 0.12),
+    0 0 48px rgba(6, 182, 212, 0.06);
+}
+.glow-purple {
+  box-shadow:
+    0 0 0 1px rgba(168, 85, 247, 0.15),
+    0 0 24px rgba(168, 85, 247, 0.12),
+    0 0 48px rgba(168, 85, 247, 0.06);
+}
+.glow-green {
+  box-shadow:
+    0 0 0 1px rgba(34, 197, 94, 0.15),
+    0 0 24px rgba(34, 197, 94, 0.12),
+    0 0 48px rgba(34, 197, 94, 0.06);
+}
+.glow-cyan-sm {
+  box-shadow: 0 0 16px rgba(6, 182, 212, 0.35);
+}
+
+/* ─── Shimmer text ────────────────────────────────────────── */
+.shimmer-text {
+  background: linear-gradient(
+    90deg,
+    #06b6d4 0%,
+    #a855f7 35%,
+    #06b6d4 65%,
+    #a855f7 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 4s linear infinite;
+}
+
+/* ─── Shimmer code glow ───────────────────────────────────── */
+.shimmer-code {
+  position: relative;
+}
+.shimmer-code::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(6, 182, 212, 0.04) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 3s linear infinite;
+  pointer-events: none;
+}
+
+/* ─── Syntax token colors ─────────────────────────────────── */
+.token-keyword  { color: #ff7b72; }
+.token-function { color: #d2a8ff; }
+.token-string   { color: #a5d6ff; }
+.token-number   { color: #79c0ff; }
+.token-comment  { color: #8b949e; font-style: italic; }
+.token-variable { color: #ffa657; }
+.token-operator { color: #ff7b72; }
+.token-punct    { color: #c9d1d9; }
+
+/* ─── Keyframes ───────────────────────────────────────────── */
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+@keyframes cursor-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(6,182,212,0.25), 0 0 40px rgba(6,182,212,0.10); }
+  50%       { box-shadow: 0 0 32px rgba(6,182,212,0.45), 0 0 64px rgba(6,182,212,0.20); }
+}
+
+/* ─── Tailwind custom utilities ───────────────────────────── */
+@layer utilities {
+  .animate-cursor-blink { animation: cursor-blink 1s step-end infinite; }
+  .animate-glow-pulse   { animation: glow-pulse 2.4s ease-in-out infinite; }
+
+}
+
+/* Minimal premium scrollbar */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.15) transparent;
+}
+
+/* Chrome / Edge / Safari */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.12);
+  border-radius: 999px;
+  transition: background 0.2s ease;
+}
+
+/* Hover = more visible */
+.scrollbar-thin:hover::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.28);
+}
+
+/* Active drag */
+.scrollbar-thin::-webkit-scrollbar-thumb:active {
+  background: rgba(255,255,255,0.45);
+}
+
+/* ─── Accessibility ───────────────────────────────────────── */
+:root {
+  --focus-ring: var(--accent);
+}
+
+/* Zero specificity and inside a layer, so any component's own outline-none / ring wins.
+   Monaco manages its own focus. */
+@layer base {
+  :where(
+      a[href],
+      button,
+      summary,
+      input,
+      select,
+      textarea,
+      [tabindex]:not([tabindex="-1"]),
+      [role="button"],
+      [role="menuitem"],
+      [role="switch"],
+      [role="separator"]
+    ):where(:not(.monaco-editor *)):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Reduced motion: stops CSS animations and transitions site-wide. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+=============== FILE: apps/web/tailwind.config.ts ===============
+import type { Config } from "tailwindcss";
+import tailwindAnimate from "tailwindcss-animate";
+
+const config: Config = {
+    // Fix: changed from ["class"] to "class"
+    darkMode: "class",
+    content: [
+        "./pages/**/*.{ts,tsx}",
+        "./components/**/*.{ts,tsx}",
+        "./app/**/*.{ts,tsx}",
+        "./src/**/*.{ts,tsx}", // Added src/ to ensure your components are scanned
+    ],
+    theme: {
+        extend: {
+            colors: {
+                background: "hsl(var(--background))",
+                foreground: "hsl(var(--foreground))",
+                accent: "#FF5800",
+                border: "hsl(var(--border))",
+                input: "hsl(var(--input))",
+                ring: "hsl(var(--ring))",
+                primary: {
+                    DEFAULT: "hsl(var(--primary))",
+                    foreground: "hsl(var(--primary-foreground))",
+                },
+                muted: {
+                    DEFAULT: "hsl(var(--muted))",
+                    foreground: "hsl(var(--muted-foreground))",
+                },
+                glass: {
+                    border: "rgba(255,255,255,0.08)",
+                    surface: "rgba(255,255,255,0.04)",
+                    highlight: "rgba(255,255,255,0.12)",
+                },
+                vercel: {
+                    bg: "#0a0a0a",
+                    card: "#111111",
+                    border: "#1a1a1a",
+                    muted: "#888888",
+                    accent: "#ffffff",
+                },
+            },
+            fontFamily: {
+                sans: ["var(--font-alan)"],
+                mono: ["var(--font-mono)"],
+                playfair: ["var(--font-playfair)"],
+                chango: ["var(--font-chango)"],
+            },
+            animation: {
+                shimmer: "shimmer 2.5s linear infinite",
+                "cursor-blink": "cursor-blink 1s step-end infinite",
+                "glow-pulse": "glow-pulse 2s ease-in-out infinite",
+                "border-glow": "border-glow 2s ease-in-out infinite",
+                typewriter: "typewriter 3s steps(40) forwards",
+                "fade-in-up": "fade-in-up 0.6s ease-out forwards",
+            },
+            keyframes: {
+                shimmer: {
+                    "0%": { backgroundPosition: "-200% center" },
+                    "100%": { backgroundPosition: "200% center" },
+                },
+                "cursor-blink": {
+                    "0%, 100%": { opacity: "1" },
+                    "50%": { opacity: "0" },
+                },
+                "pulse-ring": {
+                    "0%": {
+                        transform: "scale(1)",
+                        opacity: "0.35",
+                        borderColor: "rgba(255,77,0,0.4)",
+                    },
+                    "100%": {
+                        transform: "scale(1.7)",
+                        opacity: "0",
+                        borderColor: "rgba(255,77,0,0)",
+                    },
+                },
+                "glow-pulse": {
+                    "0%, 100%": {
+                        boxShadow: "0 0 20px rgba(6, 182, 212, 0.3)",
+                    },
+                    "50%": { boxShadow: "0 0 40px rgba(6, 182, 212, 0.6)" },
+                },
+                "border-glow": {
+                    "0%, 100%": { borderColor: "rgba(6, 182, 212, 0.3)" },
+                    "50%": { borderColor: "rgba(6, 182, 212, 0.8)" },
+                },
+                "fade-in-up": {
+                    "0%": { opacity: "0", transform: "translateY(20px)" },
+                    "100%": { opacity: "1", transform: "translateY(0)" },
+                },
+            },
+            backdropBlur: {
+                xs: "2px",
+            },
+        },
+    },
+    // Fix: Use imported variable instead of require()
+    plugins: [tailwindAnimate],
+};
+
+export default config;
+
+
+=============== FILE: apps/web/components.json ===============
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "base-mira",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "tailwind.config.ts",
+    "css": "src/app/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "hugeicons",
+  "rtl": false,
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/lib/utils",
+    "ui": "@/components/ui",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  },
+  "menuColor": "default",
+  "menuAccent": "subtle",
+  "registries": {
+    "@aceternity": "https://ui.aceternity.com/registry/{name}.json",
+    "@magicui": "https://magicui.design/r/{name}"
+  }
+}
+
+
+=============== FILE: apps/web/postcss.config.mjs ===============
+const config = {
+  plugins: {
+    "@tailwindcss/postcss": {},
+  },
+};
+
+export default config;
+
+
+=============== FILE: apps/web/package.json ===============
+{
+  "name": "@algoforge/web",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "knip": "knip --no-exit-code",
+    "baseline": "node scripts/baseline.mjs",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "contrast:report": "node scripts/fix-contrast.mjs",
+    "fix:contrast": "node scripts/fix-contrast.mjs --write"
+  },
+  "dependencies": {
+    "@algoforge/analysis": "workspace:*",
+    "@algoforge/contracts": "workspace:*",
+    "@algoforge/visualizer-core": "workspace:*",
+    "@base-ui/react": "^1.9.0",
+    "@gsap/react": "^2.1.2",
+    "@hugeicons/core-free-icons": "^4.4.0",
+    "@hugeicons/react": "^1.1.10",
+    "@monaco-editor/react": "^4.7.0",
+    "@radix-ui/react-select": "^2.4.1",
+    "@radix-ui/react-separator": "^1.2.0",
+    "@radix-ui/react-tooltip": "^1.4.1",
+    "@tabler/icons-react": "^3.50.0",
+    "@tanstack/react-query": "^5.90.0",
+    "@types/canvas-confetti": "^1.9.0",
+    "animejs": "^4.5.0",
+    "canvas-confetti": "^1.9.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.43.0",
+    "gsap": "^3.15.0",
+    "immer": "^11.2.9",
+    "lenis": "^1.3.27",
+    "lucide-react": "^1.66.0",
+    "monaco-editor": "^0.57.0",
+    "motion": "^12.43.0",
+    "next": "^16.4.6",
+    "next-themes": "^0.4.6",
+    "prettier": "^3.9.10",
+    "qrcode.react": "^4.2.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "recharts": "^3.10.1",
+    "shadcn": "^4.23.0",
+    "tailwind-merge": "^3.7.0",
+    "tailwindcss-animate": "^1.0.7",
+    "tw-animate-css": "^1.4.0",
+    "uuid": "^14.0.3",
+    "zod": "^4.3.6",
+    "zustand": "^5.0.16"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "babel-plugin-react-compiler": "1.0.0",
+    "eslint": "^10.14.0",
+    "eslint-config-next": "^16.4.3",
+    "jsdom": "^30.1.3",
+    "knip": "^6.44.1",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.5"
+  }
+}
+
+
+=============== FILE: apps/web/src/components/algos/AlgorithmActions.tsx ===============
+"use client";
+/* R10-MANAGED: the two interactive bits of the algorithm page that are not the player: "Open in the visualizer" and the code tabs. */
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { ForgeInputSpec } from "@algoforge/contracts";
+import { visualizer } from "@/components/visualizers/engine/instance";
+import { btnPrimary } from "@/components/visualizers/shared/styles";
+import { rememberAlgorithm } from "@/lib/assistant/algorithmContext";
+import { cancelScheduledForge } from "@/lib/forge/detach";
+import { restoreForge } from "@/lib/forge/rerun";
+import { useForge } from "@/lib/forge/store";
+import { useWorkspace } from "@/lib/workspace/store";
+
+export function OpenInVisualizer({ slug, script, forge }: { slug: string; script: string; forge: { forgeCode: string; inputSpec: ForgeInputSpec; defaultInputs: Record<string, unknown> } | null }) {
+  const router = useRouter();
+  const open = () => {
+    useWorkspace.getState().setSavedVisualization(null);
+    rememberAlgorithm(slug, script);
+    // The recorded script shows at once; ForgeCode (if any) is then run again so the inputs and the badge are true.
+    visualizer.getState().loadScriptText(script);
+    cancelScheduledForge();
+    if (forge) {
+      void restoreForge({ forgeCode: forge.forgeCode, inputSpec: forge.inputSpec, inputs: forge.defaultInputs });
+    } else {
+      useForge.getState().reset();
+      useWorkspace.getState().setForge(null, null);
+    }
+    router.push("/dashboard?tab=visualizer");
+  };
+  return (
+    <button type="button" className={btnPrimary} onClick={open}>
+      Open in the visualizer
+    </button>
+  );
+}
+
+export function CodeTabs({ codes }: { codes: readonly { language: string; code: string }[] }) {
+  const [lang, setLang] = useState<string | null>(null);
+  const current = codes.find((c) => c.language === lang) ?? codes.find((c) => c.language === "javascript") ?? codes[0];
+  if (!current) return null;
+  return (
+    <div className="overflow-hidden rounded-2xl border border-foreground/10">
+      <div role="group" aria-label="Code language" className="flex items-center gap-2 border-b border-foreground/10 px-3 py-2">
+        {codes.map((c) => (
+          <button
+            key={c.language}
+            type="button"
+            aria-pressed={c.language === current.language}
+            onClick={() => setLang(c.language)}
+            className={`rounded-md px-2 py-1 font-mono text-xs ${c.language === current.language ? "bg-foreground text-background" : "text-foreground/60 hover:text-foreground"}`}
+          >
+            {c.language}
+          </button>
+        ))}
+      </div>
+      <pre tabIndex={0} aria-label={`${current.language} code`} className="overflow-x-auto p-4 font-mono text-[12.5px] leading-6">
+        <code>{current.code}</code>
+      </pre>
+    </div>
+  );
+}
+
+
+=============== FILE: apps/web/src/components/algos/AlgorithmCatalog.tsx ===============
+"use client";
+/* R10-MANAGED: the interactive catalog (search, filters, load more). Moved out of the page, behaviour unchanged.
+ * The server page puts the first page of results in the React Query cache, so they are in the HTML and not fetched again. */
+import Link from "next/link";
+import { useState } from "react";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { QueryBoundary, useAlgorithmCatalog, useCategories } from "@/lib/query";
+import { btn, inputCls } from "@/components/visualizers/shared/styles";
+
+const DIFFICULTIES = ["beginner", "intermediate", "advanced"] as const;
+type Difficulty = (typeof DIFFICULTIES)[number];
+
+/** The page size the server page prefetches. It must match the initial query below, or the cache key would differ. */
+export const CATALOG_PAGE_SIZE = 12;
+
+export function AlgorithmCatalog() {
+  const [q, setQ] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [difficulty, setDifficulty] = useState<"" | Difficulty>("");
+  const term = useDebouncedValue(q.trim(), 250);
+  const categories = useCategories();
+  const catalog = useAlgorithmCatalog({
+    limit: CATALOG_PAGE_SIZE,
+    ...(term ? { q: term } : {}),
+    ...(categoryId ? { categoryId } : {}),
+    ...(difficulty ? { difficulty } : {}),
+  });
+  const items = catalog.data?.pages.flatMap((p) => p.data) ?? [];
+
+  return (
+    <>
+      <div className="mb-6 flex flex-wrap gap-3">
+        <label className="sr-only" htmlFor="alg-q">Search algorithms</label>
+        <input id="alg-q" className={`${inputCls} max-w-xs`} placeholder="Search by name or topic" value={q} onChange={(e) => setQ(e.target.value)} maxLength={100} />
+        <label className="sr-only" htmlFor="alg-cat">Category</label>
+        <select id="alg-cat" className={`${inputCls} w-auto`} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <option value="">All categories</option>
+          {(categories.data?.data ?? []).map((c) => (
+            <option key={c.id} value={c.id}>{c.label}</option>
+          ))}
+        </select>
+        <label className="sr-only" htmlFor="alg-diff">Difficulty</label>
+        <select id="alg-diff" className={`${inputCls} w-auto`} value={difficulty} onChange={(e) => setDifficulty(e.target.value as "" | Difficulty)}>
+          <option value="">Any difficulty</option>
+          {DIFFICULTIES.map((d) => (
+            <option key={d} value={d}>{d}</option>
+          ))}
+        </select>
+      </div>
+
+      <QueryBoundary query={catalog} loadingLabel="Loading algorithms…">
+        {items.length === 0 ? (
+          <p className="py-10 text-center text-foreground/60">No algorithms match. Try fewer filters.</p>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {items.map((a) => (
+              <li key={a.id}>
+                <Link href={`/algos/${a.slug}`} className="flex h-full flex-col gap-2 rounded-2xl border border-foreground/10 bg-foreground/[.03] p-5 transition hover:border-accent/40">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="text-lg font-semibold">{a.name}</h2>
+                    <span className="rounded-full border border-foreground/15 px-2 py-0.5 font-mono text-[11px] uppercase text-foreground/60">{a.difficulty}</span>
+                  </div>
+                  <p className="text-sm text-foreground/60">{a.description}</p>
+                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-2 text-xs text-foreground/50">
+                    <span>{a.categoryLabel}</span>
+                    {a.complexity?.timeAverage && <span className="font-mono">· {a.complexity.timeAverage}</span>}
+                    {a.tags.slice(0, 3).map((t) => (
+                      <span key={t.id}>#{t.label}</span>
+                    ))}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {catalog.hasNextPage && (
+          <div className="mt-8 text-center">
+            <button type="button" className={btn} onClick={() => void catalog.fetchNextPage()} disabled={catalog.isFetchingNextPage}>
+              {catalog.isFetchingNextPage ? "Loading…" : "Load more"}
+            </button>
+          </div>
+        )}
+      </QueryBoundary>
+    </>
+  );
+}
+
+
+=============== FILE: apps/web/src/components/algos/AlgorithmContent.tsx ===============
+/* R10-MANAGED: the lesson content of an algorithm, as small server-safe sections. Optional content that is empty renders nothing.
+ * Markdown goes through the existing Markdown component: React elements only, safe links, no raw HTML. */
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { AlgorithmContent } from "@algoforge/contracts";
+import { Markdown } from "@/components/DashBoard/Markdown";
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="mt-10">
+      <h2 id={id} className="mb-3 text-xl font-semibold tracking-tight">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+export function AlgorithmOverview({ text }: { text: string }) {
+  return (
+    <Section id="overview" title="Overview">
+      <p className="max-w-prose leading-relaxed text-foreground/80">{text}</p>
+    </Section>
+  );
+}
+
+export function AlgorithmExplanation({ markdown }: { markdown: string }) {
+  return (
+    <Section id="how-it-works" title="How it works">
+      <div className="max-w-prose text-[15px] leading-relaxed text-foreground/80">
+        <Markdown source={markdown} />
+      </div>
+    </Section>
+  );
+}
+
+export function AlgorithmPseudocode({ text }: { text: string }) {
+  return (
+    <Section id="pseudocode" title="Pseudocode">
+      <pre tabIndex={0} aria-label="Pseudocode" className="overflow-x-auto whitespace-pre rounded-2xl border border-foreground/10 p-4 font-mono text-[12.5px] leading-6">
+        <code>{text}</code>
+      </pre>
+    </Section>
+  );
+}
+
+function BulletSection({ id, title, items }: { id: string; title: string; items: readonly string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <Section id={id} title={title}>
+      <ul className="max-w-prose list-disc space-y-1.5 pl-5 text-foreground/80">
+        {items.map((item, i) => (
+          <li key={i}>{item}</li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+export const AlgorithmUseCases = ({ items }: { items: readonly string[] }) => <BulletSection id="use-cases" title="Use cases" items={items} />;
+export const AlgorithmPitfalls = ({ items }: { items: readonly string[] }) => <BulletSection id="pitfalls" title="Common pitfalls" items={items} />;
+
+export function AlgorithmVariants({ variants }: { variants: AlgorithmContent["variants"] }) {
+  if (variants.length === 0) return null;
+  return (
+    <Section id="variants" title="Variants">
+      <dl className="max-w-prose space-y-3">
+        {variants.map((v) => (
+          <div key={v.name}>
+            <dt className="font-medium">{v.name}</dt>
+            <dd className="text-foreground/70">{v.note}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
+  );
+}
+
+/** Links to other algorithms. Only slugs that are really published (present in `known`) become links: no broken links. */
+export function AlgorithmLinks({ id, title, slugs, known }: { id: string; title: string; slugs: readonly string[]; known: ReadonlyMap<string, string> }) {
+  const visible = slugs.filter((s) => known.has(s));
+  if (visible.length === 0) return null;
+  return (
+    <Section id={id} title={title}>
+      <ul className="flex flex-wrap gap-2">
+        {visible.map((slug) => (
+          <li key={slug}>
+            <Link href={`/algos/${encodeURIComponent(slug)}`} className="inline-block rounded-full border border-foreground/15 px-3 py-1 text-sm hover:border-accent/50 hover:text-foreground">
+              {known.get(slug)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+
+=============== FILE: apps/web/src/components/algos/ComplexityCharts.tsx ===============
+"use client";
+/* R10-MANAGED: the chart is loaded dynamically (recharts and the dashboard module stay out of the page's first load).
+ * The complexity values are also written as a table, so the information is there before and without the chart. */
+import dynamic from "next/dynamic";
+import { toComplexityResult, type ComplexitySummaryValue } from "@/lib/algos/complexity";
+
+const Chart = dynamic(() => import("./ComplexityChartsInner"), {
+  ssr: false,
+  loading: () => <div aria-busy aria-label="Loading chart" className="h-72 animate-pulse rounded-lg bg-foreground/5" />,
+});
+
+export function ComplexityCharts({ summary }: { summary: ComplexitySummaryValue | null }) {
+  const complexity = toComplexityResult(summary);
+  return (
+    <div>
+      {summary && (
+        <dl className="mb-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+          {([["Best", summary.timeBest], ["Average", summary.timeAverage], ["Worst", summary.timeWorst], ["Space", summary.space]] as const).map(([k, v]) => (
+            <div key={k} className="rounded-xl border border-foreground/10 px-3 py-2">
+              <dt className="text-xs text-foreground/50">{k}</dt>
+              <dd className="font-mono">{v ?? "–"}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {complexity ? (
+        <figure aria-label="Growth of time and space with input size">
+          <Chart complexity={complexity} />
+          <figcaption className="mt-2 text-xs text-foreground/50">
+            Illustrative growth curves for an input of size n. They show how the cost grows, not measured running times.
+          </figcaption>
+        </figure>
+      ) : (
+        <p role="note" className="text-sm text-foreground/60">
+          A growth chart needs the best, average and worst time and the space complexity. This algorithm does not list all four yet.
+        </p>
+      )}
+    </div>
+  );
+}
+
+
+=============== FILE: apps/web/src/components/algos/ComplexityChartsInner.tsx ===============
+"use client";
+/* R10-MANAGED: the chart itself. It reuses ComplexityChart and generateChartData from the dashboard's Analysis module,
+ * which is why this file is only ever loaded through next/dynamic (see ComplexityCharts.tsx). */
+import { useMemo, useState } from "react";
+import type { ComplexityResult } from "@algoforge/contracts";
+import { ComplexityChart, generateChartData } from "@/components/DashBoard/Analysis";
+
+export default function ComplexityChartsInner({ complexity }: { complexity: ComplexityResult }) {
+  const [tab, setTab] = useState<"time" | "space">("time");
+  const model = useMemo(() => generateChartData(complexity), [complexity]);
+  return (
+    <div>
+      <div role="group" aria-label="Chart type" className="mb-3 flex gap-2">
+        {(["time", "space"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            aria-pressed={tab === t}
+            onClick={() => setTab(t)}
+            className={`rounded-md border px-3 py-1 font-mono text-xs ${tab === t ? "border-foreground bg-foreground text-background" : "border-foreground/15 text-foreground/70 hover:text-foreground"}`}
+          >
+            {t === "time" ? "Time" : "Space"}
+          </button>
+        ))}
+      </div>
+      <ComplexityChart model={model} type={tab} />
+    </div>
+  );
+}
+
+
+=============== FILE: apps/web/src/components/algos/EmbeddedPlayer.tsx ===============
+"use client";
+/* R10-MANAGED: an interactive visualization on a public page. Each player owns a private visualizer store (persist: false)
+ * and, when the algorithm has ForgeCode, its own Forge state. It never reads or writes the dashboard's visualizer, never needs a
+ * sign-in, and never calls the API. Keyboard shortcuts work only while focus is inside this player. */
+import { useEffect, useState } from "react";
+import { useStore } from "zustand";
+import type { ForgeInputSpec } from "@algoforge/contracts";
+import { VisualizerCanvas } from "@/components/visualizers/canvas";
+import { createVisualizer } from "@/components/visualizers/engine";
+import { InputPanel } from "@/components/visualizers/ui/InputPanel";
+import { PlayerChrome } from "@/components/visualizers/ui/PlayerChrome";
+import { createLibraryForge } from "@/lib/forge/library";
+
+export interface EmbeddedForge {
+  forgeCode: string;
+  inputSpec: ForgeInputSpec;
+  defaultInputs: Record<string, unknown>;
+}
+export interface EmbeddedPlayerProps {
+  script: string | null;
+  title: string;
+  /** Present only for algorithms with ForgeCode: shows the inputs. Otherwise the recorded script plays as it is. */
+  forge?: EmbeddedForge | null;
+}
+
+const CANVAS_CLASS = "relative min-h-[320px] w-full touch-none select-none overflow-hidden rounded-2xl border border-neutral-500/25 bg-neutral-500/5 outline-none focus-visible:ring-2 focus-visible:ring-neutral-500/40";
+
+export function EmbeddedPlayer({ script, title, forge = null }: EmbeddedPlayerProps) {
+  const [store] = useState(() => createVisualizer({ persist: false }));
+  const [lib] = useState(() => (forge ? createLibraryForge(store, forge) : null));
+  const [active, setActive] = useState(false);
+  const compiled = useStore(store, (s) => s.compiled);
+  const hasScript = typeof script === "string" && script.trim() !== "";
+
+  useEffect(() => {
+    if (script && script.trim() !== "") store.getState().loadScriptText(script);
+  }, [store, script]);
+
+  useEffect(
+    () => () => {
+      lib?.dispose();
+      store.getState().pause();
+    },
+    [store, lib],
+  );
+
+  if (!hasScript) {
+    return (
+      <p role="status" className="rounded-2xl border border-foreground/10 p-5 text-sm text-foreground/60">
+        This algorithm has no visualization yet.
+      </p>
+    );
+  }
+
+  return (
+    <div
+      data-embedded-player
+      aria-label={`${title} visualization`}
+      onFocusCapture={() => setActive(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setActive(false);
+      }}
+      className="flex flex-col gap-3"
+    >
+      {compiled && !compiled.ok && (
+        <p role="alert" className="text-sm text-destructive">
+          This visualization could not be loaded. The rest of the page still works.
+        </p>
+      )}
+      {lib && <InputPanel store={store} forge={lib.forge} onRun={lib.run} onSchedule={lib.schedule} repair={false} />}
+      <div className="flex min-h-[320px] flex-col">
+        <VisualizerCanvas store={store} className={CANVAS_CLASS} />
+      </div>
+      <PlayerChrome store={store} showVisualize={false} fidelity="recorded" hotkeys={active} />
+    </div>
+  );
+}
+
+
+=============== FILE: apps/web/src/components/algos/LazyEmbeddedPlayer.tsx ===============
+"use client";
+/* R10-MANAGED: the player (canvas, engine, sandbox code) is loaded only when it is about to scroll into view. */
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+import type { EmbeddedPlayerProps } from "./EmbeddedPlayer";
+
+const Placeholder = () => <div aria-busy aria-label="Loading visualization" className="h-[420px] animate-pulse rounded-2xl bg-foreground/5" />;
+
+const Player = dynamic(() => import("./EmbeddedPlayer").then((m) => m.EmbeddedPlayer), { ssr: false, loading: Placeholder });
+
+export function LazyEmbeddedPlayer(props: EmbeddedPlayerProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || visible) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const id = setTimeout(() => setVisible(true), 0);
+      return () => clearTimeout(id);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setVisible(true);
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  return <div ref={ref}>{visible ? <Player {...props} /> : <Placeholder />}</div>;
+}
+
+
+=============== FILE: apps/web/src/components/LandingPage/Navbar.tsx ===============
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { getLenis } from "@/lib/lenis";
+
+import {
+    Navbar,
+    NavBody,
+    NavItems,
+    MobileNav,
+    NavbarLogo,
+    MobileNavHeader,
+    MobileNavToggle,
+    MobileNavMenu,
+} from "@/components/ui/resizable-navbar";
+import { InteractiveHoverButton } from "../ui/interactive-hover-button";
+import Link from "next/link";
+import { DASHBOARD_HREF } from "@/lib/site";
+
+export function SmartNavbar() {
+    const navRef = useRef<HTMLDivElement | null>(null);
+    const [open, setOpen] = useState(false);
+
+    const navItems = [
+        { name: "Home", link: "#home" },
+        { name: "Features", link: "#features" },
+        { name: "Action", link: "#watch" },
+        { name: "Products", link: "#products" },
+        { name: "Use Cases", link: "#usecases" },
+    ];
+
+    useEffect(() => {
+        if (!navRef.current) return;
+
+        const nav = navRef.current;
+
+        // 🔥 smooth setters
+        const setScaleY = gsap.quickTo(nav, "scaleY", {
+            duration: 0.3,
+            ease: "power2.out",
+        });
+
+        const setScaleX = gsap.quickTo(nav, "scaleX", {
+            duration: 0.3,
+            ease: "power2.out",
+        });
+
+        const setPadding = gsap.quickTo(nav, "paddingTop", {
+            duration: 0.3,
+            ease: "power2.out",
+        });
+
+        const attach = () => {
+            const lenis = getLenis();
+            if (!lenis) return false;
+
+            const onScroll = ({ scroll }: { scroll: number }) => {
+                const progress = Math.min(scroll / 200, 1); // 0 → 1
+
+                // scale: 1 → 0.92
+                setScaleX(1 - progress * 0.08);
+                setScaleY(1 - progress * 0.08);
+
+                // padding: 20px → 8px
+                setPadding(20 - progress * 12);
+
+                // optional blur (direct, no gsap needed)
+            };
+
+            lenis.on("scroll", onScroll);
+
+            return () => {
+                lenis.off("scroll", onScroll);
+            };
+        };
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let cleanup: any;
+        const interval = setInterval(() => {
+            const res = attach();
+            if (res) {
+                cleanup = res;
+                clearInterval(interval);
+            }
+        }, 50);
+
+        return () => {
+            clearInterval(interval);
+            if (cleanup) cleanup();
+        };
+    }, []);
+
+    return (
+        <div
+            ref={navRef}
+            className="fixed top-0 left-0 right-0 z-999 origin-top will-change-transform px-3 sm:px-6"
+            style={{ paddingTop: "20px" }}
+        >
+            <Navbar>
+                <NavBody>
+                    <NavbarLogo />
+                    <NavItems items={navItems} />
+                    <div className="flex items-center gap-4">
+                        <InteractiveHoverButton href={DASHBOARD_HREF}>Open app</InteractiveHoverButton>
+                    </div>
+                </NavBody>
+
+                <MobileNav>
+                    <MobileNavHeader>
+                        <NavbarLogo />
+                        <MobileNavToggle
+                            isOpen={open}
+                            onClick={() => setOpen(!open)}
+                        />
+                    </MobileNavHeader>
+
+                    <MobileNavMenu isOpen={open} onClose={() => setOpen(false)}>
+                        {navItems.map((item, i) => (
+                            <a key={i} href={item.link}>
+                                {item.name}
+                            </a>
+                        ))}
+                        <Link href={DASHBOARD_HREF}>Open app</Link>
+                    </MobileNavMenu>
+                </MobileNav>
+            </Navbar>
+        </div>
+    );
+}
+
+
+=============== FILE: apps/web/src/components/LandingPage/Footer.tsx ===============
+"use client";
+
+import React, { useEffect, useRef } from "react";
+import { motion } from "framer-motion";
+import { gsap } from "gsap";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { TwitterIcon, Linkedin01Icon, GithubIcon, Facebook01Icon, InstagramIcon } from "@hugeicons/core-free-icons";
+import AlgoForgeLogo from "../Logo";
+import { DASHBOARD_HREF, SITE, SOCIAL_LINKS, type SocialLabel } from "@/lib/site";
+import type { IconSvgObject } from "@/lib/types";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
+import { Buddy } from "./shared";
+
+const SOCIAL_ICONS: Record<SocialLabel, IconSvgObject> = { GitHub: GithubIcon, LinkedIn: Linkedin01Icon, Twitter: TwitterIcon, Facebook: Facebook01Icon, Instagram: InstagramIcon };
+// Real profile URLs live in lib/site.ts (SOCIAL_LINKS). With none listed, the Follow column is hidden.
+const SOCIALS = SOCIAL_LINKS.map((l) => ({ ...l, icon: SOCIAL_ICONS[l.label] }));
+
+const LINK_GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
+    {
+        title: "Explore",
+        links: [
+            { label: "Home", href: "#home" },
+            { label: "Features", href: "#features" },
+            { label: "Live Demo", href: "#watch" },
+            { label: "Products", href: "#products" },
+            { label: "Use Cases", href: "#usecases" },
+        ],
+    },
+    {
+        title: "Product",
+        links: [
+            { label: "Product tour", href: "#watch" },
+            { label: "Open the visualizer", href: DASHBOARD_HREF },
+            { label: "Algorithms", href: "/algos" },
+            { label: "Terms", href: "/terms" },
+            { label: "Privacy", href: "/privacy" },
+        ],
+    },
+];
+
+const Footer = () => {
+    const footerRef = useRef(null);
+
+    useEffect(() => {
+        if (prefersReducedMotion()) return;
+        const ctx = gsap.context(() => {
+            gsap.from(".footer-item", { y: 30, opacity: 0, duration: 1, stagger: 0.12, ease: "expo.out", delay: 0.2 });
+        }, footerRef);
+        return () => ctx.revert();
+    }, []);
+
+    return (
+        <footer ref={footerRef} className="overflow-x-clip px-4 pb-10 pt-8 font-sans">
+            <div className="mx-auto max-w-6xl rounded-3xl border border-foreground/10 bg-foreground/[.02] px-5 py-8 sm:rounded-[2.5rem] sm:px-6 sm:py-10 md:px-10">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:gap-10">
+                    <div className="footer-item col-span-2 flex flex-col items-start gap-4 lg:col-span-1">
+                        <div className="flex items-center gap-3">
+                            <Buddy size={44} />
+                            <div className="flex items-center">
+                                <div className="rounded-lg">
+                                    <AlgoForgeLogo size={27} />
+                                </div>
+                                <span className="font-chango text-2xl font-bold tracking-tighter">
+                                    lgo<span className="text-accent">Forge</span>
+                                </span>
+                            </div>
+                        </div>
+                        <p className="max-w-xs text-sm leading-relaxed text-foreground/55">
+                            Step through data structures one operation at a time.
+                        </p>
+                    </div>
+
+                    {LINK_GROUPS.map((group) => (
+                        <nav key={group.title} className="footer-item" aria-label={group.title}>
+                            <h3 className="mb-4 font-mono text-[11px] font-bold uppercase tracking-widest text-foreground/45">
+                                {group.title}
+                            </h3>
+                            <ul className="space-y-3">
+                                {group.links.map((link) => (
+                                    <li key={link.href}>
+                                        <motion.a
+                                            href={link.href}
+                                            className="inline-block text-sm font-medium text-foreground/65 transition-colors hover:text-accent"
+                                            whileHover={{ x: 3, transition: { duration: 0.2 } }}
+                                            whileTap={{ scale: 0.97 }}
+                                        >
+                                            {link.label}
+                                        </motion.a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
+                    ))}
+
+                    <div className={`footer-item col-span-2 lg:col-span-1 ${SOCIALS.length === 0 ? "hidden" : ""}`}>
+                        <h3 className="mb-4 font-mono text-[11px] font-bold uppercase tracking-widest text-foreground/45">
+                            Follow
+                        </h3>
+                        <div className="flex flex-wrap gap-3">
+                            {SOCIALS.map(({ label, href, icon }, index) => (
+                                <motion.a
+                                    key={label}
+                                    href={href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={label}
+                                    title={label}
+                                    className="flex h-11 w-11 items-center justify-center rounded-2xl border border-foreground/10 bg-foreground/[.04] text-foreground/60 transition-colors hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
+                                    whileHover={{ y: -4, rotate: index % 2 === 0 ? 5 : -5 }}
+                                    transition={{ type: "spring", stiffness: 400, damping: 10 }}
+                                >
+                                    <HugeiconsIcon icon={icon} size={19} color="currentColor" strokeWidth={1.6} />
+                                </motion.a>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="footer-item my-8 w-full border-t border-dashed border-foreground/10" />
+
+                <div className="footer-item flex flex-col items-center justify-between gap-4 text-center md:flex-row md:text-left">
+                    <p className="text-[11px] uppercase tracking-widest text-foreground/55 sm:text-xs">
+                        © {SITE.year} {SITE.name}. All rights reserved.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                        className="rounded-full border border-foreground/15 px-4 py-1.5 font-mono text-[11px] uppercase tracking-widest text-foreground/70 transition-colors hover:border-accent/50 hover:text-accent"
+                    >
+                        Back to top ↑
+                    </button>
+                </div>
+            </div>
+        </footer>
+    );
+};
+
+export default Footer;
+
+
+=============== FILE: apps/web/src/components/LandingPage/shared.tsx ===============
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { HugeiconsIcon } from "@hugeicons/react";
+import type { IconSvgObject } from "@/lib/types";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
+
+/** Tiny keyframe sheet shared by every landing section (CSS only, cheap). */
+export function LandingStyles() {
+    return (
+        <style>{`
+@keyframes af-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes af-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes af-ping{0%{transform:scale(1);opacity:.5}100%{transform:scale(2.4);opacity:0}}
+@keyframes af-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes af-marquee-rev{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@keyframes af-eye{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes af-spin{to{transform:rotate(360deg)}}
+@keyframes af-scroll{0%{transform:translateY(0);opacity:1}100%{transform:translateY(12px);opacity:0}}
+.af-float{animation:af-float 5s ease-in-out infinite}
+.af-ping{animation:af-ping 2.4s ease-out infinite}
+.af-marquee{animation:af-marquee 38s linear infinite}
+.af-marquee-rev{animation:af-marquee-rev 44s linear infinite}
+.af-marquee-track:hover{animation-play-state:paused}
+.af-eye{animation:af-eye 5s ease-in-out infinite}
+.af-orbit{animation:af-spin 26s linear infinite}
+.af-orbit-item{animation:af-spin 26s linear infinite reverse}
+.af-scroll-dot{animation:af-scroll 1.6s ease-in-out infinite}
+.af-reveal{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+.af-in{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){
+  .af-float,.af-ping,.af-marquee,.af-marquee-rev,.af-eye,.af-orbit,.af-orbit-item,.af-scroll-dot{animation:none!important}
+  .af-reveal{opacity:1;transform:none;transition:none}
+}
+`}</style>
+    );
+}
+
+/** Thin accent progress line pinned to the top of the viewport. */
+export function ScrollProgress() {
+    const { scrollYProgress } = useScroll();
+    const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.3 });
+    return <motion.div aria-hidden style={{ scaleX }} className="fixed inset-x-0 top-0 z-[1000] h-[2px] origin-left bg-accent" />;
+}
+
+export function Eyebrow({ children }: { children: ReactNode }) {
+    return (
+        <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-foreground/10 bg-foreground/[.04] px-3 py-1.5 sm:px-4">
+            <span className="relative flex h-2 w-2">
+                <span className="af-ping absolute inline-flex h-full w-full rounded-full bg-accent" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+            </span>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-foreground/60 sm:text-[11px] sm:tracking-widest">{children}</span>
+        </div>
+    );
+}
+
+export function Reveal({ children, delay = 0, y = 22, className = "" }: { children: ReactNode; delay?: number; y?: number; className?: string }) {
+    const reduce = useReducedMotion();
+    return (
+        <motion.div
+            className={className}
+            initial={reduce ? false : { opacity: 0, y, filter: "blur(4px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] }}
+        >
+            {children}
+        </motion.div>
+    );
+}
+
+/** Card with a faint cursor-following highlight and a lift on hover. */
+export function SpotCard({ children, className = "" }: { children: ReactNode; className?: string }) {
+    return (
+        <div
+            onMouseMove={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
+                e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
+            }}
+            className={`group relative overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[.03] transition-all duration-300 hover:-translate-y-1 hover:border-accent/30 ${className}`}
+        >
+            <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                style={{ background: "radial-gradient(240px circle at var(--mx,50%) var(--my,50%), color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%)" }}
+            />
+            <div className="relative h-full">{children}</div>
+        </div>
+    );
+}
+
+export function IconBubble({ icon, size = 20 }: { icon: IconSvgObject; size?: number }) {
+    return (
+        <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-foreground/10 bg-foreground/[.04] text-foreground/70 transition-colors duration-300 group-hover:border-accent/40 group-hover:bg-accent/10 group-hover:text-accent group-hover:[animation:af-wiggle_.6s_ease-in-out]">
+            <HugeiconsIcon icon={icon} size={size} color="currentColor" strokeWidth={1.5} />
+        </span>
+    );
+}
+
+/** Orange mascot. Eyes follow the cursor (desktop), blink, float. */
+export function Buddy({ size = 72, track = true }: { size?: number; track?: boolean }) {
+    const left = useRef<HTMLSpanElement>(null);
+    const right = useRef<HTMLSpanElement>(null);
+
+    useEffect(() => {
+        if (!track || prefersReducedMotion()) return;
+        const on = (e: MouseEvent) => {
+            [left.current, right.current].forEach((p) => {
+                const eye = p?.parentElement;
+                if (!p || !eye) return;
+                const b = eye.getBoundingClientRect();
+                const dx = e.clientX - (b.left + b.width / 2);
+                const dy = e.clientY - (b.top + b.height / 2);
+                const d = Math.hypot(dx, dy) || 1;
+                const m = Math.min(size * 0.06, d / 25);
+                p.style.transform = `translate(${(dx / d) * m}px,${(dy / d) * m}px)`;
+            });
+        };
+        window.addEventListener("mousemove", on, { passive: true });
+        return () => window.removeEventListener("mousemove", on);
+    }, [track, size]);
+
+    const eye = size * 0.24;
+    return (
+        <div className="af-float relative shrink-0" style={{ width: size, height: size }} aria-hidden>
+            <div className="absolute inset-0 rounded-[30%] bg-accent shadow-[0_8px_16px_-10px_rgba(0,0,0,0.7)]" />
+            <div className="absolute left-1/2 top-[34%] flex -translate-x-1/2" style={{ gap: size * 0.16 }}>
+                <span className="af-eye flex items-center justify-center rounded-full bg-white" style={{ width: eye, height: eye }}>
+                    <span ref={left} className="block rounded-full bg-black" style={{ width: eye * 0.5, height: eye * 0.5 }} />
+                </span>
+                <span className="af-eye flex items-center justify-center rounded-full bg-white" style={{ width: eye, height: eye }}>
+                    <span ref={right} className="block rounded-full bg-black" style={{ width: eye * 0.5, height: eye * 0.5 }} />
+                </span>
+            </div>
+            <span className="absolute left-1/2 -translate-x-1/2 rounded-b-full border-b-[3px] border-black" style={{ top: "62%", width: size * 0.22, height: size * 0.11 }} />
+            <span className="absolute rounded-full bg-white/30" style={{ left: "14%", top: "58%", width: size * 0.13, height: size * 0.08 }} />
+            <span className="absolute rounded-full bg-white/30" style={{ right: "14%", top: "58%", width: size * 0.13, height: size * 0.08 }} />
+        </div>
+    );
+}
+
+
+=============== FILE: apps/web/src/components/LandingPage/Hero.tsx ===============
+"use client";
+
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { CodeIcon, PlayIcon, ZapIcon, Target, Tick02Icon } from "@hugeicons/core-free-icons";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { DASHBOARD_HREF } from "@/lib/site";
+import { PRODUCT_FACTS } from "@/lib/productFacts";
+import { SmartNavbar } from "./Navbar";
+import { CodeEditor } from "../CodeEditor";
+import { Language } from "@/components/CodeEditor/types";
+import { CometCard } from "../ui/comet-card";
+import { Buddy, Eyebrow, LandingStyles, ScrollProgress } from "./shared";
+import ParticleField from "./ParticleField";
+
+export const defaultCodeBinarySearch: Record<Language, string> = {
+    python: `def binary_search(arr, target):
+    left, right = 0, len(arr) - 1
+    while left <= right:
+        mid = left + (right - left) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+    return -1`,
+
+    javascript: `function binarySearch(arr, target) {
+    let left = 0, right = arr.length - 1;
+    while (left <= right) {
+        const mid = left + Math.floor((right - left) / 2);
+        if (arr[mid] === target) {
+            return mid;
+        } else if (arr[mid] < target) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+    return -1;
+}`,
+};
+
+const CHIPS = [
+    { label: "Array", icon: CodeIcon, pos: "-left-6 top-10", delay: "0s" },
+    { label: "Hash map", icon: Target, pos: "-right-4 top-28", delay: "-1.2s" },
+    { label: "Step back", icon: PlayIcon, pos: "left-8 -bottom-3", delay: "-2.4s" },
+    { label: "0.25× – 4×", icon: ZapIcon, pos: "right-12 -bottom-5", delay: "-3.3s" },
+];
+
+const HEADLINE = [
+    ["See", "Your", "Code"],
+    ["Actually", "Work"],
+];
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+export default function Hero() {
+    const [value, setValue] = useState<string | undefined>(undefined);
+    let wordIndex = 0;
+
+    return (
+        <>
+            <LandingStyles />
+            <ScrollProgress />
+            <SmartNavbar />
+
+            <section id="home" className="relative min-h-svh overflow-x-clip pt-20">
+                {/* dotted grid + a quiet graph of drifting nodes, no glow */}
+                <div className="pointer-events-none absolute inset-0">
+                    <div
+                        className="absolute inset-0 opacity-[0.06]"
+                        style={{
+                            backgroundImage: "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)",
+                            backgroundSize: "28px 28px",
+                            maskImage: "radial-gradient(ellipse at center, #000 30%, transparent 75%)",
+                        }}
+                    />
+                    <ParticleField className="absolute inset-0 text-foreground [mask-image:radial-gradient(ellipse_at_center,#000_35%,transparent_80%)]" />
+                    <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-foreground/15 to-transparent" />
+                </div>
+
+                <div className="relative z-10 mx-auto grid min-h-[calc(100svh-5rem)] max-w-7xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:py-0">
+                    <div className="relative max-w-xl">
+                        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+                            <Eyebrow>Built for learning data structures</Eyebrow>
+                        </motion.div>
+
+                        <h1 className="mb-6 mt-6 text-4xl font-bold leading-[0.95] tracking-tight text-foreground min-[400px]:text-5xl md:text-6xl lg:text-7xl">
+                            {HEADLINE.map((line, li) => (
+                                <span key={li} className={cn("block", li === 1 && "text-accent")}>
+                                    {line.map((w) => {
+                                        const i = wordIndex++;
+                                        return (
+                                            <span key={w + i} className="mr-[0.22em] inline-block overflow-hidden pb-[0.08em] align-bottom">
+                                                <motion.span
+                                                    className="inline-block"
+                                                    initial={{ y: "115%", rotate: 4 }}
+                                                    animate={{ y: 0, rotate: 0 }}
+                                                    transition={{ duration: 0.8, delay: 0.1 + i * 0.08, ease: EASE }}
+                                                >
+                                                    {w}
+                                                </motion.span>
+                                            </span>
+                                        );
+                                    })}
+                                </span>
+                            ))}
+                        </h1>
+
+                        <motion.p
+                            className="mb-8 text-base leading-relaxed text-foreground/60 sm:text-lg md:text-xl"
+                            initial={{ opacity: 0, y: 14 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 0.55 }}
+                        >
+                            Visualize data structures step by step and see exactly what each operation does, with clarity, not guesswork.
+                        </motion.p>
+
+                        <motion.div className="flex flex-wrap gap-4" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.7 }}>
+                            <Link
+                                href={DASHBOARD_HREF}
+                                className={cn(
+                                    buttonVariants(),
+                                    "group h-12 w-full justify-center rounded-full bg-accent px-6 font-semibold text-black transition-all hover:-translate-y-0.5 hover:bg-accent/90 active:translate-y-0 active:scale-[0.98] sm:w-auto sm:px-8",
+                                )}
+                            >
+                                Start Visualizing
+                                <span className="ml-1 inline-block transition-transform group-hover:translate-x-1">→</span>
+                            </Link>
+                            <Link
+                                href="#watch"
+                                className={cn(
+                                    buttonVariants(),
+                                    "h-12 w-full justify-center rounded-full border border-foreground/15 bg-foreground/5 px-6 text-foreground transition-all hover:-translate-y-0.5 hover:border-foreground/40 hover:bg-foreground hover:text-background active:scale-[0.98] sm:w-auto sm:px-8",
+                                )}
+                            >
+                                Watch the tour
+                            </Link>
+                        </motion.div>
+
+                        <motion.div className="mt-8 flex flex-wrap gap-x-5 gap-y-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 1 }}>
+                            {["No account needed to visualize", "Runs in your browser", `${PRODUCT_FACTS.structures} data structures`].map((t) => (
+                                <span key={t} className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-foreground/55">
+                                    <HugeiconsIcon icon={Tick02Icon} size={12} color="currentColor" strokeWidth={2} className="text-accent" />
+                                    {t}
+                                </span>
+                            ))}
+                        </motion.div>
+
+                        <div className="absolute -bottom-20 left-0 hidden xl:block">
+                            <Buddy size={56} />
+                        </div>
+                    </div>
+
+                    {/* RIGHT: same code editor, same props */}
+                    <motion.div
+                        className="relative hidden h-full w-full items-center justify-center lg:flex"
+                        initial={{ opacity: 0, x: 40 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.9, delay: 0.3, ease: EASE }}
+                    >
+                        <CometCard className="hidden lg:flex items-center w-full h-full justify-center" translateDepth={5} rotateDepth={5}>
+                            <CodeEditor
+                                language={"python"}
+                                readOnly={true}
+                                height="440px"
+                                className="w-full max-w-150"
+                                defaultValue={defaultCodeBinarySearch}
+                                onChange={(v) => {
+                                    if (value !== undefined) setValue(v);
+                                }}
+                                {...(value !== undefined ? { value } : {})}
+                            />
+                        </CometCard>
+
+                        {CHIPS.map((c) => (
+                            <div key={c.label} className={`af-float pointer-events-none absolute z-20 ${c.pos}`} style={{ animationDelay: c.delay }}>
+                                <span className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-background/90 px-3.5 py-1.5 font-mono text-xs text-foreground/80">
+                                    <HugeiconsIcon icon={c.icon} size={14} color="currentColor" strokeWidth={1.8} className="text-accent" />
+                                    {c.label}
+                                </span>
+                            </div>
+                        ))}
+                    </motion.div>
+                </div>
+
+                <a href="#watch" aria-label="Scroll down" className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 lg:block">
+                    <div className="flex h-9 w-5 justify-center rounded-full border border-foreground/25 pt-2">
+                        <span className="af-scroll-dot h-1.5 w-1 rounded-full bg-accent" />
+                    </div>
+                </a>
+            </section>
+        </>
+    );
+}
+
+
+=============== FILE: apps/web/src/components/LandingPage/FinalCTA.tsx ===============
+"use client";
+
+import { useRef } from "react";
+import { motion } from "framer-motion";
+import gsap from "gsap";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import AnimatedButton from "../ui/ButtonAnimated";
+import { DASHBOARD_HREF } from "@/lib/site";
+import { PRODUCT_FACTS } from "@/lib/productFacts";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
+import { Buddy, Eyebrow, LandingStyles } from "./shared";
+import ParticleField from "./ParticleField";
+
+const TRUST_ITEMS = ["No account needed to visualize", "Runs in your browser"];
+const BARS = [40, 72, 55, 90, 35, 80, 62, 48, 85, 58];
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+export default function FinalCTA() {
+    const magnet = useRef<HTMLDivElement>(null);
+
+    const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
+        if (prefersReducedMotion() || !magnet.current) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        gsap.to(magnet.current, {
+            x: (e.clientX - (r.left + r.width / 2)) * 0.22,
+            y: (e.clientY - (r.top + r.height / 2)) * 0.22,
+            duration: 0.4,
+            ease: "power3.out",
+        });
+    };
+    const onLeave = () => {
+        if (magnet.current) gsap.to(magnet.current, { x: 0, y: 0, duration: 0.8, ease: "elastic.out(1,0.4)" });
+    };
+
+    return (
+        <section className="relative overflow-x-clip px-4 py-16 md:px-8 md:py-24">
+            <LandingStyles />
+            <style>{`
+@keyframes af-bar{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+.af-bar{transform-origin:bottom;animation:af-bar 2.8s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.af-bar{animation:none}}
+`}</style>
+
+            <motion.div
+                initial={{ opacity: 0, y: 32, scale: 0.98 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, margin: "-80px" }}
+                transition={{ duration: 0.8, ease: EASE }}
+                className="relative mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-3xl border border-foreground/15 bg-foreground/[.03] p-6 sm:rounded-[2.5rem] sm:p-8 md:grid-cols-[1.15fr_1fr] md:gap-14 md:p-14"
+            >
+                <ParticleField density={0.6} className="absolute inset-0 text-foreground [mask-image:radial-gradient(ellipse_at_80%_50%,#000_20%,transparent_75%)]" />
+
+                {/* Left: copy */}
+                <div className="relative flex flex-col items-start gap-6">
+                    <Eyebrow>Try it in your browser</Eyebrow>
+                    <h2 className="text-3xl font-black leading-[1.02] tracking-tight sm:text-4xl md:text-6xl">
+                        Stop guessing.
+                        <br />
+                        Start <span className="text-accent">visualizing.</span>
+                    </h2>
+                    <p className="max-w-md text-base leading-relaxed text-foreground/60">
+                        Write a short script, press play, and watch each operation run. Pause, step back and replay until the structure makes sense.
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-4">
+                        <div onMouseMove={onMove} onMouseLeave={onLeave} className="-m-3 p-3">
+                            <div ref={magnet}>
+                                <AnimatedButton text="Open the visualizer" href={DASHBOARD_HREF} />
+                            </div>
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            {TRUST_ITEMS.map((t) => (
+                                <span key={t} className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-foreground/60">
+                                    <HugeiconsIcon icon={Tick02Icon} size={12} color="currentColor" strokeWidth={2} className="text-accent" />
+                                    {t}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Right: mini live panel */}
+                <div className="relative">
+                    <div className="rounded-3xl border border-foreground/10 bg-background/80 p-5 backdrop-blur-sm">
+                        <div className="mb-4 flex items-center gap-2">
+                            <span className="h-2.5 w-2.5 rounded-full bg-accent" />
+                            <span className="h-2.5 w-2.5 rounded-full bg-foreground/25" />
+                            <span className="h-2.5 w-2.5 rounded-full bg-foreground/15" />
+                            <span className="ml-auto font-mono text-[11px] uppercase tracking-widest text-foreground/50">running</span>
+                        </div>
+
+                        <div className="flex h-36 items-end gap-2">
+                            {BARS.map((h, i) => (
+                                <div
+                                    key={i}
+                                    className={`af-bar flex-1 rounded-t-xl ${i % 3 === 1 ? "bg-accent" : "bg-foreground/75"}`}
+                                    style={{ height: `${h}%`, animationDelay: `${i * 0.18}s` }}
+                                />
+                            ))}
+                        </div>
+
+                        <div className="mt-5 grid grid-cols-2 gap-2">
+                            {[
+                                { v: String(PRODUCT_FACTS.structures), l: "Structures" },
+                                { v: PRODUCT_FACTS.speedRange, l: "Speed" },
+                            ].map((s) => (
+                                <div key={s.l} className="rounded-2xl border border-foreground/10 bg-foreground/[.03] px-4 py-3 text-center">
+                                    <div className="text-lg font-black tracking-tight sm:text-xl">{s.v}</div>
+                                    <div className="font-mono text-[10px] uppercase tracking-widest text-foreground/55">{s.l}</div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="absolute right-1 -top-6 md:-right-5 md:-top-10">
+                        <Buddy size={68} />
+                    </div>
+                </div>
+            </motion.div>
+        </section>
+    );
+}
+
+
+=============== FILE: apps/web/src/components/Logo.tsx ===============
+const AlgoForgeLogo = ({ size = 150, ...props }) => {
+  return (
+    <svg
+      width={size}
+      height={(size / 152) * 170} // Maintains aspect ratio
+      viewBox="0 0 152 170"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <g id="Group_1">
+        <path
+          id="A"
+          d="M98.28 48.58L144.06 126C145.927 129.08 146.86 131.693 146.86 133.84C146.86 135.893 146.02 137.433 144.34 138.46C142.66 139.487 140.7 140 138.46 140H93.38C88.8067 140 85.8667 139.16 84.56 137.48C84.1867 136.92 83.6733 135.94 83.02 134.54L78.96 125.86C77.7467 123.153 74.9 121.613 70.42 121.24H43.96C42 121.24 40.5067 121.427 39.48 121.8C38.4533 122.173 37.6133 123.013 36.96 124.32L31.5 135.66C30.5667 137.34 29.54 138.507 28.42 139.16C27.3 139.72 25.6667 140 23.52 140H10.92C7.28 140 5.32 138.693 5.04 136.08C4.94667 135.707 4.9 135.333 4.9 134.96C4.9 132.813 5.6 130.76 7 128.8L50.82 51.52C55.02 44.24 61.8333 40.6 71.26 40.6H82.46C89.9267 40.6 95.2 43.26 98.28 48.58ZM52.92 84.42L46.48 97.16C46.1067 98 45.92 98.7467 45.92 99.4C45.92 101.827 47.0867 103.04 49.42 103.04H62.16C64.12 103.04 65.4733 102.573 66.22 101.64C66.9667 100.613 67.34 99.7267 67.34 98.98C67.34 98.2333 67.2 97.4867 66.92 96.74L61.6 84.7C60.48 82.2733 59.0333 81.06 57.26 81.06C55.4867 81.06 54.04 82.18 52.92 84.42Z"
+          fill="white"
+        />
+        <circle id="Ellipse_1" cx="56.5" cy="90.5" r="15.5" fill="white" />
+        <path
+          id="Icon"
+          d="M77.9024 60.1606L46.402 87.2649L62.0597 93.7094L50.918 115.837L82.4184 88.7322L66.7607 82.2877L77.9024 60.1606Z"
+          fill="#8000FF"
+          stroke="black"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+    </svg>
+  );
+};
+
+export default AlgoForgeLogo;
+
+=============== FILE: apps/web/src/components/MotionProvider.tsx ===============
+"use client";
+
+import { MotionConfig as FramerMotionConfig } from "framer-motion";
+import { MotionConfig } from "motion/react";
+
+/** "user": transform and layout animations switch off when the OS asks for reduced motion; opacity fades stay. */
+export default function MotionProvider({ children }: { children: React.ReactNode }) {
+    return (
+        <FramerMotionConfig reducedMotion="user">
+            <MotionConfig reducedMotion="user">{children}</MotionConfig>
+        </FramerMotionConfig>
+    );
+}
+
+
+=============== FILE: apps/web/src/components/SmoothScroll.tsx ===============
+"use client";
+
+import { useEffect } from "react";
+import Lenis from "lenis";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { setLenis } from "@/lib/lenis";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
+
+gsap.registerPlugin(ScrollTrigger);
+
+export default function SmoothScroll({ children }: { children: React.ReactNode }) {
+    useEffect(() => {
+        if (prefersReducedMotion()) return; // native scrolling
+        const lenis = new Lenis({
+            duration: 1.2,
+            easing: (t: number) => 1 - Math.pow(1 - t, 4),
+            smoothWheel: true,
+        });
+        setLenis(lenis);
+
+        // Window scrolling needs no scrollerProxy: Lenis drives the real window scroll.
+        const onScroll = () => ScrollTrigger.update();
+        lenis.on("scroll", onScroll);
+
+        const raf = (time: number) => lenis.raf(time * 1000);
+        gsap.ticker.add(raf);
+        gsap.ticker.lagSmoothing(0);
+
+        const onRefresh = () => lenis.resize();
+        ScrollTrigger.addEventListener("refresh", onRefresh);
+        ScrollTrigger.refresh();
+
+        return () => {
+            ScrollTrigger.removeEventListener("refresh", onRefresh);
+            gsap.ticker.remove(raf);
+            gsap.ticker.lagSmoothing(500, 33); // GSAP defaults
+            lenis.off("scroll", onScroll);
+            lenis.destroy();
+            setLenis(null);
+            // Deliberately no ScrollTrigger.killAll(): each component reverts its own triggers.
+        };
+    }, []);
+
+    return <div className="root">{children}</div>;
+}
+
+
+=============== FILE: apps/web/src/components/ui/button.tsx ===============
+import { Button as ButtonPrimitive } from "@base-ui/react/button"
+import { cva, type VariantProps } from "class-variance-authority"
+
+import { cn } from "@/lib/utils"
+
+const buttonVariants = cva(
+  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-xs/relaxed font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        outline:
+          "border-border hover:bg-input/50 hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-input/30",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+        ghost:
+          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+        destructive:
+          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+      size: {
+        default:
+          "h-7 gap-1 px-2 text-xs/relaxed has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        xs: "h-5 gap-1 rounded-sm px-2 text-[0.625rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-2.5",
+        sm: "h-6 gap-1 px-2 text-xs/relaxed has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
+        lg: "h-8 gap-1 px-2.5 text-xs/relaxed has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-4",
+        icon: "size-7 [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-xs": "size-5 rounded-sm [&_svg:not([class*='size-'])]:size-2.5",
+        "icon-sm": "size-6 [&_svg:not([class*='size-'])]:size-3",
+        "icon-lg": "size-8 [&_svg:not([class*='size-'])]:size-4",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+)
+
+function Button({
+  className,
+  variant = "default",
+  size = "default",
+  ...props
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  return (
+    <ButtonPrimitive
+      data-slot="button"
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  )
+}
+
+export { Button, buttonVariants }
+
+
+=============== FILE: apps/web/src/components/ui/ButtonAnimated.tsx ===============
+import Link from "next/link";
+
+const CLASS = `
+  relative inline-block px-[2em] py-[1em] text-[15px] font-bold uppercase tracking-[5px] text-accent text-center
+  outline outline-2 outline-accent border-none rounded-full cursor-pointer overflow-hidden
+  transition-all duration-1000 z-10
+  hover:text-white hover:scale-110 hover:outline-accent hover:shadow-[4px_5px_17px_-4px_accent]
+  before:content-[''] before:absolute before:top-0 before:-left-[50px] before:w-0 before:h-full
+  before:bg-accent before:skew-x-[45deg] before:-z-10 before:transition-[width] before:duration-1000
+  hover:before:w-[250%]
+`;
+
+const AnimatedButton = ({ text, href }: { text: string; href?: string }) => (
+    <div className="flex items-center justify-center p-8">
+        {href ? (
+            <Link href={href} className={CLASS}>{text}</Link>
+        ) : (
+            <button type="button" className={CLASS}>{text}</button>
+        )}
+    </div>
+);
+
+export default AnimatedButton;
+
+
+=============== FILE: apps/web/src/components/ui/comet-card.tsx ===============
+"use client";
+import React, { useRef } from "react";
+import {
+    motion,
+    useMotionValue,
+    useSpring,
+    useTransform,
+    useMotionTemplate,
+    useReducedMotion,
+} from "motion/react";
+import { cn } from "@/lib/utils";
+
+export const CometCard = ({
+    rotateDepth = 17.5,
+    translateDepth = 20,
+    className,
+    children,
+}: {
+    rotateDepth?: number;
+    translateDepth?: number;
+    className?: string;
+    children: React.ReactNode;
+}) => {
+    const ref = useRef<HTMLDivElement>(null);
+    const reduced = useReducedMotion();
+
+    const x = useMotionValue(0);
+    const y = useMotionValue(0);
+
+    const mouseXSpring = useSpring(x);
+    const mouseYSpring = useSpring(y);
+
+    const rotateX = useTransform(
+        mouseYSpring,
+        [-0.5, 0.5],
+        [`-${rotateDepth}deg`, `${rotateDepth}deg`],
+    );
+    const rotateY = useTransform(
+        mouseXSpring,
+        [-0.5, 0.5],
+        [`${rotateDepth}deg`, `-${rotateDepth}deg`],
+    );
+
+    const translateX = useTransform(
+        mouseXSpring,
+        [-0.5, 0.5],
+        [`-${translateDepth}px`, `${translateDepth}px`],
+    );
+    const translateY = useTransform(
+        mouseYSpring,
+        [-0.5, 0.5],
+        [`${translateDepth}px`, `-${translateDepth}px`],
+    );
+
+    const glareX = useTransform(mouseXSpring, [-0.5, 0.5], [0, 100]);
+    const glareY = useTransform(mouseYSpring, [-0.5, 0.5], [0, 100]);
+
+    const glareBackground = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255, 255, 255, 0.9) 10%, rgba(255, 255, 255, 0.75) 20%, rgba(255, 255, 255, 0) 80%)`;
+
+    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+        if (reduced || !ref.current) return;
+
+        const rect = ref.current.getBoundingClientRect();
+
+        const width = rect.width;
+        const height = rect.height;
+
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+
+        const xPct = mouseX / width - 0.5;
+        const yPct = mouseY / height - 0.5;
+
+        x.set(xPct);
+        y.set(yPct);
+    };
+
+    const handleMouseLeave = () => {
+        x.set(0);
+        y.set(0);
+    };
+
+    return (
+        <div className={cn("perspective-distant transform-3d", className)}>
+            <motion.div
+                ref={ref}
+                onMouseMove={handleMouseMove}
+                onMouseLeave={handleMouseLeave}
+                style={{
+                    rotateX,
+                    rotateY,
+                    translateX,
+                    translateY,
+                    boxShadow:
+                        "rgba(0, 0, 0, 0.01) 0px 520px 146px 0px, rgba(0, 0, 0, 0.04) 0px 333px 133px 0px, rgba(0, 0, 0, 0.26) 0px 83px 83px 0px, rgba(0, 0, 0, 0.29) 0px 21px 46px 0px",
+                }}
+                initial={{ scale: 1, z: 0 }}
+                whileHover={{
+                    scale: 1.05,
+                    z: 50,
+                    transition: { duration: 0.2 },
+                }}
+                className="relative rounded-2xl w-full h-2/3"
+            >
+                {children}
+                <motion.div
+                    className="pointer-events-none absolute inset-0 z-50 h-full w-full rounded-[16px] mix-blend-overlay"
+                    style={{
+                        background: glareBackground,
+                        opacity: 0.6,
+                    }}
+                    transition={{ duration: 0.2 }}
+                />
+            </motion.div>
+        </div>
+    );
+};
+
+
+=============== FILE: apps/web/src/components/ui/interactive-hover-button.tsx ===============
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface Props extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+    /** When set, the control is a real link. */
+    href?: string;
+}
+
+export function InteractiveHoverButton({ children, className, href, ...props }: Props) {
+    const cls = cn("group bg-foreground/10 relative inline-block w-auto cursor-pointer overflow-hidden rounded-full p-2 px-6 text-center font-semibold", className);
+    const body = (
+        <>
+            <div className="flex items-center justify-center gap-2">
+                <div className="bg-accent h-2 w-2 rounded-full transition-all duration-1000 group-hover:scale-[100.8]"></div>
+                <span className="inline-block text-accent transition-all duration-300 group-hover:translate-x-12 group-hover:opacity-0">{children}</span>
+            </div>
+            <div className="text-foreground absolute top-0 z-10 flex h-full w-full translate-x-12 items-center justify-center gap-2 opacity-0 transition-all duration-700 group-hover:-translate-x-5 group-hover:opacity-100">
+                <span>{children}</span>
+                <ArrowRight />
+            </div>
+        </>
+    );
+    return href ? (
+        <Link href={href} className={cls}>{body}</Link>
+    ) : (
+        <button type="button" className={cls} {...props}>{body}</button>
+    );
+}
+
+
+=============== FILE: apps/web/src/components/ui/resizable-navbar.tsx ===============
+"use client";
+import { cn } from "@/lib/utils";
+import { IconMenu2, IconX } from "@tabler/icons-react";
+import {
+    motion,
+    AnimatePresence,
+    useScroll,
+    useMotionValueEvent,
+} from "motion/react";
+import Link from "next/link";
+
+import React, { useRef, useState } from "react";
+import AlgoForgeLogo from "../Logo";
+
+interface NavbarProps {
+    children: React.ReactNode;
+    className?: string;
+}
+
+interface NavBodyProps {
+    children: React.ReactNode;
+    className?: string;
+    visible?: boolean;
+}
+
+interface NavItemsProps {
+    items: {
+        name: string;
+        link: string;
+    }[];
+    className?: string;
+    onItemClick?: () => void;
+}
+
+interface MobileNavProps {
+    children: React.ReactNode;
+    className?: string;
+    visible?: boolean;
+}
+
+interface MobileNavHeaderProps {
+    children: React.ReactNode;
+    className?: string;
+}
+
+interface MobileNavMenuProps {
+    children: React.ReactNode;
+    className?: string;
+    isOpen: boolean;
+    onClose: () => void;
+}
+
+export const Navbar = ({ children, className }: NavbarProps) => {
+    const ref = useRef<HTMLDivElement>(null);
+    const { scrollY } = useScroll({
+        target: ref,
+        offset: ["start start", "end start"],
+    });
+    const [visible, setVisible] = useState<boolean>(false);
+
+    useMotionValueEvent(scrollY, "change", (latest) => {
+        if (latest > 100) {
+            setVisible(true);
+        } else {
+            setVisible(false);
+        }
+    });
+
+    return (
+        <motion.div
+            ref={ref}
+            // IMPORTANT: Change this to class of `fixed` if you want the navbar to be fixed
+            className={cn("sticky inset-x-0 top-20 z-40 w-full", className)}
+        >
+            {React.Children.map(children, (child) =>
+                React.isValidElement(child)
+                    ? React.cloneElement(
+                          child as React.ReactElement<{ visible?: boolean }>,
+                          { visible },
+                      )
+                    : child,
+            )}
+        </motion.div>
+    );
+};
+
+export const NavBody = ({ children, className, visible }: NavBodyProps) => {
+    return (
+        <motion.div
+            animate={{
+                backdropFilter: visible ? "blur(10px)" : "none",
+                boxShadow: visible
+                    ? "0 0 24px rgba(34, 42, 53, 0.06), 0 1px 1px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(34, 42, 53, 0.04), 0 0 4px rgba(34, 42, 53, 0.08), 0 16px 68px rgba(47, 48, 55, 0.05), 0 1px 0 rgba(255, 255, 255, 0.1) inset"
+                    : "none",
+                width: visible ? "40%" : "100%",
+                y: visible ? 20 : 0,
+            }}
+            transition={{
+                type: "spring",
+                stiffness: 200,
+                damping: 50,
+            }}
+            style={{
+                minWidth: "800px",
+            }}
+            className={cn(
+                "relative z-60 mx-auto hidden w-full max-w-7xl flex-row items-center justify-between self-start rounded-full bg-transparent px-4 py-2 lg:flex dark:bg-transparent",
+                visible && "bg-white/80 dark:bg-neutral-950/80",
+                className,
+            )}
+        >
+            {children}
+        </motion.div>
+    );
+};
+
+export const NavItems = ({ items, className, onItemClick }: NavItemsProps) => {
+    const [hovered, setHovered] = useState<number | null>(null);
+
+    return (
+        <motion.div
+            onMouseLeave={() => setHovered(null)}
+            className={cn(
+                "absolute inset-0 hidden pl-5 flex-1 flex-row items-center justify-center space-x-2 text-sm font-medium text-zinc-400 transition duration-200 hover:text-zinc-800 lg:flex lg:space-x-2",
+                className,
+            )}
+        >
+            {items.map((item, idx) => (
+                <a
+                    onMouseEnter={() => setHovered(idx)}
+                    onClick={onItemClick}
+                    className="relative px-4 py-2 text-neutral-400 dark:text-neutral-300"
+                    key={`link-${idx}`}
+                    href={item.link}
+                >
+                    {hovered === idx && (
+                        <motion.div
+                            layoutId="hovered"
+                            className="absolute inset-0 h-full w-full rounded-full bg-gray-100 dark:bg-neutral-800"
+                        />
+                    )}
+                    <span className="relative z-20">{item.name}</span>
+                </a>
+            ))}
+        </motion.div>
+    );
+};
+
+export const MobileNav = ({ children, className, visible }: MobileNavProps) => {
+    return (
+        <motion.div
+            animate={{
+                backdropFilter: visible ? "blur(10px)" : "none",
+                boxShadow: visible
+                    ? "0 0 24px rgba(34, 42, 53, 0.06), 0 1px 1px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(34, 42, 53, 0.04), 0 0 4px rgba(34, 42, 53, 0.08), 0 16px 68px rgba(47, 48, 55, 0.05), 0 1px 0 rgba(255, 255, 255, 0.1) inset"
+                    : "none",
+                width: visible ? "90%" : "100%",
+                paddingRight: visible ? "12px" : "0px",
+                paddingLeft: visible ? "12px" : "0px",
+                borderRadius: visible ? "4px" : "2rem",
+                y: visible ? 20 : 0,
+            }}
+            transition={{
+                type: "spring",
+                stiffness: 200,
+                damping: 50,
+            }}
+            className={cn(
+                "relative z-50 mx-auto flex w-full max-w-[calc(100vw-2rem)] flex-col items-center justify-between bg-transparent px-0 py-2 lg:hidden",
+                visible && "bg-white/80 dark:bg-neutral-950/80",
+                className,
+            )}
+        >
+            {children}
+        </motion.div>
+    );
+};
+
+export const MobileNavHeader = ({
+    children,
+    className,
+}: MobileNavHeaderProps) => {
+    return (
+        <div
+            className={cn(
+                "flex w-full flex-row items-center justify-between",
+                className,
+            )}
+        >
+            {children}
+        </div>
+    );
+};
+
+export const MobileNavMenu = ({
+    children,
+    className,
+    isOpen,
+    onClose,
+}: MobileNavMenuProps) => {
+    return (
+        <AnimatePresence>
+            {isOpen && (
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={(e) => {
+                        if ((e.target as HTMLElement).closest("a[href]"))
+                            onClose();
+                    }}
+                    className={cn(
+                        "absolute inset-x-0 top-16 z-50 flex w-full flex-col items-start justify-start gap-4 rounded-lg border border-white/10 bg-neutral-950 px-4 py-8 text-neutral-200 shadow-2xl",
+                        className,
+                    )}
+                >
+                    {children}
+                </motion.div>
+            )}
+        </AnimatePresence>
+    );
+};
+
+export const MobileNavToggle = ({
+    isOpen,
+    onClick,
+}: {
+    isOpen: boolean;
+    onClick: () => void;
+}) => {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-label={isOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isOpen}
+            className="rounded-md p-1 text-black dark:text-white"
+        >
+            {isOpen ? <IconX aria-hidden /> : <IconMenu2 aria-hidden />}
+        </button>
+    );
+};
+
+export const NavbarLogo = () => {
+    return (
+        <Link
+            href="/"
+            className="relative z-20 mr-4 flex items-center px-2 py-1 text-sm font-normal text-black"
+        >
+            <AlgoForgeLogo size={20} />
+            <span className="sr-only">A</span>
+            <span className="font-medium font-chango text-xl text-black dark:text-white">
+                lgo<span className="text-accent">Forge</span>
+            </span>
+        </Link>
+    );
+};
+
+export const NavbarButton = ({
+    href,
+    as: Tag = "a",
+    children,
+    className,
+    variant = "primary",
+    ...props
+}: {
+    href?: string;
+    as?: React.ElementType;
+    children: React.ReactNode;
+    className?: string;
+    variant?: "primary" | "secondary" | "dark" | "gradient";
+} & (
+    | React.ComponentPropsWithoutRef<"a">
+    | React.ComponentPropsWithoutRef<"button">
+)) => {
+    const baseStyles =
+        "px-4 py-2 rounded-md bg-white button bg-white text-black text-sm font-bold relative cursor-pointer hover:-translate-y-0.5 transition duration-200 inline-block text-center";
+
+    const variantStyles = {
+        primary:
+            "shadow-[0_0_24px_rgba(34,_42,_53,_0.06),_0_1px_1px_rgba(0,_0,_0,_0.05),_0_0_0_1px_rgba(34,_42,_53,_0.04),_0_0_4px_rgba(34,_42,_53,_0.08),_0_16px_68px_rgba(47,_48,_55,_0.05),_0_1px_0_rgba(255,_255,_255,_0.1)_inset]",
+        secondary: "bg-transparent shadow-none dark:text-white",
+        dark: "bg-black text-white shadow-[0_0_24px_rgba(34,_42,_53,_0.06),_0_1px_1px_rgba(0,_0,_0,_0.05),_0_0_0_1px_rgba(34,_42,_53,_0.04),_0_0_4px_rgba(34,_42,_53,_0.08),_0_16px_68px_rgba(47,_48,_55,_0.05),_0_1px_0_rgba(255,_255,_255,_0.1)_inset]",
+        gradient:
+            "bg-gradient-to-b from-blue-500 to-blue-700 text-white shadow-[0px_2px_0px_0px_rgba(255,255,255,0.3)_inset]",
+    };
+
+    return (
+        <Tag
+            href={href || undefined}
+            className={cn(baseStyles, variantStyles[variant], className)}
+            {...props}
+        >
+            {children}
+        </Tag>
+    );
+};
+
+
+=============== FILE: apps/web/src/components/ui/StatusChip.tsx ===============
+import { cn } from "@/lib/utils";
+import { STATUS_LABEL, type FeatureStatus } from "@/lib/featureStatus";
+
+const STYLE: Record<FeatureStatus, string> = {
+    available: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+    preview: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+    planned: "border-foreground/15 bg-foreground/5 text-foreground/60",
+};
+
+export function StatusChip({ status, className }: { status: FeatureStatus; className?: string }) {
+    return (
+        <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider", STYLE[status], className)}>
+            {STATUS_LABEL[status]}
+        </span>
+    );
+}
+
+
+=============== FILE: apps/web/src/components/ui/tooltip.tsx ===============
+"use client"
+
+import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
+
+import { cn } from "@/lib/utils"
+
+function TooltipProvider({
+  delay = 0,
+  ...props
+}: TooltipPrimitive.Provider.Props) {
+  return (
+    <TooltipPrimitive.Provider
+      data-slot="tooltip-provider"
+      delay={delay}
+      {...props}
+    />
+  )
+}
+
+function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
+  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+}
+
+function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
+  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
+}
+
+function TooltipContent({
+  className,
+  side = "top",
+  sideOffset = 4,
+  align = "center",
+  alignOffset = 0,
+  children,
+  ...props
+}: TooltipPrimitive.Popup.Props &
+  Pick<
+    TooltipPrimitive.Positioner.Props,
+    "align" | "alignOffset" | "side" | "sideOffset"
+  >) {
+  return (
+    <TooltipPrimitive.Portal>
+      <TooltipPrimitive.Positioner
+        align={align}
+        alignOffset={alignOffset}
+        side={side}
+        sideOffset={sideOffset}
+        className="isolate z-50"
+      >
+        <TooltipPrimitive.Popup
+          data-slot="tooltip-content"
+          className={cn(
+            "z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            className
+          )}
+          {...props}
+        >
+          {children}
+          <TooltipPrimitive.Arrow className="z-50 size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px] bg-foreground fill-foreground data-[side=bottom]:top-1 data-[side=inline-end]:top-1/2! data-[side=inline-end]:-left-1 data-[side=inline-end]:-translate-y-1/2 data-[side=inline-start]:top-1/2! data-[side=inline-start]:-right-1 data-[side=inline-start]:-translate-y-1/2 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
+        </TooltipPrimitive.Popup>
+      </TooltipPrimitive.Positioner>
+    </TooltipPrimitive.Portal>
+  )
+}
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+
+
+=============== FILE: apps/web/src/components/ui/scroll-area.tsx ===============
+"use client";
+
+import * as React from "react";
+import { ScrollArea as BaseScrollArea } from "@base-ui/react";
+import { cn } from "@/lib/utils";
+
+const ScrollArea = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentPropsWithoutRef<typeof BaseScrollArea.Root>
+>(({ className, children, ...props }, ref) => (
+  <BaseScrollArea.Root
+    ref={ref}
+    className={cn("relative overflow-hidden", className)}
+    {...props}
+  >
+    <BaseScrollArea.Viewport className="h-full w-full rounded-[inherit] overscroll-contain">
+      {children}
+    </BaseScrollArea.Viewport>
+    <ScrollBar />
+    <BaseScrollArea.Corner />
+  </BaseScrollArea.Root>
+));
+ScrollArea.displayName = "ScrollArea";
+
+const ScrollBar = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentPropsWithoutRef<typeof BaseScrollArea.Scrollbar>
+>(({ className, orientation = "vertical", ...props }, ref) => (
+  <BaseScrollArea.Scrollbar
+    ref={ref}
+    orientation={orientation}
+    className={cn(
+      "flex touch-none select-none transition-colors duration-200",
+      orientation === "vertical" && "h-full w-2 border-l border-l-transparent p-[1px]",
+      orientation === "horizontal" && "h-2 flex-col border-t border-t-transparent p-[1px]",
+      className
+    )}
+    {...props}
+  >
+    <BaseScrollArea.Thumb className="relative flex-1 rounded-full bg-zinc-800/60 hover:bg-zinc-700 transition-colors duration-200" />
+  </BaseScrollArea.Scrollbar>
+));
+ScrollBar.displayName = "ScrollBar";
+
+export { ScrollArea, ScrollBar };
+
+
+=============== FILE: apps/web/src/lib/site.ts ===============
+export const SITE = { name: "AlgoForge", year: new Date().getFullYear() } as const;
+export const DASHBOARD_HREF = "/dashboard";
+
+export type SocialLabel = "GitHub" | "LinkedIn" | "Twitter" | "Facebook" | "Instagram";
+export interface SocialLink {
+    label: SocialLabel;
+    href: string;
+}
+/** Add real profile URLs here. The footer renders only what is listed. */
+export const SOCIAL_LINKS: readonly SocialLink[] = [];
+
+
+=============== FILE: apps/web/src/lib/siteUrl.ts ===============
+/* R10-MANAGED: the public origin of the site, for canonical URLs, the sitemap and structured data.
+ * Set NEXT_PUBLIC_SITE_URL (or SITE_URL) where `next build` runs. */
+export const SITE_URL: string = (process.env.NEXT_PUBLIC_SITE_URL ?? process.env.SITE_URL ?? "http://localhost:3000").trim().replace(/\/+$/, "");
+
+
+=============== FILE: apps/web/src/lib/seo.ts ===============
+/* R10-MANAGED: metadata and structured data for algorithm pages. Everything here comes from the algorithm record
+ * and matches what the page shows; no educational metadata is invented. */
+import type { Metadata } from "next";
+import type { AlgorithmDetailResponse } from "@algoforge/contracts";
+import { SITE_URL } from "./siteUrl";
+
+const LEVEL = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" } as const;
+
+export const algorithmPath = (slug: string): string => `/algos/${encodeURIComponent(slug)}`;
+export const absoluteUrl = (path: string): string => `${SITE_URL}${path}`;
+
+type Seo = Pick<AlgorithmDetailResponse, "slug" | "name" | "description" | "difficulty" | "complexity" | "tags" | "script">;
+
+/** The description plus the complexity facts the page also shows, so it is different for every algorithm. */
+export function algorithmDescription(a: Pick<Seo, "description" | "complexity">): string {
+  const facts = [a.complexity?.timeAverage ? `average time ${a.complexity.timeAverage}` : null, a.complexity?.space ? `space ${a.complexity.space}` : null].filter((x): x is string => x !== null);
+  return facts.length > 0 ? `${a.description} Complexity: ${facts.join(", ")}.` : a.description;
+}
+
+export function algorithmMetadata(a: Seo): Metadata {
+  const title = `${a.name}: step-by-step visualization · AlgoForge`;
+  const description = algorithmDescription(a);
+  const path = algorithmPath(a.slug);
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { title, description, type: "article", url: path },
+    twitter: { card: "summary", title, description },
+  };
+}
+
+export function algorithmJsonLd(a: Seo): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "LearningResource",
+    name: a.name,
+    description: a.description,
+    url: absoluteUrl(algorithmPath(a.slug)),
+    learningResourceType: a.script ? "Interactive visualization" : "Algorithm explanation",
+    educationalLevel: LEVEL[a.difficulty],
+    inLanguage: "en",
+    ...(a.tags.length > 0 ? { keywords: a.tags.map((t) => t.label).join(", ") } : {}),
+  };
+}
+
+/** JSON for a <script type="application/ld+json"> element: "<" and line separators are escaped. */
+export function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+}
+
+
+=============== FILE: apps/web/src/lib/fonts.ts ===============
+const FALLBACK = 'ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace';
+type Read = () => string;
+
+const readRoot: Read = () =>
+    typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+
+/**
+ * Monaco needs a font-family string, not a CSS variable. next/font gives fonts hashed names,
+ * so the real name is read from the computed --font-mono token (var() is already substituted).
+ */
+export function resolveMonoFontFamily(read: Read = readRoot): string {
+    return read().trim() || FALLBACK;
+}
+
+
+=============== FILE: apps/web/src/lib/utils.ts ===============
+import { clsx, type ClassValue } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+
+
+=============== FILE: apps/web/src/lib/server/api.ts ===============
+/* R10-MANAGED: server-side reads of the public API for server components, metadata, the sitemap and static params.
+ * Anonymous (no cookies), cached for five minutes, and never throws: callers decide what a failure means.
+ * Only used on the server: API_URL is not a public variable. */
+import {
+  AlgorithmDetailResponseSchema,
+  AlgorithmListResponseSchema,
+  CategoryListResponseSchema,
+  type AlgorithmDetailResponse,
+  type AlgorithmListResponse,
+  type AlgorithmSummary,
+  type CategoryListResponse,
+} from "@algoforge/contracts";
+import type { z } from "zod";
+
+export const REVALIDATE_SECONDS = 300;
+const SLUG_RE = /^[a-z0-9-]{1,100}$/;
+export const isSlug = (value: unknown): value is string => typeof value === "string" && SLUG_RE.test(value);
+
+export function apiUrl(): string {
+  return (process.env.API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+}
+
+export type Fetched<T> = { kind: "ok"; data: T } | { kind: "notfound" } | { kind: "error"; message: string };
+
+async function getJson<S extends z.ZodType>(path: string, schema: S): Promise<Fetched<z.output<S>>> {
+  try {
+    const res = await fetch(`${apiUrl()}${path}`, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 404) return { kind: "notfound" };
+    if (!res.ok) return { kind: "error", message: `The API answered ${res.status}.` };
+    const parsed = schema.safeParse(await res.json());
+    return parsed.success ? { kind: "ok", data: parsed.data } : { kind: "error", message: "The API response did not match the contract." };
+  } catch (error) {
+    return { kind: "error", message: error instanceof Error ? error.message : "The API could not be reached." };
+  }
+}
+
+export function fetchAlgorithmPage(params: { limit: number; cursor?: string }): Promise<Fetched<AlgorithmListResponse>> {
+  const q = new URLSearchParams({ limit: String(params.limit) });
+  if (params.cursor) q.set("cursor", params.cursor);
+  return getJson(`/api/algorithms?${q.toString()}`, AlgorithmListResponseSchema);
+}
+
+export function fetchCategories(): Promise<Fetched<CategoryListResponse>> {
+  return getJson("/api/categories", CategoryListResponseSchema);
+}
+
+export async function fetchAlgorithm(slug: string): Promise<Fetched<AlgorithmDetailResponse>> {
+  if (!isSlug(slug)) return { kind: "notfound" };
+  return getJson(`/api/algorithms/slug/${encodeURIComponent(slug)}`, AlgorithmDetailResponseSchema);
+}
+
+/** Every published algorithm (all pages). Empty when the API cannot be reached. */
+export async function fetchAllPublished(): Promise<AlgorithmSummary[]> {
+  const out: AlgorithmSummary[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const r = await fetchAlgorithmPage({ limit: 50, ...(cursor ? { cursor } : {}) });
+    if (r.kind !== "ok") break;
+    out.push(...r.data.data);
+    if (!r.data.meta.hasMore || !r.data.meta.nextCursor) break;
+    cursor = r.data.meta.nextCursor;
+  }
+  return out;
+}
+
+
+=============== FILE: apps/web/src/lib/algos/complexity.ts ===============
+/* R10-MANAGED: from the API's complexity summary to the shape the existing chart helper takes. */
+import type { AlgorithmDetailResponse, ComplexityResult } from "@algoforge/contracts";
+
+export type ComplexitySummaryValue = NonNullable<AlgorithmDetailResponse["complexity"]>;
+
+/** Null unless all four values exist: a chart is never drawn from guessed or partial data. */
+export function toComplexityResult(summary: ComplexitySummaryValue | null | undefined): ComplexityResult | null {
+  if (!summary || !summary.timeBest || !summary.timeAverage || !summary.timeWorst || !summary.space) return null;
+  return { time: { best: summary.timeBest, average: summary.timeAverage, worst: summary.timeWorst }, space: summary.space };
+}
+
+
+=============== FILE: apps/web/src/lib/types.ts ===============
+export type IconSvgObject =
+    | [
+          string,
+          {
+              [key: string]: string | number;
+          },
+      ][]
+    | readonly (readonly [
+          string,
+          {
+              readonly [key: string]: string | number;
+          },
+      ])[];
+
+
+=============== FILE: apps/web/src/lib/reducedMotion.ts ===============
+import gsap from "gsap";
+import { useSyncExternalStore } from "react";
+
+export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function query(): MediaQueryList | null {
+    return typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(REDUCED_MOTION_QUERY) : null;
+}
+
+export const prefersReducedMotion = (): boolean => query()?.matches ?? false;
+
+function subscribe(onChange: () => void) {
+    const mq = query();
+    if (!mq) return () => {};
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+}
+
+/** false on the server, so the first client render matches the server HTML. */
+export const usePrefersReducedMotion = () => useSyncExternalStore(subscribe, prefersReducedMotion, () => false);
+
+/**
+ * GSAP entrance fallback. When the user prefers reduced motion, show the targets in their final
+ * state (clears the inline opacity/transform that hid them) and return true so the caller skips the animation.
+ */
+export function settleIfReduced(targets: Parameters<typeof gsap.set>[0]): boolean {
+    if (!prefersReducedMotion()) return false;
+    gsap.set(targets, { clearProps: "opacity,transform,visibility" });
+    return true;
+}
+
+
+=============== FILE: apps/web/src/hooks/useIsMobile.ts ===============
+"use client";
+
+import { useEffect, useState } from "react";
+
+/** true below `breakpoint` (matches Tailwind md = 768px). null until the browser has answered. */
+export function useIsMobile(breakpoint = 768) {
+    const [isMobile, setIsMobile] = useState<boolean | null>(null);
+
+    useEffect(() => {
+        const media = window.matchMedia(`(max-width: ${breakpoint - 0.02}px)`);
+        const update = () => setIsMobile(media.matches);
+        update();
+        media.addEventListener("change", update);
+        return () => media.removeEventListener("change", update);
+    }, [breakpoint]);
+
+    return isMobile;
+}
+
+
+=============== FILE: packages/contracts/src/algorithms.ts ===============
+/* R9-MANAGED: algorithm contracts, now with structured lesson content, ForgeCode and its inputs. */
+import { z } from "zod";
+import { CursorSchema, paginatedResponse } from "./common";
+import { ErrorDetailSchema } from "./errors";
+import { ForgeInputSpecSchema, ForgeInputsSchema } from "./forge";
+import { validateForgeInputs } from "./forge-inputs";
+import { LIMITS } from "./limits";
+
+const A = LIMITS.algorithm;
+
+export const DifficultySchema = z.enum(["beginner", "intermediate", "advanced"]);
+
+export const ComplexitySummarySchema = z.object({
+  timeBest: z.string().nullable(),
+  timeAverage: z.string().nullable(),
+  timeWorst: z.string().nullable(),
+  space: z.string().nullable(),
+});
+
+export const TagSchema = z.object({ id: z.string(), label: z.string() });
+export const DisplayCodeSchema = z.object({ language: z.string(), code: z.string() });
+
+/** Kebab-case slug. Used for the algorithm itself and for every slug reference inside its content. */
+export const AlgorithmSlugSchema = z.string().min(1).max(A.slugMaxChars).regex(/^[a-z0-9-]+$/);
+
+const ListItemSchema = z.string().trim().min(1).max(A.listItemMaxChars);
+const hasDuplicates = (list: readonly string[]): boolean => new Set(list).size !== list.length;
+
+/** The lesson text of one algorithm. The one schema for every place content is accepted or returned. */
+export const AlgorithmContentSchema = z
+  .strictObject({
+    overview: z.string().trim().min(1).max(A.overviewMaxChars),
+    howItWorks: z.string().trim().min(1).max(A.howItWorksMaxChars).describe("Markdown."),
+    pseudocode: z.string().trim().min(1).max(A.pseudocodeMaxChars),
+    useCases: z.array(ListItemSchema).min(1).max(A.maxUseCases),
+    pitfalls: z.array(ListItemSchema).min(1).max(A.maxPitfalls),
+    variants: z
+      .array(z.strictObject({ name: z.string().trim().min(1).max(A.variantNameMaxChars), note: z.string().trim().min(1).max(A.variantNoteMaxChars) }))
+      .max(A.maxVariants),
+    prerequisites: z.array(AlgorithmSlugSchema).max(A.maxSlugRefs),
+    relatedSlugs: z.array(AlgorithmSlugSchema).max(A.maxSlugRefs),
+  })
+  .superRefine((content, ctx) => {
+    if (hasDuplicates(content.prerequisites)) ctx.addIssue({ code: "custom", message: "prerequisites must not repeat a slug.", path: ["prerequisites"] });
+    if (hasDuplicates(content.relatedSlugs)) ctx.addIssue({ code: "custom", message: "relatedSlugs must not repeat a slug.", path: ["relatedSlugs"] });
+  });
+export type AlgorithmContent = z.infer<typeof AlgorithmContentSchema>;
+
+export const AlgorithmSummarySchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  description: z.string(),
+  categoryId: z.string(),
+  categoryLabel: z.string(),
+  difficulty: DifficultySchema,
+  complexity: ComplexitySummarySchema.nullable(),
+  tags: z.array(TagSchema),
+});
+
+/**
+ * `script` is the visualizer script (JSON text). R9 adds the lesson `content` and, for algorithms that have them,
+ * the ForgeCode with its input fields and default inputs. All four are null for older rows.
+ */
+export const AlgorithmDetailResponseSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  description: z.string(),
+  difficulty: DifficultySchema,
+  categoryId: z.string(),
+  categoryLabel: z.string(),
+  isPublished: z.boolean(),
+  complexity: ComplexitySummarySchema.nullable(),
+  displayCode: DisplayCodeSchema.nullable(),
+  displayCodes: z.array(DisplayCodeSchema),
+  tags: z.array(TagSchema),
+  script: z.string().nullable(),
+  scriptVersion: z.number().int().min(1),
+  content: AlgorithmContentSchema.nullable().optional(),
+  forgeCode: z.string().nullable().optional(),
+  inputSpec: ForgeInputSpecSchema.nullable().optional(),
+  defaultInputs: ForgeInputsSchema.nullable().optional(),
+});
+
+export const AlgorithmListResponseSchema = paginatedResponse(AlgorithmSummarySchema);
+
+export const AlgorithmExecutionResponseSchema = z.object({
+  algorithmId: z.string(),
+  name: z.string(),
+  script: z.string(),
+  scriptVersion: z.number().int().min(1),
+});
+
+export const AlgorithmListQuerySchema = z.object({
+  q: z.string().max(LIMITS.search.maxQueryChars).optional().describe("Search name, description and tags."),
+  search: z.string().max(LIMITS.search.maxQueryChars).optional().describe("Deprecated alias of q."),
+  categoryId: z.string().optional(),
+  difficulty: DifficultySchema.optional(),
+  tag: z.string().max(50).optional(),
+  isPublished: z.enum(["true", "false"]).optional().describe("Honoured for admins only; everyone else sees published algorithms."),
+  limit: z.number().int().min(1).max(LIMITS.pagination.algorithms.maxSize).optional().describe(`Page size. Default ${LIMITS.pagination.algorithms.defaultSize}.`),
+  cursor: CursorSchema.optional().describe("Opaque cursor: meta.nextCursor of the previous page."),
+});
+export const AlgorithmLangQuerySchema = z.object({ lang: z.string().optional() });
+
+export const ComplexityInputSchema = z.object({
+  time: z.object({ best: z.string().min(1), average: z.string().min(1), worst: z.string().min(1) }),
+  space: z.string().min(1),
+});
+const ScriptSchema = z.string().min(1).max(LIMITS.script.maxChars);
+const ForgeCodeSchema = z.string().min(1).max(LIMITS.forge.codeMaxChars);
+
+type ForgeFields = { forgeCode?: string | null; inputSpec?: z.infer<typeof ForgeInputSpecSchema> | null; defaultInputs?: Record<string, unknown> | null };
+const present = (v: unknown) => v !== undefined && v !== null;
+
+/** forgeCode, inputSpec and defaultInputs travel together, and the inputs must satisfy the spec. */
+function forgeIssues(v: ForgeFields, requireAll: boolean): { message: string; path: string[] }[] {
+  const issues: { message: string; path: string[] }[] = [];
+  const given = [v.forgeCode, v.inputSpec, v.defaultInputs].filter(present).length;
+  if (requireAll && given !== 0 && given !== 3) issues.push({ message: "forgeCode, inputSpec and defaultInputs must be provided together.", path: ["forgeCode"] });
+  if (present(v.inputSpec) && present(v.defaultInputs)) {
+    const checked = validateForgeInputs(v.inputSpec!, v.defaultInputs);
+    if (!checked.ok) for (const e of checked.errors) issues.push({ message: `${e.field} ${e.message}`.trim(), path: ["defaultInputs"] });
+  }
+  return issues;
+}
+
+export const CreateAlgorithmRequestSchema = z
+  .object({
+    slug: AlgorithmSlugSchema,
+    name: z.string().min(1).max(200),
+    description: z.string().min(1).max(2000),
+    categoryId: z.string().min(1),
+    difficulty: DifficultySchema.optional(),
+    isPublished: z.boolean().optional(),
+    complexity: ComplexityInputSchema,
+    displayCodes: z.array(DisplayCodeSchema).min(1),
+    script: ScriptSchema.optional().describe("Visualizer script. Required before an algorithm can be published."),
+    tags: z.array(z.string().min(1)).optional(),
+    content: AlgorithmContentSchema.optional().describe("Lesson content. Required before an algorithm can be published."),
+    forgeCode: ForgeCodeSchema.optional(),
+    inputSpec: ForgeInputSpecSchema.optional(),
+    defaultInputs: ForgeInputsSchema.optional(),
+  })
+  .superRefine((value, ctx) => {
+    for (const issue of forgeIssues(value, true)) ctx.addIssue({ code: "custom", ...issue });
+  });
+
+export const UpdateAlgorithmRequestSchema = z
+  .object({
+    slug: AlgorithmSlugSchema.optional(),
+    name: z.string().min(1).max(200).optional(),
+    description: z.string().min(1).max(2000).optional(),
+    categoryId: z.string().min(1).optional(),
+    difficulty: DifficultySchema.optional(),
+    isPublished: z.boolean().optional(),
+    complexity: z
+      .object({
+        time: z.object({ best: z.string().min(1).optional(), average: z.string().min(1).optional(), worst: z.string().min(1).optional() }).optional(),
+        space: z.string().min(1).optional(),
+      })
+      .optional(),
+    displayCodes: z.array(DisplayCodeSchema).min(1).optional(),
+    script: ScriptSchema.nullable().optional(),
+    tags: z.array(z.string().min(1)).optional(),
+    content: AlgorithmContentSchema.nullable().optional(),
+    forgeCode: ForgeCodeSchema.nullable().optional(),
+    inputSpec: ForgeInputSpecSchema.nullable().optional(),
+    defaultInputs: ForgeInputsSchema.nullable().optional(),
+  })
+  .superRefine((value, ctx) => {
+    for (const issue of forgeIssues(value, false)) ctx.addIssue({ code: "custom", ...issue });
+  });
+
+/* ── R9-T10: AI-assisted drafting. A draft is for human review; it is never saved or published. ── */
+export const DraftAlgorithmRequestSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  categoryId: z.string().trim().min(1).max(50),
+});
+
+/** What the AI must produce. The script is a JSON array here; the server turns it into script text. */
+export const AlgorithmDraftOutputSchema = z
+  .object({
+    description: z.string().trim().min(1).max(2000),
+    difficulty: DifficultySchema,
+    tags: z.array(z.string().trim().min(1).max(50)).max(8),
+    complexity: ComplexityInputSchema,
+    javascript: z.string().min(1).max(LIMITS.code.maxChars),
+    python: z.string().min(1).max(LIMITS.code.maxChars),
+    content: AlgorithmContentSchema,
+    script: z.array(z.record(z.string(), z.unknown())).min(1).max(5_000),
+    forgeCode: ForgeCodeSchema.optional(),
+    inputSpec: ForgeInputSpecSchema.optional(),
+    defaultInputs: ForgeInputsSchema.optional(),
+  })
+  .superRefine((value, ctx) => {
+    for (const issue of forgeIssues(value, true)) ctx.addIssue({ code: "custom", ...issue });
+  });
+
+export const AlgorithmDraftSchema = z.object({
+  slug: AlgorithmSlugSchema,
+  name: z.string().min(1).max(200),
+  categoryId: z.string().min(1),
+  description: z.string().min(1).max(2000),
+  difficulty: DifficultySchema,
+  tags: z.array(z.string()),
+  complexity: ComplexityInputSchema,
+  displayCodes: z.array(DisplayCodeSchema).min(2),
+  content: AlgorithmContentSchema,
+  script: ScriptSchema,
+  forgeCode: z.string().nullable(),
+  inputSpec: ForgeInputSpecSchema.nullable(),
+  defaultInputs: ForgeInputsSchema.nullable(),
+});
+
+export const AlgorithmDraftResponseSchema = z.object({
+  draft: AlgorithmDraftSchema,
+  /** Always false: a draft is never published by this endpoint. */
+  isPublished: z.literal(false),
+  warnings: z.array(ErrorDetailSchema),
+});
+
+export type AlgorithmSummary = z.infer<typeof AlgorithmSummarySchema>;
+export type AlgorithmDetailResponse = z.infer<typeof AlgorithmDetailResponseSchema>;
+export type AlgorithmListResponse = z.infer<typeof AlgorithmListResponseSchema>;
+export type AlgorithmExecutionResponse = z.infer<typeof AlgorithmExecutionResponseSchema>;
+export type AlgorithmListQuery = z.input<typeof AlgorithmListQuerySchema>;
+export type CreateAlgorithmRequest = z.infer<typeof CreateAlgorithmRequestSchema>;
+export type UpdateAlgorithmRequest = z.infer<typeof UpdateAlgorithmRequestSchema>;
+export type DraftAlgorithmRequest = z.infer<typeof DraftAlgorithmRequestSchema>;
+export type AlgorithmDraftOutput = z.infer<typeof AlgorithmDraftOutputSchema>;
+export type AlgorithmDraft = z.infer<typeof AlgorithmDraftSchema>;
+export type AlgorithmDraftResponse = z.infer<typeof AlgorithmDraftResponseSchema>;

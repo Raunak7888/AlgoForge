@@ -3,7 +3,7 @@ import type { AnalysisLanguage } from "@algoforge/analysis";
 import type { AIMessage } from "../services/providers/ai-provider";
 
 /** Bump whenever the prompt text or expected JSON shape changes. */
-export const ANALYSIS_PROMPT_VERSION = "analysis-v3";
+export const ANALYSIS_PROMPT_VERSION = "analysis-v4";
 
 const LANGUAGE_LABELS: Record<AnalysisLanguage, string> = {
   javascript: "JavaScript",
@@ -118,7 +118,10 @@ Schema:
 }
 
 Rules:
-- All fields required. Use [] if empty.
+- All fields required.
+- breakdown.steps must contain at least one meaningful step that says what the code really does. Never leave it empty and never invent filler steps.
+- summary and optimizedCode must be non-empty strings.
+- Use [] only for bottlenecks, antiPatterns, improvements and edgeCases, and only when there is nothing real to report.
 - Complexity values look like "O(n)", "O(n log n)", "O(1)".
 - readabilityScore is a whole number from 0 to 100.
 - optimizedCode is complete ${label} code.

@@ -1,3 +1,4 @@
+/* R10-MANAGED: search has its own rate-limit scope, separate from the catalog's. */
 import { Router } from "express";
 import { searchController } from "../controllers/search.controller";
 import { env } from "../config/env";
@@ -9,7 +10,7 @@ const router = Router();
 router.get(
   "/",
   optionalAuth,
-  generalRateLimiter({ scope: "catalog", limitPerMinute: env.redis.catalogRateLimitPerMinute }),
+  generalRateLimiter({ scope: "search", limitPerMinute: env.redis.searchRateLimitPerMinute }),
   searchController.search,
 );
 

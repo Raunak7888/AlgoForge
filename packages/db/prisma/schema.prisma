@@ -30,12 +30,7 @@ enum AiFeature {
   analysis
   explain
   session
-}
-
-enum ExplanationContextType {
-  none
-  algorithm
-  visualization
+  visualize
 }
 
 enum ExplanationMessageRole {
@@ -62,6 +57,7 @@ model User {
   shares              Share[]
   aiUsage             AiUsage[]
   auditLogs           AuditLog[]
+  workspaceDraft      WorkspaceDraft?
   createdAlgorithms   Algorithm[]
 
   @@index([email])
@@ -124,7 +120,8 @@ model Analysis {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visualizations Visualization[]
 
   @@index([userId, createdAt])
   @@index([userId, language, createdAt])
@@ -133,18 +130,20 @@ model Analysis {
 }
 
 model ExplanationSession {
-  id          String                 @id @default(cuid())
-  userId      String                 @map("user_id")
-  title       String? // Auto-set from first message if not provided
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  title          String? // Auto-set from first message if not provided
   // Legacy columns: kept until Phase 8 (messages) and Phase 9 (sharing) switch to the new tables.
-  shareId     String?                @unique @map("share_id")
-  isPublic    Boolean                @default(false) @map("is_public")
-  messages    Json                   @default("[]") // Array of SessionMessage objects
+  shareId        String?  @unique @map("share_id")
+  isPublic       Boolean  @default(false) @map("is_public")
+  messages       Json     @default("[]") // Array of SessionMessage objects
+  // R8: summary of the earlier part of the chat, the last message it covers, and the last measured prompt size
+  summary        String?
+  summaryUptoSeq Int      @default(0) @map("summary_upto_seq")
+  contextTokens  Int      @default(0) @map("context_tokens")
   // Phase 5 additions
-  contextType ExplanationContextType @default(none) @map("context_type")
-  contextId   String?                @map("context_id")
-  createdAt   DateTime               @default(now()) @map("created_at")
-  updatedAt   DateTime               @updatedAt @map("updated_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   messageRows ExplanationMessage[]
@@ -171,26 +170,34 @@ model ExplanationMessage {
 }
 
 model Visualization {
-  id           String   @id @default(cuid())
-  userId       String   @map("user_id")
-  title        String
-  description  String?
-  script       String
-  code         String?
-  language     String?
-  structures   Json     @default("[]")
-  stepCount    Int      @default(0) @map("step_count")
-  schemaVersion Int     @default(1) @map("schema_version")
-  forkedFromId String?  @map("forked_from_id")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  title         String
+  description   String?
+  script        String
+  code          String?
+  language      String?
+  // R5: ForgeCode behind the script. All three are set together, or all are null.
+  forgeCode     String?  @map("forge_code")
+  inputSpec     Json?    @map("input_spec")
+  inputs        Json?
+  // R7: the analysis this visualization's code came from. Deleting the analysis keeps the visualization.
+  analysisId    String?  @map("analysis_id")
+  structures    Json     @default("[]")
+  stepCount     Int      @default(0) @map("step_count")
+  schemaVersion Int      @default(1) @map("schema_version")
+  forkedFromId  String?  @map("forked_from_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
 
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   forkedFrom Visualization?  @relation("VisualizationFork", fields: [forkedFromId], references: [id], onDelete: SetNull)
   forks      Visualization[] @relation("VisualizationFork")
+  analysis   Analysis?       @relation(fields: [analysisId], references: [id], onDelete: SetNull)
 
   @@index([userId, updatedAt])
   @@index([forkedFromId])
+  @@index([analysisId])
   @@map("visualizations")
 }
 
@@ -279,9 +286,14 @@ model Algorithm {
   timeAverage     String?    @map("time_average")
   timeWorst       String?    @map("time_worst")
   spaceComplexity String?    @map("space_complexity")
-  // Phase 5 additions (script replaces forge in Phase 6; forge stays until then)
+  // Phase 5 additions (visualizer script)
   script          String?
   scriptVersion   Int        @default(1) @map("script_version")
+  // R9-MANAGED: lesson content, ForgeCode and its inputs. All nullable, so old rows stay valid.
+  content         Json?
+  forgeCode       String?    @map("forge_code")
+  inputSpec       Json?      @map("input_spec")
+  defaultInputs   Json?      @map("default_inputs")
   sortOrder       Int        @default(0) @map("sort_order")
   publishedAt     DateTime?  @map("published_at")
   createdById     String?    @map("created_by_id")
@@ -291,9 +303,7 @@ model Algorithm {
   category     Category       @relation(fields: [categoryId], references: [id])
   createdBy    User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
   displayCodes DisplayCode[]
-  forge        ForgeConfig?
   tags         AlgorithmTag[]
-
   @@index([categoryId])
   @@index([slug])
   @@index([difficulty])
@@ -318,19 +328,6 @@ model DisplayCode {
   @@map("display_codes")
 }
 
-model ForgeConfig {
-  id          String @id @default(uuid())
-  algorithmId String @unique @map("algorithm_id")
-  forgeCode   Json   @map("forge_code")
-  inputSchema Json   @map("input_schema")
-  guardRanges Json   @map("guard_ranges")
-  version     Int    @default(1)
-
-  algorithm Algorithm @relation(fields: [algorithmId], references: [id], onDelete: Cascade)
-
-  @@map("forge_configs")
-}
-
 model Tag {
   id         String         @id @default(uuid())
   label      String         @unique
@@ -349,3 +346,18 @@ model AlgorithmTag {
   @@id([algorithmId, tagId])
   @@map("algorithm_tags")
 }
+
+// One autosaved editor draft per user. clientUpdatedAt is the client's edit time: a save only
+// wins when it is newer than what is stored, so an old tab can never overwrite newer work.
+model WorkspaceDraft {
+  userId          String   @id @map("user_id")
+  language        String
+  codes           Json
+  clientUpdatedAt DateTime @map("client_updated_at")
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("workspace_drafts")
+}
+

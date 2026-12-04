@@ -30,13 +30,7 @@ const index = (v: unknown, where: string): Parsed<number> => (typeof v === "numb
  *  [ "A", "B", "C" ]                                    → vertices only
  *  { "vertices": ["A","B","C"], "edges": [[0,1],[1,2,5]] }   edge = [fromIndex, toIndex, weight?]  or  {"from":0,"to":1,"weight":5}
  */
-export function parseInitial(text: string): Parsed<InitSpec> {
-    let v: unknown;
-    try {
-        v = JSON.parse(text);
-    } catch {
-        return fail('Invalid JSON. Example: {"vertices": ["A","B","C"], "edges": [[0,1],[1,2,5]]}');
-    }
+export function coerceGraphInit(v: unknown): Parsed<InitSpec> {
     const checkVertices = (a: unknown): Parsed<Primitive[]> => {
         if (!Array.isArray(a)) return fail('"vertices" must be an array of strings, numbers, booleans or null.');
         if (a.length > MAX_VERTICES) return fail(`At most ${MAX_VERTICES} vertices are supported.`);
@@ -76,4 +70,15 @@ export function parseInitial(text: string): Parsed<InitSpec> {
         edges.push({ from: a.value, to: b.value, ...(weight !== undefined ? { weight: weight as number } : {}) });
     }
     return ok({ vertices: vs.value, edges });
+}
+
+/** Text form of coerceGraphInit (the labs' input boxes). */
+export function parseInitial(text: string): Parsed<InitSpec> {
+    let v: unknown;
+    try {
+        v = JSON.parse(text);
+    } catch {
+        return fail('Invalid JSON. Example: {"vertices": ["A","B","C"], "edges": [[0,1],[1,2,5]]}');
+    }
+    return coerceGraphInit(v);
 }

@@ -1,16 +1,25 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import type { Compiled, Frame } from "../script/compile";
+import { compileScript, type Compiled, type Frame } from "../script/compile";
+import { saveScript } from "../script/storage";
 import { dwellFor, PlaybackController } from "./controller";
 import { initialTransport, type Action, type TransportState } from "./transport";
 import type { GroupRunner } from "./types";
 
 export interface VisualizerStore {
     compiled: Compiled | null;
+    /** The script text behind `compiled`: the single source of truth for the current script. */
+    scriptText: string;
     transport: TransportState;
     /** Mirrors the user's reduced-motion setting. */
     reduced: boolean;
 
     load(compiled: Compiled | null): void;
+    /**
+     * Compile `text`, load it, remember it as the current script and persist it. Every caller that holds
+     * script text (open, examples, import, Visualize, Run) goes through here, so the editor, the canvas
+     * and the browser copy always agree.
+     */
+    loadScriptText(text: string): Compiled;
     play(): void;
     pause(): void;
     toggle(): void;
@@ -34,6 +43,8 @@ export interface VisualizerOptions {
     reduced?: boolean;
     dwell?: (frame: Frame) => number;
     onError?: (instance: string, error: unknown) => void;
+    /** Write the script text to this browser's storage in loadScriptText (default true). Private stores, such as a shared link, turn it off. */
+    persist?: boolean;
 }
 
 /**
@@ -42,6 +53,7 @@ export interface VisualizerOptions {
  */
 export function createVisualizer(options: VisualizerOptions = {}): StoreApi<VisualizerStore> {
     const runners = new Map<string, GroupRunner>();
+    const persist = options.persist ?? true;
 
     return createStore<VisualizerStore>((set, get) => {
         const controller = new PlaybackController(
@@ -59,6 +71,7 @@ export function createVisualizer(options: VisualizerOptions = {}): StoreApi<Visu
 
         return {
             compiled: null,
+            scriptText: "",
             transport: initialTransport,
             reduced: options.reduced ?? false,
 
@@ -66,6 +79,13 @@ export function createVisualizer(options: VisualizerOptions = {}): StoreApi<Visu
                 for (const r of runners.values()) r.show(null); // clear whatever the previous script left
                 set({ compiled });
                 controller.dispatch({ type: "load", total: compiled?.frames.length ?? 0, ok: compiled?.ok ?? false });
+            },
+            loadScriptText(text) {
+                const compiled = compileScript(text);
+                get().load(compiled);
+                set({ scriptText: text });
+                if (persist && text.trim() !== "") saveScript(text); // never persist an empty script
+                return compiled;
             },
             play: go({ type: "play" }),
             pause: go({ type: "pause" }),

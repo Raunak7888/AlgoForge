@@ -53,32 +53,6 @@ export const AnalysisResultSchema = z.object({
   tags: z.array(z.string().min(1)).optional(),
 });
 
-export const CreateAnalysisInputSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .min(1, "Code must be a non-empty string.")
-    .max(20000, "Code payload is too large."),
-  language: AnalysisLanguageSchema,
-});
-
-export const AnalysisRecordSchema = z.object({
-  id: z.string().min(1),
-  language: AnalysisLanguageSchema,
-  result: AnalysisResultSchema,
-  createdAt: z.string().datetime(),
-  creator: SafeUserSchema.optional(),
-});
-
-export const SharedAnalysisSchema = z.object({
-  id: z.string(),
-  code: z.string(),
-  language: AnalysisLanguageSchema,
-  result: AnalysisResultSchema,
-  createdAt: z.string().datetime(),
-  creator: SafeUserSchema.optional(),
-});
-
 export const AnalysisHistoryItemSchema = z.object({
   id: z.string().min(1),
   language: AnalysisLanguageSchema,
@@ -102,8 +76,5 @@ export const AnalysisHistoryResponseSchema = z.object({
 export type SafeUser = z.infer<typeof SafeUserSchema>;
 export type AnalysisLanguage = z.infer<typeof AnalysisLanguageSchema>;
 export type AnalysisResult = z.infer<typeof AnalysisResultSchema>;
-export type CreateAnalysisInput = z.infer<typeof CreateAnalysisInputSchema>;
-export type AnalysisRecord = z.infer<typeof AnalysisRecordSchema>;
-export type SharedAnalysis = z.infer<typeof SharedAnalysisSchema>;
 export type AnalysisHistoryItem = z.infer<typeof AnalysisHistoryItemSchema>;
 export type AnalysisHistoryResponse = z.infer<typeof AnalysisHistoryResponseSchema>;

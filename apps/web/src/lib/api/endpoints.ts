@@ -11,8 +11,10 @@ import {
   ExplainSessionListResponseSchema,
   ExplainSessionSummarySchema,
   SendMessageResponseSchema,
+  SummarizeExplainSessionResponseSchema,
   MeResponseSchema,
   SearchResponseSchema,
+  GenerateForgeResponseSchema,
   GenerateVisualizationResponseSchema,
   ValidateScriptResponseSchema,
   VisualizationListResponseSchema,
@@ -28,6 +30,8 @@ import {
   type CategoryListResponse,
   type CreateAnalysisRequest,
   type CreateVisualizationRequest,
+  type GenerateForgeRequest,
+  type GenerateForgeResponse,
   type GenerateVisualizationRequest,
   type GenerateVisualizationResponse,
   type CreateExplainSessionRequest,
@@ -36,6 +40,7 @@ import {
   type ExplainSessionSummary,
   type SendMessageRequest,
   type SendMessageResponse,
+  type SummarizeExplainSessionResponse,
   type UpdateExplainSessionRequest,
   type MeResponse,
   type SearchResponse,
@@ -45,6 +50,11 @@ import {
   type Visualization,
   type VisualizationListResponse,
   PublicShareResponseSchema,
+  SaveWorkspaceDraftResponseSchema,
+  WorkspaceDraftResponseSchema,
+  type SaveWorkspaceDraftRequest,
+  type SaveWorkspaceDraftResponse,
+  type WorkspaceDraftResponse,
   ShareListResponseSchema,
   ShareSchema,
   type CreateShareRequest,
@@ -54,6 +64,7 @@ import {
 } from "@algoforge/contracts";
 import { z } from "zod";
 import { apiClient, type ApiClient } from "./client";
+import { readExplainStream, SseProtocolError } from "./sse";
 
 export interface PageParams {
   limit?: number;
@@ -96,6 +107,14 @@ export function createEndpoints(client: ApiClient) {
     deleteExplainSession: (id: string): Promise<void> => client.delete(`/api/explain-sessions/${seg(id)}`),
     sendExplainMessage: (id: string, body: SendMessageRequest): Promise<SendMessageResponse> =>
       client.post(`/api/explain-sessions/${seg(id)}/messages`, SendMessageResponseSchema, body),
+    /** R8: streams the answer. onDelta gets each piece; resolves with the saved exchange. Aborting rejects with an AbortError. */
+    streamExplainMessage: async (id: string, body: SendMessageRequest, handlers: { onDelta: (text: string) => void }, signal?: AbortSignal): Promise<SendMessageResponse> => {
+      const res = await client.stream(`/api/explain-sessions/${seg(id)}/messages/stream`, body, opt(signal));
+      if (!res.body) throw new SseProtocolError("The server did not send a response stream.");
+      return readExplainStream(res.body, handlers, signal);
+    },
+    summarizeExplainSession: (id: string): Promise<SummarizeExplainSessionResponse> =>
+      client.post(`/api/explain-sessions/${seg(id)}/summarize`, SummarizeExplainSessionResponseSchema, {}),
 
     algorithms: (params: AlgorithmListQuery = {}, signal?: AbortSignal): Promise<AlgorithmListResponse> =>
       client.get("/api/algorithms", AlgorithmListResponseSchema, { query: { ...params }, ...opt(signal) }),
@@ -108,6 +127,8 @@ export function createEndpoints(client: ApiClient) {
       client.get("/api/visualizations", VisualizationListResponseSchema, { query: { ...params }, ...opt(signal) }),
     generateVisualization: (body: GenerateVisualizationRequest, signal?: AbortSignal): Promise<GenerateVisualizationResponse> =>
       client.post("/api/visualizations/generate", GenerateVisualizationResponseSchema, body, opt(signal)),
+    generateForge: (body: GenerateForgeRequest, signal?: AbortSignal): Promise<GenerateForgeResponse> =>
+      client.post("/api/visualizations/generate-forge", GenerateForgeResponseSchema, body, opt(signal)),
     visualization: (id: string, signal?: AbortSignal): Promise<Visualization> => client.get(`/api/visualizations/${seg(id)}`, VisualizationSchema, opt(signal)),
     createVisualization: (body: CreateVisualizationRequest): Promise<Visualization> => client.post("/api/visualizations", VisualizationSchema, body),
     updateVisualization: (id: string, body: UpdateVisualizationRequest): Promise<Visualization> =>
@@ -121,6 +142,8 @@ export function createEndpoints(client: ApiClient) {
     revokeShare: (shareId: string): Promise<void> => client.delete(`/api/shares/${seg(shareId)}`),
     publicShare: (shareId: string, signal?: AbortSignal): Promise<PublicShareResponse> =>
       client.get(`/api/share/${seg(shareId)}`, PublicShareResponseSchema, opt(signal)),
+    workspaceDraft: (signal?: AbortSignal): Promise<WorkspaceDraftResponse> => client.get("/api/drafts/workspace", WorkspaceDraftResponseSchema, opt(signal)),
+    saveWorkspaceDraft: (body: SaveWorkspaceDraftRequest): Promise<SaveWorkspaceDraftResponse> => client.patch("/api/drafts/workspace", SaveWorkspaceDraftResponseSchema, body),
   };
 }
 

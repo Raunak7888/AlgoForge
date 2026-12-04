@@ -6,6 +6,8 @@ export const CapabilitiesResponseSchema = z.object({
   assistant: z.boolean(),
   sharing: z.boolean(),
   savedWork: z.boolean(),
+  /** Code -> visualization with AI. Follows the AI configuration, like analysis and the assistant. */
+  visualize: z.boolean(),
   limits: z.object({ codeMaxChars: z.number().int(), scriptMaxChars: z.number().int(), messageMaxChars: z.number().int() }),
 });
 export type CapabilitiesResponse = z.infer<typeof CapabilitiesResponseSchema>;

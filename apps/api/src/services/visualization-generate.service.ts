@@ -7,7 +7,7 @@ import { hashNormalizedCode } from "../utils/ai-cache-keys";
 import { logger, serializeError } from "../utils/logger";
 import { aiService } from "./ai.service";
 import { aiUsageService } from "./ai-usage.service";
-import { sanitizeJson } from "./lib/ai-output";
+import { sanitizeJsonValue } from "./lib/ai-output";
 import { layeredCache } from "./lib/layered-cache";
 import { quotaService } from "./quota.service";
 import { checkScript } from "./script.service";
@@ -28,7 +28,7 @@ interface Evaluated {
 const cacheKey = (language: AnalysisLanguage, code: string) => `ai:viz:${VISUALIZE_PROMPT_VERSION}:${language}:${hashNormalizedCode(code).slice(0, 32)}`;
 
 function evaluate(raw: string): Evaluated {
-  const text = sanitizeJson(raw);
+  const text = sanitizeJsonValue(raw);
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -49,6 +49,7 @@ const toResponse = (script: string, analysis: ScriptAnalysis, cached: boolean): 
   stepCount: analysis.stepCount,
   structures: analysis.structures,
   cached,
+  warnings: analysis.rejectedOps,
 });
 
 class VisualizationGenerateService {
@@ -61,19 +62,21 @@ class VisualizationGenerateService {
       if (analysis.ok) return toResponse(hit.script, analysis, true);
     }
 
-    const reservation = await quotaService.reserve(userId, "analysis");
+    const reservation = await quotaService.reserve(userId, "visualize");
     try {
       let previous: { raw: string; problems: string[] } | undefined;
       let best: Evaluated | null = null;
+      let usage = { tokensIn: 0, tokensOut: 0 };
 
       for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-        const raw = await aiService.generateText(buildVisualizeMessages({ code: input.code, language: input.language, previous }), {
+        const generated = await aiService.generateTextWithUsage(buildVisualizeMessages({ code: input.code, language: input.language, previous }), {
           timeoutMs: env.ai.visualizeTimeoutMs,
           maxOutputTokens: env.ai.visualizeMaxOutputTokens,
           responseFormat: "json",
           ...(signal ? { signal } : {}),
         });
-        const result = evaluate(raw);
+        usage = { tokensIn: usage.tokensIn + generated.usage.tokensIn, tokensOut: usage.tokensOut + generated.usage.tokensOut };
+        const result = evaluate(generated.content);
         if (result.ok && result.problems.length === 0) {
           best = result;
           break;
@@ -89,7 +92,7 @@ class VisualizationGenerateService {
 
       await layeredCache.set(key, { script: best.script });
       try {
-        await aiUsageService.record(userId, "analysis");
+        await aiUsageService.record(userId, "visualize", usage);
       } catch (error) {
         logger.warn("ai usage could not be recorded", { userId, ...serializeError(error) });
       }

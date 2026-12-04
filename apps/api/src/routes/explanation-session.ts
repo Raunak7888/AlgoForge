@@ -14,6 +14,8 @@ router.patch("/:id", requireAuth, requireCsrf, explanationSessionController.rena
 router.delete("/:id", requireAuth, requireCsrf, explanationSessionController.delete);
 router.get("/:id/messages", requireAuth, explanationSessionController.listMessages);
 router.post("/:id/messages", requireAuth, requireCsrf, explanationSessionController.sendMessage);
+router.post("/:id/messages/stream", requireAuth, requireCsrf, explanationSessionController.sendMessageStream);
+router.post("/:id/summarize", requireAuth, requireCsrf, explanationSessionController.summarize);
 router.post("/:id/share", requireAuth, requireCsrf, explanationSessionController.share);
 
 export default router;

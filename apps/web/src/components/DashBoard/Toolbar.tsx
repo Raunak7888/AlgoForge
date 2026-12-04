@@ -5,6 +5,7 @@ import { Button } from "@base-ui/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AiBrain, Chart01FreeIcons, Eye, History, Share01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
+import { useUiStore } from "@/lib/ui/store";
 import type { IconSvgObject } from "@/lib/types";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import type { FeatureType } from "./DashBoard";
@@ -105,14 +106,13 @@ const TOOLS: { id: FeatureType; label: string; icon: IconSvgObject }[] = [
 export default function Toolbar({
     activeFeature,
     setActiveFeature,
-    openAI,
     openShare,
 }: {
     activeFeature: FeatureType;
     setActiveFeature: (f: FeatureType) => void;
-    openAI: () => void;
     openShare: () => void;
 }) {
+    const toggleAssistant = useUiStore((s) => s.toggleAssistant);
     const activeIndex = TOOLS.findIndex((tool) => tool.id === activeFeature);
     const hasActive = activeIndex >= 0;
 
@@ -161,7 +161,7 @@ export default function Toolbar({
                     index={TOOLS.length}
                     label="AI assistant"
                     icon={AiBrain}
-                    onClick={openAI}
+                    onClick={toggleAssistant}
                     className="tb-ai tb-breathe bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 hover:text-purple-200"
                 />
                 <ToolButton

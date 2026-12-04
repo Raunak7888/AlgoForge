@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import MotionProvider from "@/components/MotionProvider";
 import { QueryProvider } from "@/lib/query/QueryProvider";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { SITE_URL } from "@/lib/siteUrl";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
@@ -34,6 +35,7 @@ const chango = Chango({
 });
 
 export const metadata: Metadata = {
+    metadataBase: new URL(SITE_URL),
     title: "AlgoForge — Visualize Data Structures Step by Step",
     description:
         "Write a short script and watch arrays, stacks, queues, linked lists, trees, hash maps and graphs change one operation at a time.",
@@ -76,3 +78,5 @@ export default function RootLayout({
         </html>
     );
 }
+
+// R10-MANAGED: metadataBase for canonical URLs.

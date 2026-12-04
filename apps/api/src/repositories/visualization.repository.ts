@@ -23,6 +23,12 @@ export interface VisualizationWrite {
   stepCount: number;
   schemaVersion?: number;
   forkedFromId?: string | null;
+  /** R5: written together or not at all. null clears. */
+  forgeCode?: string | null;
+  inputSpec?: Prisma.InputJsonValue | null;
+  inputs?: Prisma.InputJsonValue | null;
+  /** R7: the analysis the code came from. null clears. */
+  analysisId?: string | null;
 }
 
 /** Every read and write below is scoped by userId inside the query itself, so an IDOR cannot be reintroduced by a caller forgetting a check. */
@@ -40,6 +46,10 @@ export const visualizationRepository = {
         stepCount: data.stepCount,
         schemaVersion: data.schemaVersion ?? 1,
         forkedFromId: data.forkedFromId ?? null,
+        forgeCode: data.forgeCode ?? null,
+        inputSpec: data.inputSpec ?? Prisma.DbNull,
+        inputs: data.inputs ?? Prisma.DbNull,
+        analysisId: data.analysisId ?? null,
       },
     });
   },
@@ -73,6 +83,10 @@ export const visualizationRepository = {
     if (patch.structures !== undefined) data.structures = patch.structures;
     if (patch.stepCount !== undefined) data.stepCount = patch.stepCount;
     if (patch.schemaVersion !== undefined) data.schemaVersion = patch.schemaVersion;
+    if (patch.forgeCode !== undefined) data.forgeCode = patch.forgeCode;
+    if (patch.inputSpec !== undefined) data.inputSpec = patch.inputSpec === null ? Prisma.DbNull : patch.inputSpec;
+    if (patch.inputs !== undefined) data.inputs = patch.inputs === null ? Prisma.DbNull : patch.inputs;
+    if (patch.analysisId !== undefined) data.analysisId = patch.analysisId;
     return prisma.visualization.updateMany({ where: { id, userId }, data });
   },
 

@@ -1,6 +1,6 @@
 import { LIMITS as CONTRACT_LIMITS } from "@algoforge/contracts/src/limits";
 import type { Diagnostic } from "./core/types";
-import { compileScript } from "./script/compile";
+import { compileScript, type Frame } from "./script/compile";
 
 /** Bump when the script format changes in a way old stored scripts cannot be read. */
 export const SCRIPT_SCHEMA_VERSION = 1;
@@ -19,6 +19,14 @@ export interface ScriptAnalysis {
   stepCount: number;
   structures: ScriptStructure[];
   diagnostics: Diagnostic[];
+  /** Operations an engine refused, counted over all frames. Each one is also a warning in `diagnostics`; `ok` does not change. */
+  rejectedOps: number;
+}
+
+function countRejectedOps(frames: readonly Frame[]): number {
+  let n = 0;
+  for (const frame of frames) for (const beat of frame.beats) if (!beat.outcome.ok) n++;
+  return n;
 }
 
 /** Compile a script and summarize it. A script with no steps is not storable, so it is an error here. */
@@ -38,6 +46,7 @@ export function analyzeScript(text: string): ScriptAnalysis {
   return {
     ok: !diagnostics.some((d) => d.severity === "error"),
     stepCount: compiled.frames.length,
+    rejectedOps: countRejectedOps(compiled.frames),
     structures: compiled.instances.map((i) => ({ id: i.id, ds: i.ds, label: i.label })),
     diagnostics,
   };

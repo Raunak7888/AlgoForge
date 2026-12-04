@@ -1,17 +1,19 @@
 import type { z } from "zod";
 import { AdminRoleChangeRequestSchema, AdminRoleChangeResponseSchema, AdminUserListResponseSchema, AdminUserSchema } from "./admin";
-import { AlgorithmDetailResponseSchema, AlgorithmExecutionResponseSchema, AlgorithmListResponseSchema, AlgorithmSummarySchema, CreateAlgorithmRequestSchema, UpdateAlgorithmRequestSchema } from "./algorithms";
+import { AlgorithmContentSchema, AlgorithmDetailResponseSchema, AlgorithmDraftResponseSchema, DraftAlgorithmRequestSchema, AlgorithmExecutionResponseSchema, AlgorithmListResponseSchema, AlgorithmSummarySchema, CreateAlgorithmRequestSchema, UpdateAlgorithmRequestSchema } from "./algorithms";
 import { AnalysisQuotaResponseSchema, AnalysisHistoryItemSchema, AnalysisHistoryResponseSchema, AnalysisRecordResponseSchema, AnalysisResultSchema, CreateAnalysisRequestSchema, SharedAnalysisResponseSchema, ShareUrlResponseSchema } from "./analysis";
 import { AuthUserSchema, MeResponseSchema } from "./auth";
 import { CapabilitiesResponseSchema } from "./capabilities";
+import { SaveWorkspaceDraftRequestSchema, SaveWorkspaceDraftResponseSchema, WorkspaceDraftResponseSchema } from "./drafts";
 import { CategoryListResponseSchema, CategorySchema, CreateCategoryRequestSchema, UpdateCategoryRequestSchema } from "./categories";
 import { PageMetaSchema } from "./common";
 import { ErrorResponseSchema } from "./errors";
-import { CreateExplainSessionRequestSchema, ExplainContextSchema, ExplainMessageListResponseSchema, ExplainSessionDetailSchema, ExplainSessionListResponseSchema, ExplainSessionSummarySchema, SendMessageRequestSchema, SendMessageResponseSchema, SessionMessageSchema, SharedExplainSessionResponseSchema, UpdateExplainSessionRequestSchema } from "./explain";
+import { CreateExplainSessionRequestSchema, ExplainContextSchema, ExplainMessageListResponseSchema, ExplainSessionDetailSchema, ExplainSessionListResponseSchema, ExplainSessionSummarySchema, SendMessageRequestSchema, SendMessageResponseSchema, SessionMessageSchema, SharedExplainSessionResponseSchema, UpdateExplainSessionRequestSchema, SummarizeExplainSessionResponseSchema } from "./explain";
 import { HealthResponseSchema, ReadyResponseSchema } from "./health";
 import { CreateShareRequestSchema, PublicShareResponseSchema, ShareListResponseSchema, ShareSchema } from "./shares";
 import { DeviceSessionListResponseSchema, DeviceSessionSchema, SafeUserSchema, UpdateProfileRequestSchema } from "./users";
 import { CreateVisualizationRequestSchema, UpdateVisualizationRequestSchema, ValidateScriptRequestSchema, ValidateScriptResponseSchema, VisualizationSchema } from "./visualizations";
+import { ForgeInputFieldSchema, ForgeInputSpecSchema, GenerateForgeRequestSchema, GenerateForgeResponseSchema } from "./forge";
 
 /** Named schemas published under components.schemas. A name ending in "Request" is documented by its input shape. */
 export const SCHEMA_REGISTRY = {
@@ -29,6 +31,10 @@ export const SCHEMA_REGISTRY = {
   AlgorithmExecutionResponse: AlgorithmExecutionResponseSchema,
   CreateAlgorithmRequest: CreateAlgorithmRequestSchema,
   UpdateAlgorithmRequest: UpdateAlgorithmRequestSchema,
+  // R9-MANAGED
+  AlgorithmContent: AlgorithmContentSchema,
+  DraftAlgorithmRequest: DraftAlgorithmRequestSchema,
+  AlgorithmDraftResponse: AlgorithmDraftResponseSchema,
   Category: CategorySchema,
   CategoryListResponse: CategoryListResponseSchema,
   CreateCategoryRequest: CreateCategoryRequestSchema,
@@ -51,17 +57,25 @@ export const SCHEMA_REGISTRY = {
   SharedExplainSessionResponse: SharedExplainSessionResponseSchema,
   ExplainContext: ExplainContextSchema,
   UpdateExplainSessionRequest: UpdateExplainSessionRequestSchema,
+  SummarizeExplainSessionResponse: SummarizeExplainSessionResponseSchema,
   ExplainMessageListResponse: ExplainMessageListResponseSchema,
   Visualization: VisualizationSchema,
   CreateVisualizationRequest: CreateVisualizationRequestSchema,
   UpdateVisualizationRequest: UpdateVisualizationRequestSchema,
   ValidateScriptRequest: ValidateScriptRequestSchema,
   ValidateScriptResponse: ValidateScriptResponseSchema,
+  ForgeInputField: ForgeInputFieldSchema,
+  ForgeInputSpec: ForgeInputSpecSchema,
+  GenerateForgeRequest: GenerateForgeRequestSchema,
+  GenerateForgeResponse: GenerateForgeResponseSchema,
   Share: ShareSchema,
   ShareListResponse: ShareListResponseSchema,
   CreateShareRequest: CreateShareRequestSchema,
   PublicShareResponse: PublicShareResponseSchema,
   CapabilitiesResponse: CapabilitiesResponseSchema,
+  WorkspaceDraftResponse: WorkspaceDraftResponseSchema,
+  SaveWorkspaceDraftRequest: SaveWorkspaceDraftRequestSchema,
+  SaveWorkspaceDraftResponse: SaveWorkspaceDraftResponseSchema,
   AdminUser: AdminUserSchema,
   AdminUserListResponse: AdminUserListResponseSchema,
   AdminRoleChangeRequest: AdminRoleChangeRequestSchema,
@@ -69,3 +83,4 @@ export const SCHEMA_REGISTRY = {
   HealthResponse: HealthResponseSchema,
   ReadyResponse: ReadyResponseSchema,
 } as const satisfies Record<string, z.ZodType>;
+

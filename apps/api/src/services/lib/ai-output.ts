@@ -28,3 +28,17 @@ export function parseAnalysisOutput(raw: string): AnalysisResult {
   }
   return result.data;
 }
+
+/**
+ * Like sanitizeJson, but also handles a top-level JSON array (the visualize prompt asks for one):
+ * sanitizeJson cuts from the first "{" to the last "}", which breaks an array of several objects.
+ */
+export function sanitizeJsonValue(value: string): string {
+  const trimmed = value.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const body = fenced?.[1] ? fenced[1].trim() : trimmed;
+  const open = body.search(/[[{]/);
+  if (open < 0) return body;
+  const close = body[open] === "[" ? body.lastIndexOf("]") : body.lastIndexOf("}");
+  return close > open ? body.slice(open, close + 1).trim() : body;
+}

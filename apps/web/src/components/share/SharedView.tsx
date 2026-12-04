@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { useStore } from "zustand";
 import type { PublicCreator, PublicShareResponse, SharedAnalysisResponse, SharedExplainSessionResponse, SharedVisualizationResponse } from "@algoforge/contracts";
 import { Markdown } from "@/components/DashBoard/Markdown";
 import { ResultsScreen } from "@/components/DashBoard/Analysis";
 import { VisualizerCanvas } from "@/components/visualizers/canvas";
 import { createVisualizer } from "@/components/visualizers/engine";
-import { compileScript } from "@/components/visualizers/script/compile";
-import { saveScript } from "@/components/visualizers/script/storage";
+import { visualizer } from "@/components/visualizers/engine/instance";
 import { PlayerChrome } from "@/components/visualizers/ui/PlayerChrome";
 import { btn, btnPrimary } from "@/components/visualizers/shared/styles";
 import { useWorkspace } from "@/lib/workspace/store";
@@ -93,15 +93,16 @@ function ExplainShare({ data, creator, createdAt }: { data: SharedExplainSession
 
 function VisualizationShare({ data, creator, createdAt }: { data: SharedVisualizationResponse; creator?: PublicCreator; createdAt: string }) {
     const router = useRouter();
-    // A private store: it never touches the viewer's own visualizer or saved script.
-    const [store] = useState(() => createVisualizer());
-    const compiled = useMemo(() => compileScript(data.script), [data.script]);
+    // A private store (persist: false): it never touches the viewer's own visualizer or saved script.
+    const [store] = useState(() => createVisualizer({ persist: false }));
+    const compiled = useStore(store, (s) => s.compiled);
     useEffect(() => {
-        store.getState().load(compiled);
-    }, [store, compiled]);
+        store.getState().loadScriptText(data.script);
+    }, [store, data.script]);
 
     const copy = () => {
-        saveScript(data.script); // becomes the viewer's local script; they can save it to their own account
+        // The viewer's explicit choice: only now does the script reach their own (global) store and browser copy.
+        visualizer.getState().loadScriptText(data.script);
         useWorkspace.getState().setSavedVisualization(null);
         router.push("/dashboard?tab=visualizer");
     };
@@ -109,12 +110,12 @@ function VisualizationShare({ data, creator, createdAt }: { data: SharedVisualiz
         <>
             <Header type="visualization" title={data.title} creator={creator} createdAt={createdAt} action={<button type="button" className={btnPrimary} onClick={copy}>Make your own copy</button>} />
             {data.description && <p className="mb-4 text-foreground/70">{data.description}</p>}
-            {!compiled.ok && <p role="alert" className="mb-4 text-sm text-destructive">This script has problems and may not play fully.</p>}
+            {compiled && !compiled.ok && <p role="alert" className="mb-4 text-sm text-destructive">This script has problems and may not play fully.</p>}
             <div className="flex min-h-[320px] flex-col">
                 <VisualizerCanvas store={store} className={CANVAS_CLASS} />
             </div>
             <div className="mt-4">
-                <PlayerChrome store={store} />
+                <PlayerChrome store={store} showVisualize={false} fidelity="recorded" />
             </div>
         </>
     );

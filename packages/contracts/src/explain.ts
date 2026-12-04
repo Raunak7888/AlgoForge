@@ -30,6 +30,7 @@ export const ExplainContextSchema = z.object({
   script: z.string().max(LIMITS.script.maxChars).optional(),
   step: ExplainStepContextSchema.optional(),
   algorithmSlug: z.string().min(1).max(100).regex(/^[a-z0-9-]+$/).optional().describe("A published catalog algorithm."),
+  analysisId: z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/).optional().describe("A completed analysis of the current code. The server uses it only when it belongs to the signed-in user."),
 });
 export type ExplainContext = z.infer<typeof ExplainContextSchema>;
 
@@ -41,20 +42,40 @@ export const ExplainSessionSummarySchema = z.object({
   createdAt: IsoDateTimeSchema,
   updatedAt: IsoDateTimeSchema,
 });
-export const ExplainSessionDetailSchema = ExplainSessionSummarySchema.extend({ messages: z.array(SessionMessageSchema) });
+export const ExplainSessionDetailSchema = ExplainSessionSummarySchema.extend({
+  messages: z.array(SessionMessageSchema),
+  /** R8: tokens of the last prompt plus its answer. */
+  contextTokens: z.number().int().min(0).default(0),
+  /** R8: the most tokens one prompt may use. Missing on older servers. */
+  contextLimit: z.number().int().min(1).optional(),
+  hasSummary: z.boolean().default(false),
+  /** R8: messages up to this seq are represented by the summary. */
+  summaryUptoSeq: z.number().int().min(0).default(0),
+});
 export const ExplainSessionListResponseSchema = paginatedResponse(ExplainSessionSummarySchema);
 export const ExplainSessionListQuerySchema = pageQuerySchema(LIMITS.pagination.explainSessions);
 
 export const ExplainMessageListResponseSchema = paginatedResponse(SessionMessageSchema);
 export const ExplainMessageListQuerySchema = pageQuerySchema(LIMITS.pagination.explainMessages);
 
-export const CreateExplainSessionRequestSchema = z.object({ title: z.string().trim().min(1).max(LIMITS.title.maxChars).optional() });
+export const CreateExplainSessionRequestSchema = z.object({
+  title: z.string().trim().min(1).max(LIMITS.title.maxChars).optional(),
+  /** R8: start from the summary of one of my chats. The messages are not copied. */
+  fromSessionId: z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/).optional(),
+});
 export const UpdateExplainSessionRequestSchema = z.object({ title: z.string().trim().min(1).max(LIMITS.title.maxChars) });
 export const SendMessageRequestSchema = z.object({
   query: z.string().trim().min(LIMITS.message.minChars, `Query must be at least ${LIMITS.message.minChars} characters.`).max(LIMITS.message.maxChars, "Query is too long."),
   context: ExplainContextSchema.optional(),
 });
-export const SendMessageResponseSchema = z.object({ userMessage: SessionMessageSchema, assistantMessage: SessionMessageSchema });
+export const ExplainUsageSchema = z.object({ used: z.number().int().min(0), limit: z.number().int().min(1) });
+export const SendMessageResponseSchema = z.object({ userMessage: SessionMessageSchema, assistantMessage: SessionMessageSchema, usage: ExplainUsageSchema });
+export const SummarizeExplainSessionResponseSchema = z.object({
+  hasSummary: z.boolean(),
+  summaryUptoSeq: z.number().int().min(0),
+  contextTokens: z.number().int().min(0),
+  usage: ExplainUsageSchema,
+});
 
 export const SharedExplainSessionResponseSchema = z.object({
   id: z.string(),
@@ -73,4 +94,6 @@ export type CreateExplainSessionRequest = z.infer<typeof CreateExplainSessionReq
 export type UpdateExplainSessionRequest = z.infer<typeof UpdateExplainSessionRequestSchema>;
 export type SendMessageRequest = z.infer<typeof SendMessageRequestSchema>;
 export type SendMessageResponse = z.infer<typeof SendMessageResponseSchema>;
+export type ExplainUsage = z.infer<typeof ExplainUsageSchema>;
+export type SummarizeExplainSessionResponse = z.infer<typeof SummarizeExplainSessionResponseSchema>;
 export type SharedExplainSessionResponse = z.infer<typeof SharedExplainSessionResponseSchema>;

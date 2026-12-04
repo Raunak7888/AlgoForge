@@ -1,3 +1,4 @@
+/* R9-MANAGED: create, update and delete. Publishing runs the full publication gate (see publish-validation.ts). */
 import { Prisma, Difficulty } from "@algoforge/db";
 import type { AlgorithmDetailResponse, CreateAlgorithmRequest, UpdateAlgorithmRequest } from "@algoforge/contracts";
 import { SCRIPT_SCHEMA_VERSION } from "@algoforge/visualizer-core";
@@ -9,14 +10,26 @@ import { AppError } from "../../utils/app-error";
 import { bumpCacheVersion } from "../lib/cache-version";
 import { layeredCache } from "../lib/layered-cache";
 import { assertValidScript } from "../script.service";
+import { assertPublishable } from "./publish-validation";
 
-const NEEDS_SCRIPT = "A published algorithm needs a visualizer script.";
+const json = (v: unknown) => v as unknown as Prisma.InputJsonValue;
 
 export async function createAlgorithm(input: CreateAlgorithmRequest, actorId?: string): Promise<AlgorithmDetailResponse> {
   const script = input.script ?? null;
-  if (script !== null) assertValidScript(script);
   const isPublished = input.isPublished ?? false;
-  if (isPublished && script === null) throw AppError.badRequest(NEEDS_SCRIPT);
+  if (isPublished) {
+    await assertPublishable({
+      slug: input.slug,
+      script,
+      content: input.content ?? null,
+      forgeCode: input.forgeCode ?? null,
+      inputSpec: input.inputSpec ?? null,
+      defaultInputs: input.defaultInputs ?? null,
+    });
+  } else if (script !== null) {
+    // A draft only needs a script that compiles; rejected operations are warnings until it is published.
+    assertValidScript(script);
+  }
 
   const category = await resolveCategory(input.categoryId);
   const created = await algorithmRepository.create({
@@ -28,21 +41,37 @@ export async function createAlgorithm(input: CreateAlgorithmRequest, actorId?: s
   return serializeAlgorithmDetail(created);
 }
 
+const CONTENT_KEYS = ["slug", "script", "content", "forgeCode", "inputSpec", "defaultInputs"] as const;
+
 export async function updateAlgorithm(id: string, input: UpdateAlgorithmRequest): Promise<AlgorithmDetailResponse> {
   const existing = await algorithmRepository.findById(id);
   if (!existing) throw AppError.notFound("Algorithm not found.");
 
-  if (typeof input.script === "string") assertValidScript(input.script);
-  const script = input.script !== undefined ? input.script : existing.script;
+  const pick = <K extends (typeof CONTENT_KEYS)[number]>(key: K) => (input[key] !== undefined ? input[key] : existing[key]);
+  const merged = {
+    slug: (input.slug ?? existing.slug) as string,
+    script: pick("script") as string | null,
+    content: pick("content") as unknown,
+    forgeCode: pick("forgeCode") as string | null,
+    inputSpec: pick("inputSpec") as unknown,
+    defaultInputs: pick("defaultInputs") as unknown,
+  };
   const willBePublished = input.isPublished ?? existing.isPublished;
-  if (willBePublished && !script) throw AppError.badRequest(NEEDS_SCRIPT);
+  const becomesPublished = input.isPublished === true && !existing.isPublished;
+  // The publication gate runs when this update publishes the algorithm, or changes what a published one shows.
+  // A published algorithm that is only renamed is not re-checked.
+  const touchesContent = CONTENT_KEYS.some((key) => input[key] !== undefined);
+  const gated = willBePublished && (becomesPublished || touchesContent);
+
+  if (gated) await assertPublishable(merged);
+  else if (typeof input.script === "string") assertValidScript(input.script);
 
   const categoryId = input.categoryId ? (await resolveCategory(input.categoryId)).id : undefined;
 
   const updated = await algorithmRepository.update(id, {
     ...toUpdateData(input, null, categoryId),
     // First publication time: set when a draft becomes published, never rewritten afterwards.
-    ...(input.isPublished === true && !existing.isPublished ? { publishedAt: new Date() } : {}),
+    ...(becomesPublished ? { publishedAt: new Date() } : {}),
   });
   await bustCache();
   return serializeAlgorithmDetail(updated);
@@ -80,6 +109,10 @@ function toCreateData(input: CreateAlgorithmRequest, categoryId: string, script:
     displayCodes: input.displayCodes,
     script,
     scriptVersion: SCRIPT_SCHEMA_VERSION,
+    content: input.content === undefined ? null : json(input.content),
+    forgeCode: input.forgeCode ?? null,
+    inputSpec: input.inputSpec === undefined ? null : json(input.inputSpec),
+    defaultInputs: input.defaultInputs === undefined ? null : json(input.defaultInputs),
     tags: input.tags ?? [],
   };
 }
@@ -96,6 +129,9 @@ function complexityPatch(c: NonNullable<UpdateAlgorithmRequest["complexity"]>) {
     ...(c.space !== undefined ? { spaceComplexity: c.space } : {}),
   };
 }
+
+/** JSON columns: undefined = leave alone, null = clear (SQL NULL), anything else = store. */
+const jsonPatch = (value: unknown) => (value === null ? Prisma.DbNull : json(value));
 
 /** The second argument is kept only so older call sites keep compiling; it is ignored. */
 export function toUpdateData(
@@ -119,6 +155,10 @@ export function toUpdateData(
     ...(input.displayCodes && { displayCodes: input.displayCodes }),
     ...(input.tags && { tags: input.tags }),
     ...(input.script !== undefined ? { script: input.script, scriptVersion: SCRIPT_SCHEMA_VERSION } : {}),
+    ...(input.content !== undefined ? { content: jsonPatch(input.content) } : {}),
+    ...(input.forgeCode !== undefined ? { forgeCode: input.forgeCode } : {}),
+    ...(input.inputSpec !== undefined ? { inputSpec: jsonPatch(input.inputSpec) } : {}),
+    ...(input.defaultInputs !== undefined ? { defaultInputs: jsonPatch(input.defaultInputs) } : {}),
   };
 }
 
@@ -129,3 +169,5 @@ async function resolveCategory(categoryIdOrLabel: string) {
   }
   return category;
 }
+
+// R10-MANAGED: paths cache invalidation.

@@ -41,8 +41,22 @@ export function serializeMessage(row: MessageRow): SessionMessage {
 }
 
 /** Strips internal fields (userId). Dates are always ISO strings, so a fresh read and a cached read look the same (A-07). */
-export function serializeSessionDetail(summary: SessionSummaryRow, rows: readonly MessageRow[]): ExplainSessionDetail {
-  return { ...serializeSessionSummary(summary), messages: rows.map(serializeMessage) };
+export interface SessionContextInfo {
+  contextTokens: number;
+  hasSummary: boolean;
+  summaryUptoSeq: number;
+  contextLimit?: number;
+}
+
+export function serializeSessionDetail(summary: SessionSummaryRow, rows: readonly MessageRow[], context?: SessionContextInfo): ExplainSessionDetail {
+  return {
+    ...serializeSessionSummary(summary),
+    messages: rows.map(serializeMessage),
+    contextTokens: context?.contextTokens ?? 0,
+    hasSummary: context?.hasSummary ?? false,
+    summaryUptoSeq: context?.summaryUptoSeq ?? 0,
+    ...(context?.contextLimit !== undefined ? { contextLimit: context.contextLimit } : {}),
+  };
 }
 
 export interface SharedSessionRow extends SessionSummaryRow {

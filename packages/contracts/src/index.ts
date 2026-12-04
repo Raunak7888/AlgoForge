@@ -9,12 +9,16 @@ export * from "./algorithms";
 export * from "./analysis";
 export * from "./stored-results";
 export * from "./explain";
+export * from "./forge-inputs";
+export * from "./forge";
 export * from "./visualizations";
 export * from "./search";
 export * from "./shares";
 export * from "./capabilities";
+export * from "./drafts";
 export * from "./admin";
 export * from "./health";
 export * from "./registry";
 export * from "./routes";
 export * from "./openapi";
+

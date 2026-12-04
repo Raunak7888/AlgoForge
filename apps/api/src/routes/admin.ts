@@ -5,6 +5,7 @@ import { Role } from "@algoforge/db";
 import { adminController } from "../controllers/admin.controller";
 import { requireAuth, requireRoles } from "../middleware/auth";
 import { requireCsrf } from "../middleware/csrf";
+import { algorithmDraftController } from "../controllers/algorithm-draft.controller"; // R9-MANAGED
 
 const router = Router();
 
@@ -28,6 +29,15 @@ router.post(
   requireRoles(Role.ADMIN),
   requireCsrf,
   adminController.downgradeUser,
+);
+
+// R9: AI drafting. Admin only. The draft is returned for review and is never saved or published.
+router.post(
+  "/algorithms/draft",
+  requireAuth,
+  requireRoles(Role.ADMIN),
+  requireCsrf,
+  algorithmDraftController.create,
 );
 
 export default router;

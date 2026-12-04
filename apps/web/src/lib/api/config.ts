@@ -11,3 +11,5 @@ export function resolveApiBaseUrl(value: string | undefined): string {
 
 // A literal process.env access so Next can inline it in client code.
 export const API_BASE_URL: string = resolveApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
+/** R8: optional origin for assistant streams, used when the Next.js proxy buffers Server-Sent Events. Empty = same origin as everything else. */
+export const STREAM_BASE_URL: string = resolveApiBaseUrl(process.env.NEXT_PUBLIC_STREAM_API_URL);

@@ -1,10 +1,11 @@
 "use client";
+/* R2-MANAGED: VisualizerPanel = inputs above the canvas, player controls at the bottom. */
 import { useEffect } from "react";
-import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
 import { VisualizerCanvas } from "../canvas";
 import { visualizer } from "../engine/instance";
 import type { VisualizerStore } from "../engine/store";
+import { InputPanel } from "./InputPanel";
 import { PlayerChrome } from "./PlayerChrome";
 
 interface Props {
@@ -27,6 +28,8 @@ export function VisualizerPanel({ store = visualizer }: Props) {
 
     return (
         <div data-visualizer-panel className="flex h-full min-h-0 w-full flex-col gap-1.5 overflow-hidden p-1.5">
+            
+            <InputPanel store={store} />
             <div className="relative flex min-h-0 flex-1 flex-col">
                 <VisualizerCanvas store={store} className={CANVAS_CLASS} />
             </div>

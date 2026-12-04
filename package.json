@@ -16,7 +16,7 @@
     "typecheck:web": "pnpm --filter @algoforge/web typecheck",
     "lint": "pnpm --filter api lint",
     "lint:web": "pnpm --filter @algoforge/web lint",
-    "ci": "pnpm db:generate && pnpm typecheck && pnpm lint && pnpm build:api",
+    "ci": "pnpm db:generate && pnpm typecheck && pnpm typecheck:web && pnpm lint && pnpm lint:web && pnpm test && pnpm build:api && pnpm build:web",
     "db:migrate:dev": "pnpm --filter @algoforge/db migrate:dev",
     "db:migrate:deploy": "pnpm --filter @algoforge/db migrate:deploy",
     "db:seed": "pnpm --filter @algoforge/db seed",
@@ -29,7 +29,8 @@
     "db:backfill:phase5": "pnpm --filter @algoforge/db backfill:phase5",
     "test": "pnpm --filter @algoforge/contracts test && pnpm --filter api test && pnpm --filter @algoforge/web test && pnpm --filter @algoforge/visualizer-core test",
     "test:contracts": "pnpm --filter @algoforge/contracts test",
-    "test:visualizer-core": "pnpm --filter @algoforge/visualizer-core test"
+    "test:visualizer-core": "pnpm --filter @algoforge/visualizer-core test",
+    "db:verify:catalog": "pnpm --filter @algoforge/db verify:catalog"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",

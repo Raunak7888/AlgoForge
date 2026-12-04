@@ -2,19 +2,22 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, History, Maximize2, Minimize2, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowUp, FileText, History, Maximize2, MessageSquarePlus, Minimize2, Pencil, Plus, Sparkles, Square, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { countLines, LIMITS, type ExplainSessionDetail } from "@algoforge/contracts";
 import { LoaderOne } from "../ui/loader";
 import { endpoints } from "@/lib/api/endpoints";
-import { errorMessage } from "@/lib/api/errors";
+import { errorMessage, isApiError } from "@/lib/api/errors";
 import { readAssistantContext, readSources } from "@/lib/assistant/context";
 import { suggestionsFor } from "@/lib/assistant/suggestions";
 import { useAuth, useFeatureState } from "@/lib/auth";
 import { useExplainSessions } from "@/lib/query";
 import { queryKeys } from "@/lib/query/keys";
 import { useWorkspace } from "@/lib/workspace/store";
+import { useUiStore } from "@/lib/ui/store";
 import { Markdown } from "./Markdown";
+import { ContextMeter } from "./ai/ContextMeter";
+import { CONTEXT_WARNING_PERCENT, contextPercent } from "@/lib/assistant/usage";
 
 const MIN_WIDTH = 320;
 const DEFAULT_WIDTH = 400;
@@ -71,6 +74,9 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
     const [showList, setShowList] = useState(false);
     const [input, setInput] = useState("");
     const [pending, setPending] = useState<string | null>(null);
+    const [streaming, setStreaming] = useState<string | null>(null);
+    const [limitHit, setLimitHit] = useState(false);
+    const abortRef = useRef<AbortController | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [width, setWidth] = useState(DEFAULT_WIDTH);
     const [dragging, setDragging] = useState(false);
@@ -128,7 +134,7 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages.length, pending]);
+    }, [messages.length, pending, streaming]);
 
     const persist = useCallback((w: number) => {
         try {
@@ -175,14 +181,33 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
         el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
     };
 
+    // R7: text sent from elsewhere ("Ask AI" on an analysis finding) lands in the input. It is never sent automatically,
+    // an unsent message is never overwritten (the new text goes below it), and the text is consumed so it cannot return.
+    const prefill = useUiStore((s) => s.assistantPrefill);
+    useEffect(() => {
+        if (!open || prefill === null) return;
+        const text = useUiStore.getState().consumeAssistantPrefill();
+        if (text === null) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot text from the shared store into local input state
+        setInput((current) => (current.trim() === "" ? text : `${current.replace(/\s+$/, "")}\n\n${text}`));
+        requestAnimationFrame(() => {
+            resizeTextarea();
+            textareaRef.current?.focus();
+        });
+    }, [open, prefill]);
+
     // ── chat ──
     const send = async (text: string) => {
         const query = text.trim();
         if (!ready || query === "" || pending !== null) return;
         setError(null);
+        setLimitHit(false);
         setPending(query);
+        setStreaming("");
         setInput("");
         requestAnimationFrame(resizeTextarea);
+        const controller = new AbortController();
+        abortRef.current = controller;
         try {
             let id = activeId;
             if (!id) {
@@ -191,13 +216,22 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
                 qc.setQueryData<ExplainSessionDetail>(sessionKey(id), created);
                 setActiveId(id);
             }
-            const res = await endpoints.sendExplainMessage(id, { query, context: readAssistantContext() });
-            qc.setQueryData<ExplainSessionDetail>(sessionKey(id), (prev) => (prev ? { ...prev, messages: [...prev.messages, res.userMessage, res.assistantMessage] } : prev));
+            const res = await endpoints.streamExplainMessage(id, { query, context: readAssistantContext() }, { onDelta: (piece) => setStreaming((prev) => (prev ?? "") + piece) }, controller.signal);
+            qc.setQueryData<ExplainSessionDetail>(sessionKey(id), (prev) =>
+                prev ? { ...prev, messages: [...prev.messages, res.userMessage, res.assistantMessage], contextTokens: res.usage.used, contextLimit: res.usage.limit } : prev,
+            );
             void qc.invalidateQueries({ queryKey: queryKeys.explainSessions() });
         } catch (caught) {
-            setError(errorMessage(caught));
-            setInput(query); // nothing was lost: put the question back
+            setInput(query); // nothing was saved: put the question back
+            if (caught instanceof DOMException && caught.name === "AbortError") {
+                setError("Stopped. Nothing from that answer was saved.");
+            } else {
+                setError(errorMessage(caught));
+                setLimitHit(isApiError(caught) && caught.code === "CONTEXT_LIMIT_EXCEEDED");
+            }
         } finally {
+            abortRef.current = null;
+            setStreaming(null);
             setPending(null);
         }
     };
@@ -212,6 +246,30 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
         onSuccess: (_d, id) => {
             qc.removeQueries({ queryKey: sessionKey(id) });
             if (activeId === id) setActiveId(null);
+            void qc.invalidateQueries({ queryKey: queryKeys.explainSessions() });
+        },
+        onError: (e: unknown) => setError(errorMessage(e)),
+    });
+
+    const summarize = useMutation({
+        mutationFn: (id: string) => endpoints.summarizeExplainSession(id),
+        onSuccess: (res, id) => {
+            qc.setQueryData<ExplainSessionDetail>(sessionKey(id), (prev) =>
+                prev ? { ...prev, hasSummary: res.hasSummary, summaryUptoSeq: res.summaryUptoSeq, contextTokens: res.usage.used, contextLimit: res.usage.limit } : prev,
+            );
+            setError(null);
+            setLimitHit(false);
+        },
+        onError: (e: unknown) => setError(errorMessage(e)),
+    });
+    const fromSummary = useMutation({
+        mutationFn: (id: string) => endpoints.createExplainSession({ fromSessionId: id }),
+        onSuccess: (created) => {
+            qc.setQueryData<ExplainSessionDetail>(sessionKey(created.id), created);
+            setActiveId(created.id);
+            setShowList(false);
+            setError(null);
+            setLimitHit(false);
             void qc.invalidateQueries({ queryKey: queryKeys.explainSessions() });
         },
         onError: (e: unknown) => setError(errorMessage(e)),
@@ -251,6 +309,18 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
     };
 
     const canSend = ready && input.trim().length > 0 && pending === null;
+    const usedTokens = detail.data?.contextTokens;
+    const limitTokens = detail.data?.contextLimit;
+    const percent = contextPercent(usedTokens, limitTokens);
+    const nearLimit = percent !== null && percent >= CONTEXT_WARNING_PERCENT;
+    const hasSummary = detail.data?.hasSummary === true;
+    const stop = () => abortRef.current?.abort();
+    const startFromSummary = () => {
+        if (!activeId) return;
+        const upto = detail.data?.summaryUptoSeq ?? 0;
+        if (messages.some((m) => m.seq > upto) && !window.confirm("Messages after the last summary are not part of it and will not carry over. Continue?")) return;
+        fromSummary.mutate(activeId);
+    };
 
     return (
         <AnimatePresence>
@@ -393,6 +463,12 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
                             </p>
                         )}
 
+                        {detail.data?.hasSummary && (
+                            <p data-testid="summary-note" className="rounded-lg border border-primary-foreground/8! bg-primary-foreground/4 px-3 py-2 text-[11px] text-primary-foreground/60">
+                                {detail.data.summaryUptoSeq === 0 ? "Continuing from a summary of an earlier chat." : "Earlier messages are summarized for the assistant. Your full conversation stays visible here."}
+                            </p>
+                        )}
+
                         {messages.map((m) => {
                             const isUser = m.role === "user";
                             return (
@@ -419,9 +495,16 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
                                 </div>
                                 <div className="flex items-end gap-2">
                                     <AiAvatar />
-                                    <div className="flex h-9 items-center rounded-2xl rounded-bl-md border border-primary-foreground/8! bg-primary-foreground/4 px-3.5 text-primary-foreground/60">
-                                        <LoaderOne size={5} />
-                                    </div>
+                                    {streaming ? (
+                                        <div data-testid="streaming-message" className="max-w-[88%] wrap-break-word rounded-2xl rounded-bl-md border border-primary-foreground/8! bg-primary-foreground/4 px-3.5 py-2.5 text-[13px] leading-relaxed text-primary-foreground/80">
+                                            <span className="sr-only">Assistant: </span>
+                                            <Markdown source={streaming} />
+                                        </div>
+                                    ) : (
+                                        <div className="flex h-9 items-center rounded-2xl rounded-bl-md border border-primary-foreground/8! bg-primary-foreground/4 px-3.5 text-primary-foreground/60">
+                                            <LoaderOne size={5} />
+                                        </div>
+                                    )}
                                 </div>
                             </>
                         )}
@@ -444,6 +527,39 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
                         <div ref={bottomRef} />
                     </div>
 
+                    {ready && activeId !== null && (
+                        <div className="relative px-3 pt-2">
+                            <ContextMeter used={usedTokens} limit={limitTokens} />
+                        </div>
+                    )}
+                    {ready && activeId !== null && (nearLimit || (limitHit && error !== null)) && (
+                        <div data-testid="context-actions" className="relative mx-3 mt-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+                            <p>
+                                {limitHit ? "That message was not sent: this conversation no longer fits the assistant's context window." : "This conversation is close to the assistant's context limit."} Summarize it to keep the key points, or start a new chat from the summary. Your visible conversation stays as it is.
+                            </p>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => activeId && summarize.mutate(activeId)}
+                                    disabled={summarize.isPending || fromSummary.isPending || pending !== null}
+                                    className="flex cursor-pointer items-center gap-1 rounded-full border border-amber-300/40! bg-amber-300/10 px-3 py-1 text-[11px] font-medium text-amber-50 transition hover:bg-amber-300/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <FileText size={12} aria-hidden />
+                                    {summarize.isPending ? "Summarizing…" : "Summarize"}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={startFromSummary}
+                                    disabled={!hasSummary || summarize.isPending || fromSummary.isPending || pending !== null}
+                                    title={hasSummary ? undefined : "Summarize this chat first"}
+                                    className="flex cursor-pointer items-center gap-1 rounded-full border border-amber-300/40! bg-amber-300/10 px-3 py-1 text-[11px] font-medium text-amber-50 transition hover:bg-amber-300/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <MessageSquarePlus size={12} aria-hidden />
+                                    {fromSummary.isPending ? "Creating…" : "New chat from summary"}
+                                </button>
+                            </div>
+                        </div>
+                    )}
                     <div className="relative px-3 pb-3 pt-2">
                         <div className="flex items-end gap-2 rounded-2xl border border-primary-foreground/10! bg-primary-foreground/3 p-2 pl-3.5 transition focus-within:border-accent/50! focus-within:bg-primary-foreground/5 focus-within:shadow-[0_0_0_3px] focus-within:shadow-accent/10">
                             <textarea
@@ -457,18 +573,24 @@ function AIChatDrawer({ open, onClose }: { open: boolean; onClose: VoidFunction 
                                 }}
                                 onKeyDown={onInputKey}
                                 placeholder={ready ? "Ask about your algorithm…" : "Not available"}
-                                disabled={!ready}
+                                disabled={!ready || pending !== null}
                                 className="scrollbar-thin max-h-30 flex-1 resize-none bg-transparent py-1.5 text-[13px] leading-snug text-primary-foreground/80 outline-none placeholder:text-primary-foreground/60"
                             />
-                            <button
-                                type="button"
-                                onClick={() => void send(input)}
-                                disabled={!canSend}
-                                aria-label="Send message"
-                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${canSend ? "cursor-pointer bg-accent text-black shadow-lg shadow-accent/30 hover:brightness-110" : "cursor-not-allowed bg-primary-foreground/6 text-primary-foreground/60"}`}
-                            >
-                                <ArrowUp size={15} strokeWidth={2.25} />
-                            </button>
+                            {pending !== null ? (
+                                <button type="button" onClick={stop} aria-label="Stop generating" className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary-foreground/10 text-primary-foreground/80 transition hover:bg-primary-foreground/20">
+                                    <Square size={13} fill="currentColor" aria-hidden />
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => void send(input)}
+                                    disabled={!canSend}
+                                    aria-label="Send message"
+                                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${canSend ? "cursor-pointer bg-accent text-black shadow-lg shadow-accent/30 hover:brightness-110" : "cursor-not-allowed bg-primary-foreground/6 text-primary-foreground/60"}`}
+                                >
+                                    <ArrowUp size={15} strokeWidth={2.25} />
+                                </button>
+                            )}
                         </div>
                         <p data-testid="drawer-context" className="mt-1.5 text-center text-[11px] text-primary-foreground/50">
                             Context: {workspaceLanguage} · {workspaceLines} {workspaceLines === 1 ? "line" : "lines"} in the editor

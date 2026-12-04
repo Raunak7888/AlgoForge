@@ -1,70 +1,127 @@
 .
-├── .env
 ├── .github
 │   ├── workflows
 │   │   ├── ci.yml
 ├── .gitignore
 ├── .npmrc
 ├── .nvmrc
-├── .phase-backups
-│   ├── phase1-20261110-190749
-│   │   ├── apps
 ├── .pnpmfile.cjs
+├── .remove-learn-backup-20261203-215055
+│   ├── apps
+│   │   ├── api
+│   │   │   ├── src
+│   │   │   │   ├── app.ts
+│   │   │   │   ├── services
+│   │   │   │   │   ├── algorithm
+│   │   │   │   │   │   ├── mutation.service.ts
+│   │   ├── web
+│   │   │   ├── src
+│   │   │   │   ├── app
+│   │   │   │   │   ├── algos
+│   │   │   │   │   │   ├── page.tsx
+│   │   │   │   │   │   ├── structure.test.ts
+│   │   │   │   │   ├── robots.ts
+│   │   │   │   │   ├── sitemap.test.ts
+│   │   │   │   │   ├── sitemap.ts
+│   │   │   │   ├── components
+│   │   │   │   │   ├── site
+│   │   │   │   │   │   ├── PageShell.tsx
+│   │   │   │   ├── lib
+│   │   │   │   │   ├── server
+│   │   │   │   │   │   ├── api.ts
+│   ├── packages
+│   │   ├── contracts
+│   │   │   ├── src
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── registry.ts
+│   │   │   │   ├── routes.ts
+│   │   ├── db
+│   │   │   ├── prisma
+│   │   │   │   ├── schema.prisma
+│   │   │   │   ├── seed.ts
 ├── apps
 │   ├── api
 │   │   ├── .env
 │   │   ├── eslint.config.mjs
 │   │   ├── package.json
+│   │   ├── scripts
+│   │   │   ├── eval-forge.ts
+│   │   │   ├── eval-visualize.ts
 │   │   ├── src
 │   │   │   ├── ai
+│   │   │   │   ├── context-budget.test.ts
+│   │   │   │   ├── context-budget.ts
+│   │   │   │   ├── context-builder.analysis.test.ts
 │   │   │   │   ├── context-builder.ts
+│   │   │   ├── analysis-link.schema.test.ts
 │   │   │   ├── app.ts
+│   │   │   ├── catalog
+│   │   │   │   ├── seed-catalog.test.ts
+│   │   │   │   ├── verify.test.ts
+│   │   │   ├── catalog-seed.smoke.test.ts
 │   │   │   ├── config
 │   │   │   │   ├── env.ts
 │   │   │   │   ├── redis.ts
-│   │   │   ├── contracts
 │   │   │   ├── controllers
 │   │   │   │   ├── admin.controller.ts
 │   │   │   │   ├── algorithm.controller.ts
+│   │   │   │   ├── algorithm-draft.controller.ts
 │   │   │   │   ├── analysis.controller.ts
 │   │   │   │   ├── auth.controller.ts
 │   │   │   │   ├── category.controller.ts
+│   │   │   │   ├── draft.controller.ts
 │   │   │   │   ├── explanation-session.controller.ts
 │   │   │   │   ├── meta.controller.ts
 │   │   │   │   ├── search.controller.ts
 │   │   │   │   ├── share.controller.ts
 │   │   │   │   ├── user.controller.ts
 │   │   │   │   ├── visualization.controller.ts
-│   │   │   ├── db
+│   │   │   ├── db-schema.smoke.test.ts
 │   │   │   ├── middleware
 │   │   │   │   ├── auth.ts
 │   │   │   │   ├── csrf.ts
 │   │   │   │   ├── error-handler.ts
 │   │   │   │   ├── not-found.ts
+│   │   │   │   ├── rate-limit.scopes.test.ts
 │   │   │   │   ├── rate-limit.ts
 │   │   │   │   ├── request-id.ts
 │   │   │   │   ├── security-headers.ts
 │   │   │   ├── prompts
+│   │   │   │   ├── algorithm-draft.prompt.ts
+│   │   │   │   ├── analysis.prompt.test.ts
 │   │   │   │   ├── analysis.prompt.ts
+│   │   │   │   ├── assistant.prompt.analysis.test.ts
 │   │   │   │   ├── assistant.prompt.ts
+│   │   │   │   ├── forge.prompt.repair.test.ts
+│   │   │   │   ├── forge.prompt.test.ts
+│   │   │   │   ├── forge.prompt.ts
+│   │   │   │   ├── summary.prompt.test.ts
+│   │   │   │   ├── summary.prompt.ts
+│   │   │   │   ├── visualize.prompt.test.ts
+│   │   │   │   ├── visualize.prompt.ts
+│   │   │   ├── r8-migration.smoke.test.ts
 │   │   │   ├── repositories
 │   │   │   │   ├── ai-usage.repository.ts
 │   │   │   │   ├── algorithm.repository.ts
 │   │   │   │   ├── analysis.repository.ts
 │   │   │   │   ├── audit-log.repository.ts
 │   │   │   │   ├── category.repository.ts
+│   │   │   │   ├── draft.repository.ts
 │   │   │   │   ├── explanation-message.repository.ts
 │   │   │   │   ├── explanation-session.repository.ts
 │   │   │   │   ├── session.repository.ts
 │   │   │   │   ├── share.repository.ts
 │   │   │   │   ├── user.repository.ts
+│   │   │   │   ├── visualization.repository.forge.test.ts
 │   │   │   │   ├── visualization.repository.ts
 │   │   │   ├── routes
+│   │   │   │   ├── admin.draft.test.ts
 │   │   │   │   ├── admin.ts
 │   │   │   │   ├── algorithm.ts
 │   │   │   │   ├── analysis.ts
 │   │   │   │   ├── auth.ts
 │   │   │   │   ├── category.ts
+│   │   │   │   ├── drafts.ts
 │   │   │   │   ├── explanation-session.ts
 │   │   │   │   ├── health.ts
 │   │   │   │   ├── meta.ts
@@ -73,16 +130,19 @@
 │   │   │   │   ├── share.ts
 │   │   │   │   ├── shares.ts
 │   │   │   │   ├── users.ts
+│   │   │   │   ├── visualizations.forge.test.ts
 │   │   │   │   ├── visualizations.ts
-│   │   │   ├── security
 │   │   │   ├── serializers
 │   │   │   │   ├── admin.ts
+│   │   │   │   ├── algorithm.content.test.ts
 │   │   │   │   ├── algorithm.ts
 │   │   │   │   ├── analysis.ts
 │   │   │   │   ├── auth.ts
 │   │   │   │   ├── dates.ts
 │   │   │   │   ├── explain.ts
 │   │   │   │   ├── share.ts
+│   │   │   │   ├── visualization.analysis-link.test.ts
+│   │   │   │   ├── visualization.forge.test.ts
 │   │   │   │   ├── visualization.ts
 │   │   │   ├── server.ts
 │   │   │   ├── services
@@ -93,17 +153,33 @@
 │   │   │   │   ├── algorithm.service.ts
 │   │   │   │   │   ├── cache-keys.ts
 │   │   │   │   │   ├── detail.service.ts
+│   │   │   │   │   ├── draft.service.test.ts
+│   │   │   │   │   ├── draft.service.ts
+│   │   │   │   │   ├── draft-evaluate.ts
 │   │   │   │   │   ├── index.ts
+│   │   │   │   │   ├── mutation.service.test.ts
 │   │   │   │   │   ├── mutation.service.ts
+│   │   │   │   │   ├── publish-validation.ts
 │   │   │   │   │   ├── query.service.ts
 │   │   │   │   │   ├── viz.service.ts
 │   │   │   │   ├── analysis.service.ts
 │   │   │   │   ├── audit.service.ts
 │   │   │   │   ├── auth.service.ts
+│   │   │   │   ├── capabilities.service.test.ts
 │   │   │   │   ├── capabilities.service.ts
 │   │   │   │   ├── category.service.ts
+│   │   │   │   ├── draft.service.ts
+│   │   │   │   ├── explanation-session.service.test.ts
 │   │   │   │   ├── explanation-session.service.ts
+│   │   │   │   ├── forge
+│   │   │   │   │   ├── evaluate.ts
+│   │   │   │   │   ├── static-check.test.ts
+│   │   │   │   │   ├── static-check.ts
+│   │   │   │   ├── forge-generate.repair.test.ts
+│   │   │   │   ├── forge-generate.service.test.ts
+│   │   │   │   ├── forge-generate.service.ts
 │   │   │   │   ├── lib
+│   │   │   │   │   ├── ai-output.test.ts
 │   │   │   │   │   ├── ai-output.ts
 │   │   │   │   │   ├── cache-version.ts
 │   │   │   │   │   ├── layered-cache.ts
@@ -112,18 +188,28 @@
 │   │   │   │   │   ├── share-cache.ts
 │   │   │   │   ├── providers
 │   │   │   │   │   ├── ai-provider.ts
+│   │   │   │   │   ├── gemini.provider.stream.test.ts
 │   │   │   │   │   ├── gemini.provider.ts
 │   │   │   │   │   ├── gemini-messages.ts
 │   │   │   │   │   ├── provider-factory.test.ts
 │   │   │   │   │   ├── provider-factory.ts
+│   │   │   │   ├── public-share.analysis-link.test.ts
+│   │   │   │   ├── public-share.forge.test.ts
 │   │   │   │   ├── public-share.service.ts
 │   │   │   │   ├── quota.service.ts
+│   │   │   │   ├── script.service.test.ts
 │   │   │   │   ├── script.service.ts
 │   │   │   │   ├── search.service.ts
 │   │   │   │   ├── session-cleanup.service.ts
 │   │   │   │   ├── share.service.ts
 │   │   │   │   ├── user.service.ts
+│   │   │   │   ├── visualization.service.analysis-link.test.ts
+│   │   │   │   ├── visualization.service.forge.test.ts
 │   │   │   │   ├── visualization.service.ts
+│   │   │   │   ├── visualization-generate.service.test.ts
+│   │   │   │   ├── visualization-generate.service.ts
+│   │   │   ├── test-fixtures
+│   │   │   │   ├── scripts.ts
 │   │   │   ├── types
 │   │   │   │   ├── algorithm.types.ts
 │   │   │   │   ├── express.d.ts
@@ -131,6 +217,7 @@
 │   │   │   │   ├── ai-cache-keys.ts
 │   │   │   │   ├── app-error.ts
 │   │   │   │   ├── async-handler.ts
+│   │   │   │   ├── capabilities.test.ts
 │   │   │   │   ├── capabilities.ts
 │   │   │   │   ├── cookies.ts
 │   │   │   │   ├── crypto.ts
@@ -140,10 +227,12 @@
 │   │   │   │   ├── token.ts
 │   │   │   ├── validation
 │   │   │   │   ├── algorithm.ts
+│   │   │   │   ├── algorithm-draft.ts
 │   │   │   │   ├── analysis.ts
 │   │   │   │   ├── category.ts
 │   │   │   │   ├── code-limits.test.ts
 │   │   │   │   ├── common.ts
+│   │   │   │   ├── draft.ts
 │   │   │   │   ├── explanation-session.ts
 │   │   │   │   ├── share.ts
 │   │   │   │   ├── user.ts
@@ -171,10 +260,12 @@
 │   │   ├── sourcecode.txt
 │   │   ├── src
 │   │   │   ├── app
-│   │   │   │   ├── algorithms
+│   │   │   │   ├── algos
 │   │   │   │   │   ├── [slug]
+│   │   │   │   │   │   ├── not-found.tsx
 │   │   │   │   │   │   ├── page.tsx
 │   │   │   │   │   ├── page.tsx
+│   │   │   │   │   ├── structure.test.ts
 │   │   │   │   ├── dashboard
 │   │   │   │   │   ├── [id]
 │   │   │   │   │   │   ├── page.tsx
@@ -184,10 +275,13 @@
 │   │   │   │   ├── page.tsx
 │   │   │   │   ├── privacy
 │   │   │   │   │   ├── page.tsx
+│   │   │   │   ├── robots.ts
 │   │   │   │   ├── s
 │   │   │   │   │   ├── [shareId]
 │   │   │   │   │   │   ├── layout.tsx
 │   │   │   │   │   │   ├── page.tsx
+│   │   │   │   ├── sitemap.test.ts
+│   │   │   │   ├── sitemap.ts
 │   │   │   │   ├── terms
 │   │   │   │   │   ├── page.tsx
 │   │   │   │   ├── visualizer
@@ -198,6 +292,16 @@
 │   │   │   │   │   ├── DialogShell.tsx
 │   │   │   │   │   ├── ProfileDialog.tsx
 │   │   │   │   │   ├── SettingsDialog.tsx
+│   │   │   │   ├── algos
+│   │   │   │   │   ├── AlgorithmActions.tsx
+│   │   │   │   │   ├── AlgorithmCatalog.tsx
+│   │   │   │   │   ├── AlgorithmContent.test.ts
+│   │   │   │   │   ├── AlgorithmContent.tsx
+│   │   │   │   │   ├── ComplexityCharts.tsx
+│   │   │   │   │   ├── ComplexityChartsInner.tsx
+│   │   │   │   │   ├── EmbeddedPlayer.test.ts
+│   │   │   │   │   ├── EmbeddedPlayer.tsx
+│   │   │   │   │   ├── LazyEmbeddedPlayer.tsx
 │   │   │   │   ├── auth
 │   │   │   │   │   ├── FeatureGate.tsx
 │   │   │   │   │   ├── GlassCard.tsx
@@ -219,11 +323,19 @@
 │   │   │   │   │   ├── types.ts
 │   │   │   │   ├── DashBoard
 │   │   │   │   │   ├── AccountAvatar.tsx
+│   │   │   │   │   ├── ai
+│   │   │   │   │   │   ├── ContextMeter.test.tsx
+│   │   │   │   │   │   ├── ContextMeter.tsx
+│   │   │   │   │   ├── AiChatDrawer.prefill.test.tsx
 │   │   │   │   │   ├── AiChatDrawer.tsx
+│   │   │   │   │   ├── Analysis.r7.test.tsx
 │   │   │   │   │   ├── Analysis.tsx
+│   │   │   │   │   ├── AnalysisFeature.recover.test.tsx
 │   │   │   │   │   ├── AnalysisFeature.tsx
 │   │   │   │   │   ├── analysis-history.tsx
 │   │   │   │   │   ├── AnalysisHistoryFeature.tsx
+│   │   │   │   │   ├── CodeDiff.test.tsx
+│   │   │   │   │   ├── CodeDiff.tsx
 │   │   │   │   │   ├── CodeSizeBadge.tsx
 │   │   │   │   │   ├── DashBoard.tsx
 │   │   │   │   │   ├── DashboardGate.tsx
@@ -232,9 +344,12 @@
 │   │   │   │   │   ├── Markdown.tsx
 │   │   │   │   │   ├── NotificationsPopover.tsx
 │   │   │   │   │   ├── Resize.tsx
+│   │   │   │   │   ├── SampleAnalysis.tsx
+│   │   │   │   │   ├── SampleHistory.tsx
 │   │   │   │   │   ├── Setting.tsx
 │   │   │   │   │   ├── ShareModal.tsx
 │   │   │   │   │   ├── TitleBar.tsx
+│   │   │   │   │   ├── Toolbar.test.tsx
 │   │   │   │   │   ├── Toolbar.tsx
 │   │   │   │   │   ├── WorkspaceEditor.tsx
 │   │   │   │   ├── LandingPage
@@ -258,30 +373,17 @@
 │   │   │   │   │   ├── PageShell.tsx
 │   │   │   │   ├── SmoothScroll.tsx
 │   │   │   │   ├── ui
-│   │   │   │   │   ├── app-menu.tsx
-│   │   │   │   │   ├── badge.tsx
 │   │   │   │   │   ├── button.tsx
 │   │   │   │   │   ├── ButtonAnimated.tsx
-│   │   │   │   │   ├── card.tsx
-│   │   │   │   │   ├── card-hover-effect.tsx
 │   │   │   │   │   ├── comet-card.tsx
 │   │   │   │   │   ├── dialog.tsx
-│   │   │   │   │   ├── FeatureCard.tsx
-│   │   │   │   │   ├── FeaturePanel.tsx
-│   │   │   │   │   ├── field.tsx
-│   │   │   │   │   ├── glowing-effect.tsx
-│   │   │   │   │   ├── hover-border-gradient.tsx
-│   │   │   │   │   ├── hover-border-gradient-demo.tsx
 │   │   │   │   │   ├── input.tsx
 │   │   │   │   │   ├── interactive-hover-button.tsx
-│   │   │   │   │   ├── label.tsx
 │   │   │   │   │   ├── loader.tsx
 │   │   │   │   │   ├── resizable-navbar.tsx
 │   │   │   │   │   ├── SampleChip.tsx
 │   │   │   │   │   ├── scroll-area.tsx
-│   │   │   │   │   ├── separator.tsx
 │   │   │   │   │   ├── StatusChip.tsx
-│   │   │   │   │   ├── tabs.tsx
 │   │   │   │   │   ├── tooltip.tsx
 │   │   │   │   ├── visualizers
 │   │   │   │   │   ├── array
@@ -321,6 +423,7 @@
 │   │   │   │   │   │   ├── instance.ts
 │   │   │   │   │   │   ├── scheduler.ts
 │   │   │   │   │   │   ├── selectors.ts
+│   │   │   │   │   │   ├── store.test.ts
 │   │   │   │   │   │   ├── store.ts
 │   │   │   │   │   │   ├── testing.ts
 │   │   │   │   │   │   ├── timer.ts
@@ -362,7 +465,6 @@
 │   │   │   │   │   │   ├── validate.ts
 │   │   │   │   │   ├── script
 │   │   │   │   │   │   ├── compile.ts
-│   │   │   │   │   │   ├── examples.ts
 │   │   │   │   │   │   ├── fixes.ts
 │   │   │   │   │   │   ├── index.ts
 │   │   │   │   │   │   ├── markers.ts
@@ -399,18 +501,20 @@
 │   │   │   │   │   │   ├── validate.ts
 │   │   │   │   │   ├── ui
 │   │   │   │   │   │   ├── describe.ts
+│   │   │   │   │   │   ├── ForgeBadge.tsx
 │   │   │   │   │   │   ├── hotkeys.ts
 │   │   │   │   │   │   ├── icons.tsx
 │   │   │   │   │   │   ├── index.ts
 │   │   │   │   │   │   ├── inlineCode.ts
-│   │   │   │   │   │   ├── LazyScriptEditor.tsx
+│   │   │   │   │   │   ├── InputPanel.test.ts
+│   │   │   │   │   │   ├── InputPanel.tsx
 │   │   │   │   │   │   ├── MessageDock.tsx
 │   │   │   │   │   │   ├── PlayerChrome.tsx
-│   │   │   │   │   │   ├── SavedWork.tsx
-│   │   │   │   │   │   ├── ScriptDrawer.tsx
-│   │   │   │   │   │   ├── ScriptEditor.tsx
 │   │   │   │   │   │   ├── theme.ts
 │   │   │   │   │   │   ├── ThemeToggle.tsx
+│   │   │   │   │   │   ├── TransportBar.fidelity.test.ts
+│   │   │   │   │   │   ├── TransportBar.pending.test.ts
+│   │   │   │   │   │   ├── TransportBar.test.ts
 │   │   │   │   │   │   ├── TransportBar.tsx
 │   │   │   │   │   │   ├── useTransportHotkeys.ts
 │   │   │   │   │   │   ├── VisualizerPanel.tsx
@@ -422,6 +526,9 @@
 │   │   │   │   ├── useIsClient.ts
 │   │   │   │   ├── useIsMobile.ts
 │   │   │   ├── lib
+│   │   │   │   ├── algos
+│   │   │   │   │   ├── complexity.test.ts
+│   │   │   │   │   ├── complexity.ts
 │   │   │   │   ├── analysisStatus.ts
 │   │   │   │   ├── api
 │   │   │   │   │   ├── client.ts
@@ -430,24 +537,48 @@
 │   │   │   │   │   ├── endpoints.ts
 │   │   │   │   │   ├── errors.ts
 │   │   │   │   │   ├── index.ts
+│   │   │   │   │   ├── sse.test.ts
+│   │   │   │   │   ├── sse.ts
 │   │   │   │   ├── assistant
 │   │   │   │   │   ├── algorithmContext.ts
 │   │   │   │   │   ├── context.ts
+│   │   │   │   │   ├── context-core.analysis.test.ts
 │   │   │   │   │   ├── context-core.ts
 │   │   │   │   │   ├── suggestions.ts
+│   │   │   │   │   ├── usage.test.ts
+│   │   │   │   │   ├── usage.ts
 │   │   │   │   ├── async.ts
 │   │   │   │   ├── auth
 │   │   │   │   │   ├── AuthProvider.tsx
+│   │   │   │   │   ├── featureState.test.ts
 │   │   │   │   │   ├── featureState.ts
 │   │   │   │   │   ├── index.ts
 │   │   │   │   │   ├── loginUrl.ts
 │   │   │   │   │   ├── sessionEvents.ts
 │   │   │   │   │   ├── useFeatureState.ts
+│   │   │   │   ├── compare.test.ts
+│   │   │   │   ├── compare.ts
 │   │   │   │   ├── complexity.ts
 │   │   │   │   ├── device.ts
 │   │   │   │   ├── featureFlags.ts
 │   │   │   │   ├── featureStatus.ts
 │   │   │   │   ├── fonts.ts
+│   │   │   │   ├── forge
+│   │   │   │   │   ├── detach.ts
+│   │   │   │   │   ├── fields.test.ts
+│   │   │   │   │   ├── fields.ts
+│   │   │   │   │   ├── library.test.ts
+│   │   │   │   │   ├── library.ts
+│   │   │   │   │   ├── load.test.ts
+│   │   │   │   │   ├── load.ts
+│   │   │   │   │   ├── rerun.test.ts
+│   │   │   │   │   ├── rerun.ts
+│   │   │   │   │   ├── sandbox.test.ts
+│   │   │   │   │   ├── sandbox.ts
+│   │   │   │   │   ├── sandbox-frame.test.ts
+│   │   │   │   │   ├── sandbox-frame.ts
+│   │   │   │   │   ├── store.test.ts
+│   │   │   │   │   ├── store.ts
 │   │   │   │   ├── lenis.ts
 │   │   │   │   ├── markdown
 │   │   │   │   │   ├── markdown.ts
@@ -464,23 +595,46 @@
 │   │   │   │   ├── search
 │   │   │   │   │   ├── items.ts
 │   │   │   │   │   ├── useSearch.ts
+│   │   │   │   ├── seo.test.ts
+│   │   │   │   ├── seo.ts
+│   │   │   │   ├── server
+│   │   │   │   │   ├── api.test.ts
+│   │   │   │   │   ├── api.ts
 │   │   │   │   ├── share
 │   │   │   │   │   ├── target.ts
 │   │   │   │   ├── site.ts
+│   │   │   │   ├── siteUrl.ts
 │   │   │   │   ├── split.ts
 │   │   │   │   ├── types.ts
+│   │   │   │   ├── ui
+│   │   │   │   │   ├── store.test.ts
+│   │   │   │   │   ├── store.ts
 │   │   │   │   ├── utils.ts
 │   │   │   │   ├── workspace
+│   │   │   │   │   ├── analysis-actions.test.ts
+│   │   │   │   │   ├── analysis-actions.ts
+│   │   │   │   │   ├── analysis-prefill.test.ts
+│   │   │   │   │   ├── analysis-prefill.ts
 │   │   │   │   │   ├── analysis-run.ts
 │   │   │   │   │   ├── code-limits.ts
+│   │   │   │   │   ├── draft-storage.test.ts
+│   │   │   │   │   ├── draft-storage.ts
 │   │   │   │   │   ├── failure.ts
+│   │   │   │   │   ├── rejected.test.ts
+│   │   │   │   │   ├── rejected.ts
+│   │   │   │   │   ├── store.forge.test.ts
+│   │   │   │   │   ├── store.run-code.test.ts
 │   │   │   │   │   ├── store.ts
+│   │   │   │   │   ├── useWorkspaceDraft.ts
+│   │   │   │   │   ├── VisualizerApi.analysis.test.ts
+│   │   │   │   │   ├── VisualizerApi.test.ts
+│   │   │   │   │   ├── VisualizerApi.ts
+│   │   │   ├── smoke.test.ts
 │   │   ├── tailwind.config.ts
 │   │   ├── tsconfig.json
 │   │   ├── tsconfig.tsbuildinfo
+│   │   ├── vitest.config.ts
 ├── docker-compose.yml
-├── env_dump.txt
-├── fahh.sh
 ├── folder_structure.txt
 ├── images
 │   ├── image1.png
@@ -498,14 +652,22 @@
 │   │   ├── package.json
 │   │   ├── src
 │   │   │   ├── admin.ts
+│   │   │   ├── algorithm-content.test.ts
 │   │   │   ├── algorithms.ts
 │   │   │   ├── analysis.ts
+│   │   │   ├── analysis-contract.test.ts
+│   │   │   ├── analysis-schemas.smoke.test.ts
 │   │   │   ├── auth.ts
 │   │   │   ├── capabilities.ts
 │   │   │   ├── categories.ts
 │   │   │   ├── common.ts
+│   │   │   ├── drafts.ts
 │   │   │   ├── errors.ts
 │   │   │   ├── explain.ts
+│   │   │   ├── forge.ts
+│   │   │   ├── forge-inputs.test.ts
+│   │   │   ├── forge-inputs.ts
+│   │   │   ├── forge-repair.test.ts
 │   │   │   ├── health.ts
 │   │   │   ├── index.ts
 │   │   │   ├── limits.ts
@@ -515,8 +677,11 @@
 │   │   │   ├── routes.ts
 │   │   │   ├── search.ts
 │   │   │   ├── shares.ts
+│   │   │   ├── smoke.test.ts
 │   │   │   ├── stored-results.ts
 │   │   │   ├── users.ts
+│   │   │   ├── visualizations.analysis-link.test.ts
+│   │   │   ├── visualizations.test.ts
 │   │   │   ├── visualizations.ts
 │   │   ├── tsconfig.json
 │   ├── db
@@ -525,6 +690,19 @@
 │   │   ├── prisma
 │   │   │   ├── backfills
 │   │   │   │   ├── phase5_backfill.sql
+│   │   │   ├── catalog
+│   │   │   │   ├── binary-search.ts
+│   │   │   │   ├── breadth-first-search.ts
+│   │   │   │   ├── bubble-sort.ts
+│   │   │   │   ├── categories.ts
+│   │   │   │   ├── cli.ts
+│   │   │   │   ├── depth-first-search.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── linear-search.ts
+│   │   │   │   ├── merge-sort.ts
+│   │   │   │   ├── seed-catalog.ts
+│   │   │   │   ├── types.ts
+│   │   │   │   ├── verify.ts
 │   │   │   ├── make-admin.ts
 │   │   │   ├── migrations
 │   │   │   │   ├── 20260501175040_init
@@ -533,47 +711,77 @@
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── 20261104144224_phase5_data_model
 │   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261116000000_phase1_foundation
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261127000000_r1_drop_forge
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261129000000_r5_visualization_forge
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261130000000_r7_visualization_analysis_link
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261202000000_r8_explain_context
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261202111400_r9_algorithm_content
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261202143000_r10_learning_paths
+│   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261203000000_r11_drop_learning_paths
+│   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── migration_lock.toml
 │   │   │   ├── run-backfill.ts
 │   │   │   ├── schema.prisma
 │   │   │   ├── seed.ts
+│   │   │   ├── verify-catalog.ts
 │   │   │   ├── verify-phase5.ts
 │   │   ├── src
 │   │   │   ├── index.ts
 │   │   ├── tsconfig.json
-│   ├── forge
-│   │   ├── package.json
-│   │   ├── src
-│   │   │   ├── index.ts
-│   │   │   ├── recorder.ts
-│   │   │   ├── schemas.ts
-│   │   │   ├── types.ts
-│   │   ├── tsconfig.json
 │   ├── visualizer-core
 │   │   ├── package.json
 │   │   ├── src
+│   │   │   ├── analyze.test.ts
 │   │   │   ├── analyze.ts
 │   │   │   ├── array
 │   │   │   │   ├── arrayEngine.ts
 │   │   │   │   ├── complexity.ts
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── validate.ts
-│   │   │   ├── catalog-scripts.ts
+│   │   │   ├── catalog-scripts
+│   │   │   │   ├── catalog.test.ts
+│   │   │   │   ├── index.ts
 │   │   │   ├── core
 │   │   │   │   ├── adapters
 │   │   │   │   │   ├── array.ts
 │   │   │   │   │   ├── graph.ts
 │   │   │   │   │   ├── hash.ts
+│   │   │   │   │   ├── init-coercion.test.ts
 │   │   │   │   │   ├── linear.ts
 │   │   │   │   │   ├── linkedlist.ts
 │   │   │   │   │   ├── make.ts
 │   │   │   │   │   ├── tree.ts
+│   │   │   │   ├── argExamples.test.ts
+│   │   │   │   ├── argExamples.ts
 │   │   │   │   ├── ids.ts
 │   │   │   │   ├── index.ts
 │   │   │   │   ├── opMeta.generated.ts
 │   │   │   │   ├── registry.ts
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── validate.ts
+│   │   │   ├── forge
+│   │   │   │   ├── adversarial.test.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── limits.test.ts
+│   │   │   │   ├── limits.ts
+│   │   │   │   ├── op-table.ts
+│   │   │   │   ├── recorder.runtime.ts
+│   │   │   │   ├── recorder.test.ts
+│   │   │   │   ├── roundtrip.test.ts
+│   │   │   │   ├── run-local.ts
+│   │   │   │   ├── script.ts
+│   │   │   │   ├── test-helpers.ts
+│   │   │   │   ├── types.ts
+│   │   │   │   ├── validate-entries.test.ts
+│   │   │   │   ├── validate-entries.ts
 │   │   │   ├── graph
 │   │   │   │   ├── complexity.ts
 │   │   │   │   ├── engine.ts
@@ -606,6 +814,8 @@
 │   │   │   │   ├── compile.ts
 │   │   │   │   ├── normalize.ts
 │   │   │   │   ├── parse.ts
+│   │   │   │   ├── reference.test.ts
+│   │   │   │   ├── reference.ts
 │   │   │   │   ├── schema.ts
 │   │   │   │   ├── suggest.ts
 │   │   │   ├── shared
@@ -614,6 +824,7 @@
 │   │   │   │   ├── stage
 │   │   │   │   │   ├── geometry.ts
 │   │   │   │   │   ├── tokens.ts
+│   │   │   ├── smoke.test.ts
 │   │   │   ├── tree
 │   │   │   │   ├── bst.ts
 │   │   │   │   ├── complexity.ts
@@ -627,8 +838,3 @@
 ├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml
 ├── README.md
-├── s.sh
-├── ss.sh
-├── sss.sh
-├── ssss.sh
-├── sssss.sh
