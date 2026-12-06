@@ -12,11 +12,16 @@ import { cancelScheduledForge } from "@/lib/forge/detach";
 import { restoreForge } from "@/lib/forge/rerun";
 import { useForge } from "@/lib/forge/store";
 import { useWorkspace } from "@/lib/workspace/store";
+import { saveDraft } from "@/lib/workspace/draft-storage";
 
-export function OpenInVisualizer({ slug, script, forge }: { slug: string; script: string; forge: { forgeCode: string; inputSpec: ForgeInputSpec; defaultInputs: Record<string, unknown> } | null }) {
+export function OpenInVisualizer({ slug, script, forge, codes }: { slug: string; script: string; codes: readonly { language: string; code: string }[]; forge: { forgeCode: string; inputSpec: ForgeInputSpec; defaultInputs: Record<string, unknown> } | null }) {
   const router = useRouter();
   const open = () => {
     useWorkspace.getState().setSavedVisualization(null);
+    const pick = (l: string) => codes.find((c) => c.language === l)?.code ?? "";
+    useWorkspace.getState().openAlgorithm({ javascript: pick("javascript"), python: pick("python") });
+    const ws = useWorkspace.getState();
+    if (ws.draftAt !== null) saveDraft({ language: ws.language, codes: ws.codes, updatedAt: ws.draftAt });
     rememberAlgorithm(slug, script);
     // The recorded script shows at once; ForgeCode (if any) is then run again so the inputs and the badge are true.
     visualizer.getState().loadScriptText(script);

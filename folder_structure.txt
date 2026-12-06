@@ -6,39 +6,6 @@
 ├── .npmrc
 ├── .nvmrc
 ├── .pnpmfile.cjs
-├── .remove-learn-backup-20261203-215055
-│   ├── apps
-│   │   ├── api
-│   │   │   ├── src
-│   │   │   │   ├── app.ts
-│   │   │   │   ├── services
-│   │   │   │   │   ├── algorithm
-│   │   │   │   │   │   ├── mutation.service.ts
-│   │   ├── web
-│   │   │   ├── src
-│   │   │   │   ├── app
-│   │   │   │   │   ├── algos
-│   │   │   │   │   │   ├── page.tsx
-│   │   │   │   │   │   ├── structure.test.ts
-│   │   │   │   │   ├── robots.ts
-│   │   │   │   │   ├── sitemap.test.ts
-│   │   │   │   │   ├── sitemap.ts
-│   │   │   │   ├── components
-│   │   │   │   │   ├── site
-│   │   │   │   │   │   ├── PageShell.tsx
-│   │   │   │   ├── lib
-│   │   │   │   │   ├── server
-│   │   │   │   │   │   ├── api.ts
-│   ├── packages
-│   │   ├── contracts
-│   │   │   ├── src
-│   │   │   │   ├── index.ts
-│   │   │   │   ├── registry.ts
-│   │   │   │   ├── routes.ts
-│   │   ├── db
-│   │   │   ├── prisma
-│   │   │   │   ├── schema.prisma
-│   │   │   │   ├── seed.ts
 ├── apps
 │   ├── api
 │   │   ├── .env
@@ -370,7 +337,11 @@
 │   │   │   │   ├── share
 │   │   │   │   │   ├── SharedView.tsx
 │   │   │   │   ├── site
+│   │   │   │   │   ├── LegalDocument.tsx
 │   │   │   │   │   ├── PageShell.tsx
+│   │   │   │   │   ├── Section.tsx
+│   │   │   │   │   ├── SiteClient.tsx
+│   │   │   │   │   ├── Toc.tsx
 │   │   │   │   ├── SmoothScroll.tsx
 │   │   │   │   ├── ui
 │   │   │   │   │   ├── button.tsx

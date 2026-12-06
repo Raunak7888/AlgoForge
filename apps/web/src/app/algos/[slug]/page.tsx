@@ -97,7 +97,7 @@ export default async function AlgorithmPage({ params }: { params: Params }) {
           )}
           {a.script && (
             <div className="mt-7">
-              <OpenInVisualizer slug={a.slug} script={a.script} forge={forge} />
+              <OpenInVisualizer slug={a.slug} script={a.script} codes={a.displayCodes} forge={forge} />
             </div>
           )}
         </Reveal>

@@ -7,29 +7,8 @@ import type { AnalysisLanguage, AnalysisResult, ErrorCode, ForgeInputSpec } from
  * drawer all read it, so they can never disagree.
  */
 export const STARTER_CODE: Record<AnalysisLanguage, string> = {
-  javascript: `function binarySearch(arr, target) {
-  let lo = 0, hi = arr.length - 1;
-  while (lo <= hi) {
-    const mid = Math.floor((lo + hi) / 2);
-    if (arr[mid] === target) return mid;
-    if (arr[mid] < target) lo = mid + 1;
-    else hi = mid - 1;
-  }
-  return -1;
-}
-`,
-  python: `def binary_search(arr, target):
-    lo, hi = 0, len(arr) - 1
-    while lo <= hi:
-        mid = (lo + hi) // 2
-        if arr[mid] == target:
-            return mid
-        if arr[mid] < target:
-            lo = mid + 1
-        else:
-            hi = mid - 1
-    return -1
-`,
+  javascript: "",
+  python: "",
 };
 
 export type RunStatus = "idle" | "running" | "completed" | "error";
@@ -129,6 +108,8 @@ export interface WorkspaceStore {
   setCode: (code: string) => void;
   restoreDraft: (draft: { language: AnalysisLanguage; codes: Record<AnalysisLanguage, string>; updatedAt: number }) => void;
   setLanguage: (language: AnalysisLanguage) => void;
+  /** Puts a library algorithm's code in the editor. Clears the old run. */
+  openAlgorithm: (codes: Record<AnalysisLanguage, string>) => void;
   openAnalysis: (analysis: OpenedAnalysis) => void;
   startRun: (source?: AnalyzedSource) => void;
   finishRun: (done: Omit<OpenedAnalysis, "code">) => void;
@@ -175,6 +156,7 @@ export const useWorkspace = create<WorkspaceStore>()((set, get) => ({
   setCode: (code) => set((s) => ({ codes: { ...s.codes, [s.language]: code }, draftAt: Date.now() })),
   setLanguage: (language) => set({ language, draftAt: Date.now() }),
   restoreDraft: (d) => set({ language: d.language, codes: { ...d.codes }, draftAt: d.updatedAt }),
+  openAlgorithm: (codes) => set({ language: "javascript", codes: { ...codes }, run: IDLE_RUN, draftAt: Date.now() }),
 
   openAnalysis: (a) =>
     set((s) => ({
