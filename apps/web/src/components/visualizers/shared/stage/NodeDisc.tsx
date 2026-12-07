@@ -80,7 +80,7 @@ export function NodeDisc(p: NodeDiscProps) {
       >
         {hl && <div data-tint className="absolute inset-0 origin-left" style={{ background: `linear-gradient(90deg, ${hl}44, ${hl}18)` }} />}
         <div className={cn("absolute inset-0 flex items-center justify-center px-1 transition-[padding] duration-200", showIds ? "pb-3" : "pb-0")}>
-          <span data-value className="block max-w-full truncate font-mono font-semibold tabular-nums" style={{ fontSize: fs }}>
+          <span data-value className="block whitespace-nowrap font-mono font-semibold tabular-nums" style={{ fontSize: fs }}>
             {text}
           </span>
         </div>

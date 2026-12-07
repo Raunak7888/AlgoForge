@@ -30,7 +30,7 @@ export function createState(
     return {
         items: values.map((value, i) => ({ id: `e${i + 1}`, value })),
         markers: [],
-        pointers: [{ name: DEFAULT_MARK, index: 0 }],
+        pointers: [],
         highlights: {},
         arrows: [],
         counters: { item: values.length + 1, marker: 1, arrow: 1 },
@@ -118,9 +118,7 @@ function isPristineEmpty(s: ArrayState) {
         s.markers.length === 0 &&
         s.arrows.length === 0 &&
         Object.keys(s.highlights).length === 0 &&
-        s.pointers.length === 1 &&
-        s.pointers[0].name === DEFAULT_MARK &&
-        s.pointers[0].index === 0
+        s.pointers.length === 0
     );
 }
 
@@ -777,9 +775,7 @@ export function applyOp(s: ArrayState, op: Op, self: string = ARRAY_ID): Outcome
         case "clear": {
             if (isPristineEmpty(s))
                 return reject(s, ran, "The stage is already empty.");
-            const extraMarks = s.pointers.filter(
-                (p) => p.name !== DEFAULT_MARK,
-            ).length;
+            const extraMarks = s.pointers.length;
             return accept(
                 {
                     ...s,
@@ -787,7 +783,7 @@ export function applyOp(s: ArrayState, op: Op, self: string = ARRAY_ID): Outcome
                     markers: [],
                     arrows: [],
                     highlights: {},
-                    pointers: [{ name: DEFAULT_MARK, index: 0 }],
+                    pointers: [],
                 },
                 ex(
                     ran,
@@ -795,9 +791,9 @@ export function applyOp(s: ArrayState, op: Op, self: string = ARRAY_ID): Outcome
                     `Length ${len} → 0. ` +
                         `${s.markers.length} marker(s), ${s.arrows.length} arrow(s) and ${Object.keys(s.highlights).length} highlight(s) were removed with the elements. ` +
                         (extraMarks > 0
-                            ? `${extraMarks} extra Mark(s) were deleted and `
+                            ? `${extraMarks} Mark(s) were deleted. `
                             : "") +
-                        `Mark ${DEFAULT_MARK} returned to index 0.`,
+                        `The stage is empty.`,
                     "The operation log.",
                 ),
                 { kind: "clear", prev: s },
@@ -822,7 +818,7 @@ export function applyOp(s: ArrayState, op: Op, self: string = ARRAY_ID): Outcome
                         value,
                     })),
                     markers: [],
-                    pointers: [{ name: DEFAULT_MARK, index: 0 }],
+                    pointers: [],
                     highlights: {},
                     arrows: [],
                     counters: {

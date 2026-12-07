@@ -7,7 +7,7 @@ import type { VisualizerStore } from "../engine/store";
 import { useReducedMotion } from "../shared/animationSettings";
 import { CANVAS_CSS } from "./canvasStyles";
 import { Group } from "./Group";
-import { stackLanes } from "./layout";
+import { gridLanes } from "./layout";
 import { Viewport } from "./CanvasViewport";
 import type { Size } from "./viewport";
 
@@ -27,7 +27,7 @@ export function VisualizerCanvas({ store = visualizer, className }: { store?: St
 
     const onSize = useCallback((id: string, size: Size) => setSizes((prev) => (prev[id]?.w === size.w && prev[id]?.h === size.h ? prev : { ...prev, [id]: size })), []);
 
-    const layout = useMemo(() => stackLanes((instances ?? []).map((i) => ({ id: i.id, size: sizes[i.id] ?? NONE, at: i.at }))), [instances, sizes]);
+    const layout = useMemo(() => gridLanes((instances ?? []).map((i) => ({ id: i.id, size: sizes[i.id] ?? NONE, at: i.at }))), [instances, sizes]);
 
     // Do not slide groups into their very first position: only animate moves after the first layout.
     const [laidOut, setLaidOut] = useState(false);

@@ -376,7 +376,7 @@ export function TreeStageView({ data, last, selectedId, anim, status, showIds, c
           <p className="flex flex-wrap items-center gap-x-5 gap-y-1 px-6 text-[11px] text-muted-foreground">
             <span>{data.type === "bst" ? "Smaller values go left, larger go right." : "Each node has up to two children: left and right."}</span>
             <span><span style={{ color: INK.accent }}>ROOT</span> top of the tree</span>
-            <span><span style={{ color: INK.green }}>⚑ P</span> default mark, <span style={{ color: INK.purple }}>⚑</span> named mark</span>
+            <span><span style={{ color: INK.purple }}>⚑</span> named mark</span>
             <span>Solid blue ring + “selected” = selected node.</span>
             <span>Hover or select a node: its path to the root is drawn in blue and the rest dims.</span>
             <span>L / R: which child.</span>

@@ -687,7 +687,7 @@ export function ListStageView({ data, last, selectedId, anim, showIndex, finishA
                 empty
               </div>
             )}
-            {data.cursor >= n && n > 0 && (
+            {false && data.cursor >= n && n > 0 && (
               <div aria-hidden className="absolute flex items-center justify-center rounded-xl border border-dashed border-primary-foreground/25 font-mono text-lg text-muted-foreground" style={{ left: ptr.cursor[0] + 16 - L.W / 2, top: L.NODE_Y, width: L.W, height: L.H }}>
                 ?
               </div>
@@ -702,7 +702,7 @@ export function ListStageView({ data, last, selectedId, anim, showIndex, finishA
 
             <Pill name="head" x={ptr.head[0]} y={ptr.head[1]} label="HEAD" color={INK.accent} />
             <Pill name="tail" x={ptr.tail[0]} y={ptr.tail[1]} label="TAIL" color={INK.blue} />
-            {n > 0 && <Pill name="cursor" x={ptr.cursor[0]} y={ptr.cursor[1]} label={ptr.cursorOut ? `P${data.cursor}?` : "P"} color={INK.green} width={32} out={ptr.cursorOut} />}
+            {n > 0 && <div hidden><Pill name="cursor" x={ptr.cursor[0]} y={ptr.cursor[1]} label={ptr.cursorOut ? `P${data.cursor}?` : "P"} color={INK.green} width={32} out={ptr.cursorOut} /></div>}
           </div>
         </div>
 
@@ -724,7 +724,6 @@ export function ListStageView({ data, last, selectedId, anim, showIndex, finishA
           <span>{data.type === "sll" ? "Each node points to the next one; the last points to NULL." : data.type === "dll" ? "Each node points both ways; the ends point to NULL." : "The last node points back to the head, so the list never ends."}</span>
           <span><span style={{ color: INK.accent }}>HEAD</span> / <span style={{ color: INK.blue }}>TAIL</span></span>
           <span><span style={{ color: INK.purple }}>⚑</span> marker</span>
-          <span><span style={{ color: INK.green }}>P</span> index cursor</span>
           <span><span style={{ color: INK.blue }}>▢</span> selected</span>
         </p>
       </div>

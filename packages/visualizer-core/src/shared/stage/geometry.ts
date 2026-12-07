@@ -6,6 +6,19 @@ export interface EdgeGeo {
     label: [number, number];
 }
 const f = (n: number) => n.toFixed(1);
+/** Distance from a box centre to its edge along a unit direction. The box is a capsule (a circle when w = h). */
+function reach(b: Box, ux: number, uy: number): number {
+    const hh = b.h / 2;
+    const flat = Math.max(0, b.w / 2 - hh);
+    if (flat === 0) return hh;
+    if (Math.abs(uy) > 1e-9) {
+        const t = hh / Math.abs(uy);
+        if (Math.abs(t * ux) <= flat) return t;
+    }
+    const cx = Math.sign(ux) * flat;
+    const dot = ux * cx;
+    return dot + Math.sqrt(Math.max(0, dot * dot - cx * cx + hh * hh));
+}
 const unit = (x: number, y: number): [number, number] => {
     const l = Math.hypot(x, y) || 1;
     return [x / l, y / l];
@@ -50,11 +63,11 @@ export function edgeCurve(a: Box, b: Box, o: { directed: boolean; bend?: number;
     const my = (ay + by) / 2 + ux * off;
     const [sux, suy] = unit(mx - ax, my - ay);
     const [eux, euy] = unit(mx - bx, my - by);
-    const sx = ax + sux * (r + 1);
-    const sy = ay + suy * (r + 1);
+    const sx = ax + sux * (reach(a, sux, suy) + 1);
+    const sy = ay + suy * (reach(a, sux, suy) + 1);
     const gap = o.directed ? 4 : 1;
-    const ex = bx + eux * (r + gap);
-    const ey = by + euy * (r + gap);
+    const ex = bx + eux * (reach(b, eux, euy) + gap);
+    const ey = by + euy * (reach(b, eux, euy) + gap);
     const [dx, dy] = unit(ex - mx, ey - my);
     return {
         shaft: `M${f(sx)} ${f(sy)}Q${f(mx)} ${f(my)} ${f(ex)} ${f(ey)}`,

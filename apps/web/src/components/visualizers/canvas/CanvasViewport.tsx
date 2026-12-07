@@ -156,7 +156,7 @@ export function Viewport({ content, children, className }: Props) {
                 cursor: dragging ? "grabbing" : "grab",
                 backgroundImage:
                     "radial-gradient(circle, rgba(128,128,128,0.35) 1px, transparent 1.5px)",
-                backgroundSize: `${24 * t.k}px ${24 * t.k}px`,
+                backgroundSize: "24px 24px",
                 backgroundPosition: `${t.x}px ${t.y}px`,
             }}
         >

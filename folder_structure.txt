@@ -14,6 +14,7 @@
 │   │   ├── scripts
 │   │   │   ├── eval-forge.ts
 │   │   │   ├── eval-visualize.ts
+│   │   │   ├── print-forge-prompt.ts
 │   │   ├── src
 │   │   │   ├── ai
 │   │   │   │   ├── context-budget.test.ts
@@ -237,6 +238,9 @@
 │   │   │   │   │   ├── [id]
 │   │   │   │   │   │   ├── page.tsx
 │   │   │   │   │   ├── page.tsx
+│   │   │   │   ├── dev
+│   │   │   │   │   ├── forge
+│   │   │   │   │   │   ├── page.tsx
 │   │   │   │   ├── globals.css
 │   │   │   │   ├── layout.tsx
 │   │   │   │   ├── page.tsx
@@ -607,6 +611,8 @@
 │   │   ├── vitest.config.ts
 ├── docker-compose.yml
 ├── folder_structure.txt
+├── forge-dump.txt
+├── forge-prompt-dump.txt
 ├── images
 │   ├── image1.png
 │   ├── image2.png

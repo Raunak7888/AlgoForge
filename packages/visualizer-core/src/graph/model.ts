@@ -132,7 +132,7 @@ export function satisfiesConnected(s: Pick<GraphState, "vertices" | "edges">, di
 
 export function withDefaultMark(s: GraphState): GraphState {
     const first = vertexIds(s)[0];
-    return first && !s.markers.some((m) => m.id === DEFAULT_MARK) ? { ...s, markers: [...s.markers, { id: DEFAULT_MARK, vertexId: first }] } : s;
+    return s; // no default mark any more
 }
 
 /** Starter graph: a 4-cycle with one chord. Valid (and connected) for every combination of properties. */

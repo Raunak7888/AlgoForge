@@ -88,7 +88,7 @@ export function emptyTree(type: TreeType): TreeState {
 
 /** The default Mark P sits on the root. */
 export function withDefaultMark(s: TreeState): TreeState {
-    return s.root && !s.markers.some((m) => m.id === DEFAULT_MARK) ? { ...s, markers: [...s.markers, { id: DEFAULT_MARK, nodeId: s.root }] } : s;
+    return s; // no default mark any more
 }
 
 /** Builds a whole tree from scratch, so its ids are n1, n2, … (the old tree is gone entirely). */
