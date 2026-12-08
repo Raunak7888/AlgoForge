@@ -11,6 +11,7 @@ import { useAnalysisQuota, useCapabilities } from "@/lib/query";
 import { useUiStore } from "@/lib/ui/store";
 import { applyOptimizedCode, visualizeAnalyzedCode } from "@/lib/workspace/analysis-actions";
 import { runAnalysis } from "@/lib/workspace/analysis-run";
+import { useOpenedShare } from "@/lib/share/opened";
 import { useWorkspace } from "@/lib/workspace/store";
 import dynamic from "next/dynamic";
 import { ANALYSIS_COPY, ResultsScreen } from "./Analysis";
@@ -164,5 +165,22 @@ function RealAnalysisPanel() {
  */
 export default function AnalysisFeature() {
     const language = useWorkspace((s) => s.language);
+    const run = useWorkspace((s) => s.run);
+    const shared = useOpenedShare((s) => s.info);
+    // A shared analysis opened from a link: read only, and visible without an account (it is not the viewer's own analysis).
+    if (shared?.type === "analysis" && run.status === "completed" && run.analysisId === null && run.result && run.language) {
+        return (
+            <ResultsScreen
+                language={run.language}
+                result={run.result}
+                resetLabel="Close shared analysis"
+                originalCode={run.code}
+                onReset={() => {
+                    useWorkspace.getState().resetRun();
+                    useOpenedShare.getState().clear();
+                }}
+            />
+        );
+    }
     return <FeatureGate feature="analysis" copy={ANALYSIS_COPY} preview={<SampleAnalysisPanel language={language} onComplete={noop} />} ready={<RealAnalysisPanel />} />;
 }

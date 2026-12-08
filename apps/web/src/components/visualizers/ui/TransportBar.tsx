@@ -18,7 +18,9 @@ import {
 } from "@hugeicons/core-free-icons";
 import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Maximize2, Minimize2, SlidersHorizontal } from "lucide-react";
 import { visualizer } from "../engine/instance";
 import { canPlay, canStepBack, canStepForward, currentIndex, failedSteps, isPlaying, progressOf } from "../engine/selectors";
 import type { VisualizerStore } from "../engine/store";
@@ -77,6 +79,14 @@ export type TransportOptions = {
     showVisualize?: boolean;
     /** How the visualization was produced. Default "live" (follows the Forge state); public shared views pass "recorded". */
     fidelity?: Fidelity;
+    /** Shows the Inputs icon button (ForgeCode visualizations). */
+    onInputs?: () => void;
+    inputsOpen?: boolean;
+    /** The last run of the code failed: a red dot on the Inputs icon. */
+    inputsAlert?: boolean;
+    /** Shows the full screen icon button. */
+    onFullscreen?: () => void;
+    fullscreen?: boolean;
 };
 
 /** Play, pause, step, replay, restart, jump, loop, speed, display options, and a slider with one tick per step. */
@@ -84,6 +94,20 @@ export function TransportBar({ store = visualizer, options }: { store?: StoreApi
     const t = useStore(store, (s) => s.transport);
     const compiled = useStore(store, (s) => s.compiled);
     const { visualize, visualizeCode, loading, error, warning } = useVisualize(store);
+
+    // Errors and warnings show as toasts in the top-right corner.
+    // They float above the page, so the layout never moves.
+    // A fixed id means a new message replaces the old one instead of stacking.
+    useEffect(() => {
+        if (!error) return;
+        toast.error(error, { id: "visualize-error" });
+    }, [error]);
+
+    useEffect(() => {
+        if (!warning || error) return;
+        toast.warning(warning, { id: "visualize-warning" });
+    }, [warning, error]);
+
     // No AI on the server: the button is disabled with a reason and never starts a request that would answer 503.
     // Guests stay enabled (the click opens the sign-in prompt).
     const visualizeState = useFeatureState("visualize", { uiReady: true });
@@ -179,11 +203,21 @@ export function TransportBar({ store = visualizer, options }: { store?: StoreApi
                 </div>
             </div>
 
-            <span className={cn("hidden min-w-0 max-w-36 shrink truncate font-mono text-[11px] lg:block", info.failed ? "text-destructive" : "text-muted-foreground")} title={info.call ?? undefined}>
-                {info.call ?? ""}
-            </span>
-
             <div className="ml-auto flex items-center gap-1">
+                {options.onInputs && (
+                    <button
+                        type="button"
+                        className={cn(btn, "relative h-7 w-7 px-0", options.inputsOpen && on)}
+                        aria-label="Edit inputs"
+                        aria-haspopup="dialog"
+                        aria-expanded={options.inputsOpen}
+                        title="Inputs"
+                        onClick={options.onInputs}
+                    >
+                        <SlidersHorizontal size={14} strokeWidth={1.8} aria-hidden />
+                        {options.inputsAlert && <span aria-hidden className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-destructive" />}
+                    </button>
+                )}
                 {/* <ForgeBadge fidelity={options.fidelity} hasScript={total > 0} /> */}
                 <button
                     type="button"
@@ -197,6 +231,18 @@ export function TransportBar({ store = visualizer, options }: { store?: StoreApi
                 <Btn label="Details: show the operation call under the narration" keys="M" icon={CodeIcon} onClick={options.onDetails} pressed={options.details} />
                 <Btn label="Keep narration: stay visible on steps that have none" icon={PinIcon} onClick={options.onPersist} pressed={options.persist} />
                 <Btn label="Keyboard shortcuts" keys="?" icon={KeyboardIcon} onClick={options.onHelp} expanded={options.help} controls="player-keys" />
+                {options.onFullscreen && (
+                    <button
+                        type="button"
+                        className={cn(btn, "h-7 w-7 px-0", options.fullscreen && on)}
+                        aria-label={options.fullscreen ? "Exit full screen" : "Full screen"}
+                        aria-pressed={options.fullscreen}
+                        title={options.fullscreen ? "Exit full screen (Esc)" : "Full screen"}
+                        onClick={options.onFullscreen}
+                    >
+                        {options.fullscreen ? <Minimize2 size={14} strokeWidth={1.8} aria-hidden /> : <Maximize2 size={14} strokeWidth={1.8} aria-hidden />}
+                    </button>
+                )}
                 {showVisualize && (
                 <button
                     type="button"
@@ -218,17 +264,6 @@ export function TransportBar({ store = visualizer, options }: { store?: StoreApi
                     </span>
                 )}
             </div>
-
-            {error && (
-                <p role="alert" className="basis-full text-xs text-destructive">
-                    {error}
-                </p>
-            )}
-            {warning && !error && (
-                <p role="status" data-visualize-warning className="basis-full text-xs text-amber-600 dark:text-amber-400">
-                    {warning}
-                </p>
-            )}
         </div>
     );
 }

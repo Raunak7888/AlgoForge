@@ -14,7 +14,6 @@
 │   │   ├── scripts
 │   │   │   ├── eval-forge.ts
 │   │   │   ├── eval-visualize.ts
-│   │   │   ├── print-forge-prompt.ts
 │   │   ├── src
 │   │   │   ├── ai
 │   │   │   │   ├── context-budget.test.ts
@@ -60,6 +59,7 @@
 │   │   │   │   ├── analysis.prompt.ts
 │   │   │   │   ├── assistant.prompt.analysis.test.ts
 │   │   │   │   ├── assistant.prompt.ts
+│   │   │   │   ├── forge.prompt.budget.test.ts
 │   │   │   │   ├── forge.prompt.repair.test.ts
 │   │   │   │   ├── forge.prompt.test.ts
 │   │   │   │   ├── forge.prompt.ts
@@ -77,6 +77,7 @@
 │   │   │   │   ├── draft.repository.ts
 │   │   │   │   ├── explanation-message.repository.ts
 │   │   │   │   ├── explanation-session.repository.ts
+│   │   │   │   ├── forge-cache.repository.ts
 │   │   │   │   ├── session.repository.ts
 │   │   │   │   ├── share.repository.ts
 │   │   │   │   ├── user.repository.ts
@@ -339,6 +340,7 @@
 │   │   │   │   ├── Logo.tsx
 │   │   │   │   ├── MotionProvider.tsx
 │   │   │   │   ├── share
+│   │   │   │   │   ├── SharedBanner.tsx
 │   │   │   │   │   ├── SharedView.tsx
 │   │   │   │   ├── site
 │   │   │   │   │   ├── LegalDocument.tsx
@@ -358,6 +360,7 @@
 │   │   │   │   │   ├── resizable-navbar.tsx
 │   │   │   │   │   ├── SampleChip.tsx
 │   │   │   │   │   ├── scroll-area.tsx
+│   │   │   │   │   ├── sonner.tsx
 │   │   │   │   │   ├── StatusChip.tsx
 │   │   │   │   │   ├── tooltip.tsx
 │   │   │   │   ├── visualizers
@@ -481,6 +484,7 @@
 │   │   │   │   │   │   ├── icons.tsx
 │   │   │   │   │   │   ├── index.ts
 │   │   │   │   │   │   ├── inlineCode.ts
+│   │   │   │   │   │   ├── InputModal.tsx
 │   │   │   │   │   │   ├── InputPanel.test.ts
 │   │   │   │   │   │   ├── InputPanel.tsx
 │   │   │   │   │   │   ├── MessageDock.tsx
@@ -576,6 +580,7 @@
 │   │   │   │   │   ├── api.test.ts
 │   │   │   │   │   ├── api.ts
 │   │   │   │   ├── share
+│   │   │   │   │   ├── opened.ts
 │   │   │   │   │   ├── target.ts
 │   │   │   │   ├── site.ts
 │   │   │   │   ├── siteUrl.ts
@@ -601,6 +606,7 @@
 │   │   │   │   │   ├── store.run-code.test.ts
 │   │   │   │   │   ├── store.ts
 │   │   │   │   │   ├── useWorkspaceDraft.ts
+│   │   │   │   │   ├── visualization-save.ts
 │   │   │   │   │   ├── VisualizerApi.analysis.test.ts
 │   │   │   │   │   ├── VisualizerApi.test.ts
 │   │   │   │   │   ├── VisualizerApi.ts
@@ -611,8 +617,6 @@
 │   │   ├── vitest.config.ts
 ├── docker-compose.yml
 ├── folder_structure.txt
-├── forge-dump.txt
-├── forge-prompt-dump.txt
 ├── images
 │   ├── image1.png
 │   ├── image2.png
@@ -704,6 +708,8 @@
 │   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── 20261203000000_r11_drop_learning_paths
 │   │   │   │   │   ├── migration.sql
+│   │   │   │   ├── 20261208000000_forge_cache
+│   │   │   │   │   ├── migration.sql
 │   │   │   │   ├── migration_lock.toml
 │   │   │   ├── run-backfill.ts
 │   │   │   ├── schema.prisma
@@ -715,6 +721,7 @@
 │   │   ├── tsconfig.json
 │   ├── visualizer-core
 │   │   ├── package.json
+│   │   ├── scratch.ts
 │   │   ├── src
 │   │   │   ├── analyze.test.ts
 │   │   │   ├── analyze.ts

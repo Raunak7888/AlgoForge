@@ -10,8 +10,8 @@ const messages = (code = "x", nonce = "abc123") => buildForgeMessages({ code, la
 const system = () => messages()[0].content;
 
 describe("forge prompt", () => {
-  it("is version forge-v1", () => {
-    expect(FORGE_PROMPT_VERSION).toBe("forge-v1");
+  it("is version forge-v3", () => {
+    expect(FORGE_PROMPT_VERSION).toBe("forge-v3");
   });
   it("includes the shared recorder operation reference, not a copy", () => {
     expect(system()).toContain(operationReference());

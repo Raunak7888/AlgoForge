@@ -99,7 +99,7 @@ How to write a good script:
 3. Start with initialize / addVertex / append to build the input, then show each meaningful operation.
 4. Use createMark / moveMarkTo for index pointers such as i, j, lo, hi, and highlight (with a #RRGGBB color such as #FF430F or #17A34A) for the elements being compared or found.
 5. Add a "message" on every step (under 120 characters; you may use \`backticks\` for code).
-6. At most 60 steps, at most 20 operations per step. Use ONLY operations listed above. Do not invent operations or fields.
+6. At most 60 steps. Keep every step to 12 operations or fewer (20 is a hard limit). Use ONLY operations listed above. Do not invent operations or fields.
 7. If the code does not use a data structure you can show, visualize the data it works on as an array.`;
 }
 

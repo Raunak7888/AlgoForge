@@ -7,6 +7,14 @@ export interface ShareTarget {
 }
 export type ShareFeature = "analysis" | "visualizer" | "history";
 
+/** Thrown while a share target is being prepared (for example "Visualize your code first"). The message is safe to show. */
+export class SharePrepareError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SharePrepareError";
+  }
+}
+
 export interface WorkspaceShareState {
   run: { status: string; analysisId: string | null; title: string | null };
   selectedAnalysisId: string | null;
@@ -32,6 +40,6 @@ export function shareHintFor(feature: ShareFeature): string {
     case "history":
       return "Select an analysis in the list, then press Share.";
     case "visualizer":
-      return "Save this visualization to your account first (Script, then Save to account), then share it.";
+      return "Visualize your code first, then press Share. The visualization is saved to your account when you turn the link on.";
   }
 }

@@ -11,7 +11,7 @@ import { errorMessage } from "@/lib/api/errors";
 import { useAuth, useFeatureState } from "@/lib/auth";
 import { useTargetShares } from "@/lib/query";
 import { queryKeys } from "@/lib/query/keys";
-import type { ShareTarget } from "@/lib/share/target";
+import { SharePrepareError, type ShareTarget } from "@/lib/share/target";
 
 interface ShareModalProps {
     isOpen: boolean;
@@ -19,6 +19,8 @@ interface ShareModalProps {
     /** What is being shared. Null = nothing saved yet (the hint explains what to do). */
     target: ShareTarget | null;
     emptyHint?: string;
+    /** Creates (or updates) the saved item on demand when the link is turned on and there is no target yet. */
+    prepare?: () => Promise<ShareTarget>;
 }
 
 const TITLES = { analysis: "Share analysis", explain: "Share chat", visualization: "Share visualization" } as const;
@@ -64,7 +66,7 @@ function Notice({ title, body, children }: { title: string; body: string; childr
     );
 }
 
-export default function ShareModal({ isOpen, onClose, target, emptyHint }: ShareModalProps) {
+export default function ShareModal({ isOpen, onClose, target, emptyHint, prepare }: ShareModalProps) {
     const { openLoginModal } = useAuth();
     const feature = useFeatureState("sharing", { uiReady: true });
     const queryClient = useQueryClient();
@@ -80,16 +82,21 @@ export default function ShareModal({ isOpen, onClose, target, emptyHint }: Share
     useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
 
     /** One place that keeps every view of "is this shared?" in step with the server. */
-    const sync = (next: Share[]) => {
-        if (target) queryClient.setQueryData(queryKeys.shares(target.type, target.id), { data: next });
+    const sync = (next: Share[], owner: ShareTarget | null = target) => {
+        if (owner) queryClient.setQueryData(queryKeys.shares(owner.type, owner.id), { data: next });
         void queryClient.invalidateQueries({ queryKey: ["analysis"] });
         void queryClient.invalidateQueries({ queryKey: ["explain", "sessions"] });
     };
 
     const create = useMutation({
-        mutationFn: () => endpoints.createShare({ type: target!.type, targetId: target!.id }),
-        onSuccess: (share) => { setError(null); sync([share]); },
-        onError: (e: unknown) => setError(errorMessage(e)),
+        mutationFn: async () => {
+            const owner = target ?? (prepare ? await prepare() : null);
+            if (!owner) throw new SharePrepareError("There is nothing to share yet.");
+            const share = await endpoints.createShare({ type: owner.type, targetId: owner.id });
+            return { share, owner };
+        },
+        onSuccess: ({ share, owner }) => { setError(null); sync([share], owner); },
+        onError: (e: unknown) => setError(e instanceof SharePrepareError ? e.message : errorMessage(e)),
     });
     const revoke = useMutation({
         mutationFn: (shareId: string) => endpoints.revokeShare(shareId),
@@ -122,9 +129,19 @@ export default function ShareModal({ isOpen, onClose, target, emptyHint }: Share
         openLoginModal({ message: "Sign in to share your work with a link." });
     };
 
-    const title = target ? TITLES[target.type] : "Share";
+    const title = target ? TITLES[target.type] : prepare ? TITLES.visualization : "Share";
     const subtitle =
-        feature === "needs-account" ? "Sign in to share" : feature !== "ready" ? "Not available" : !target ? "Nothing to share yet" : active ? "Anyone with the link can view" : "Link sharing is turned off";
+        feature === "needs-account"
+            ? "Sign in to share"
+            : feature !== "ready"
+              ? "Not available"
+              : !target && !prepare
+                ? "Nothing to share yet"
+                : !target
+                  ? "Saved to your account when you turn the link on"
+                  : active
+                    ? "Anyone with the link can view"
+                    : "Link sharing is turned off";
 
     let body: ReactNode;
     if (feature === "needs-account") {
@@ -141,7 +158,7 @@ export default function ShareModal({ isOpen, onClose, target, emptyHint }: Share
                 <Dialog.Close className="cursor-pointer rounded-lg border border-primary-foreground/10! px-3 py-1.5 text-[12px] text-primary-foreground/70 transition hover:bg-primary-foreground/8 hover:text-primary-foreground">Got it</Dialog.Close>
             </Notice>
         );
-    } else if (!target) {
+    } else if (!target && !prepare) {
         body = (
             <Notice title="Nothing to share yet" body={emptyHint ?? "Save your work first, then share it."}>
                 <Dialog.Close className="cursor-pointer rounded-lg border border-primary-foreground/10! px-3 py-1.5 text-[12px] text-primary-foreground/70 transition hover:bg-primary-foreground/8 hover:text-primary-foreground">Got it</Dialog.Close>
@@ -165,7 +182,7 @@ export default function ShareModal({ isOpen, onClose, target, emptyHint }: Share
                         role="switch"
                         aria-checked={!!active}
                         aria-label="Public link"
-                        disabled={busy || shares.isPending}
+                        disabled={busy || (target !== null && shares.isLoading)}
                         onClick={() => (active ? revoke.mutate(active.shareId) : create.mutate())}
                         className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 disabled:cursor-wait disabled:opacity-60 ${active ? "bg-emerald-400" : "bg-primary-foreground/25"}`}
                     >

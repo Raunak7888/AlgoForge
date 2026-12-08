@@ -7,6 +7,7 @@ import { endpoints } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
 import { useAnalysisHistory } from "@/lib/query";
 import { queryKeys } from "@/lib/query/keys";
+import { forgetCachedAnalysis } from "@/lib/workspace/analysis-run";
 import { useWorkspace } from "@/lib/workspace/store";
 import AnalysisHistory, { type AnalysisHistoryItem, type HistoryFilters } from "./analysis-history";
 
@@ -33,6 +34,7 @@ export default function RealHistory() {
         onSuccess: (_data, item) => {
             setNotice(null);
             useWorkspace.getState().forgetAnalysis(item.id);
+            forgetCachedAnalysis(item.id);
             queryClient.removeQueries({ queryKey: queryKeys.analysisDetail(item.id) });
             void queryClient.invalidateQueries({ queryKey: ["analysis", "history"] });
         },

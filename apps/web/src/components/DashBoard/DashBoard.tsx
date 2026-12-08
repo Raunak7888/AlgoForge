@@ -16,6 +16,9 @@ import { shareHintFor, targetForFeature } from "@/lib/share/target";
 import { useWorkspace } from "@/lib/workspace/store";
 import { useWorkspaceDraft } from "@/lib/workspace/useWorkspaceDraft";
 import { useUiStore } from "@/lib/ui/store";
+import SharedBanner from "@/components/share/SharedBanner";
+import { visualizer } from "@/components/visualizers/engine/instance";
+import { saveVisualizationForShare } from "@/lib/workspace/visualization-save";
 
 export type FeatureType = "analysis" | "visualizer" | "history";
 const FEATURE_LABEL: Record<FeatureType, string> = { analysis: "Analysis", visualizer: "Visualizer", history: "History" };
@@ -35,6 +38,21 @@ export default function AlgoforgeDashboard() {
     const savedVisualization = useWorkspace((s) => s.savedVisualization);
     // What "Share" means depends on the tab. Without a saved item there is nothing to share.
     const shareTarget = targetForFeature(activeFeature, { run, selectedAnalysisId, savedVisualization });
+
+    /** The Visualizer tab shares a saved copy. It is created on demand, and brought up to date here when the inputs changed since it was saved. */
+    const openShare = async () => {
+        if (activeFeature === "visualizer") {
+            const saved = useWorkspace.getState().savedVisualization;
+            if (saved && saved.script !== visualizer.getState().scriptText) {
+                try {
+                    await saveVisualizationForShare();
+                } catch {
+                    /* the Share dialog reports the problem when the link is turned on */
+                }
+            }
+        }
+        setShareOpen(true);
+    };
 
     // ?tab=visualizer opens that tool; search results and the catalog use it.
     useEffect(() => {
@@ -67,6 +85,7 @@ export default function AlgoforgeDashboard() {
         <div className="flex flex-col h-screen w-screen p-1 bg-primary-background text-primary-foreground">
             <TooltipProvider>
                 <TopNav />
+                <SharedBanner />
 
                 <main id="main-content" tabIndex={-1} ref={containerRef} className="flex flex-1 pt-1 gap-px overflow-hidden outline-none">
                     <motion.section
@@ -92,13 +111,19 @@ export default function AlgoforgeDashboard() {
                     </motion.section>
 
                     <motion.div className="flex flex-col ml-1 overflow-hidden border-primary-foreground/30! border rounded-2xl " initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                        <Toolbar activeFeature={activeFeature} setActiveFeature={setActiveFeature} openShare={() => setShareOpen(true)} />
+                        <Toolbar activeFeature={activeFeature} setActiveFeature={setActiveFeature} openShare={() => void openShare()} />
                     </motion.div>
                 </main>
 
                 {/* Outside <main>: it is a side panel, not part of the main content. */}
                 <AIChatDrawer open={assistantOpen} onClose={closeAssistant} />
-                <ShareModal isOpen={isShareOpen} onClose={() => setShareOpen(false)} target={shareTarget} emptyHint={shareHintFor(activeFeature)} />
+                <ShareModal
+                    isOpen={isShareOpen}
+                    onClose={() => setShareOpen(false)}
+                    target={shareTarget}
+                    emptyHint={shareHintFor(activeFeature)}
+                    prepare={activeFeature === "visualizer" ? saveVisualizationForShare : undefined}
+                />
             </TooltipProvider>
         </div>
     );

@@ -1,6 +1,6 @@
 /* R5-MANAGED: ForgeCode generation: cache, quota, retry, usage. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { WORKED_FORGE_EXAMPLE } from "../prompts/forge.prompt";
+import { FORGE_PROMPT_VERSION, WORKED_FORGE_EXAMPLE } from "../prompts/forge.prompt";
 import { hashNormalizedCode } from "../utils/ai-cache-keys";
 
 const mocks = vi.hoisted(() => ({
@@ -122,7 +122,7 @@ describe("forgeGenerateService.generate", () => {
   it("the cache key holds the prompt version, the language and the normalized code hash", async () => {
     mocks.generate.mockResolvedValue(answer(GOOD));
     await forgeGenerateService.generate("u1", { code: "let a = 1;  \r\nlet b = 2;", language: "python" });
-    const expected = `ai:forge:forge-v1:python:${hashNormalizedCode("let a = 1;\nlet b = 2;").slice(0, 32)}`;
+    const expected = `ai:forge:${FORGE_PROMPT_VERSION}:python:${hashNormalizedCode("let a = 1;\nlet b = 2;").slice(0, 32)}`;
     expect(mocks.cacheGet).toHaveBeenCalledWith(expected);
     expect(forgeCacheKey("python", "let a = 1;\nlet b = 2;")).toBe(expected);
     expect(forgeCacheKey("javascript", "let a = 1;\nlet b = 2;")).not.toBe(expected);

@@ -37,6 +37,9 @@ class AnalysisService {
   async createAnalysis(userId: string, input: AnalysisInput) {
     const sizeCheck = checkRunnableCode(input.code);
     if (!sizeCheck.ok) throw AppError.badRequest(sizeCheck.message, [{ path: "code", message: sizeCheck.message }]);
+    // Same code, language and prompt version: the person already has this analysis. Return it: no duplicate row, no quota.
+    const existing = await analysisRepository.findLatestByHash(userId, input.language, input.code, ANALYSIS_PROMPT_VERSION);
+    if (existing) return existing;
     const started = Date.now();
     const key = analysisCacheKey(input.language, hashNormalizedCode(input.code), ANALYSIS_PROMPT_VERSION);
 

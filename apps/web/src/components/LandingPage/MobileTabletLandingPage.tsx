@@ -955,7 +955,7 @@ export default function AlgoForgeLanding() {
                         <div className="rounded-[2rem] bg-accent p-7 text-black">
                             <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-black/60">Try it now</p>
                             <h2 className="mb-3 text-[2.1rem] font-black leading-[1.05] tracking-tight">Stop guessing. Start visualizing.</h2>
-                            <p className="mb-7 text-sm font-medium text-black/65">No account to visualize. Nothing to install.</p>
+                            <p className="mb-7 text-sm font-medium text-black/65">Nothing to install.</p>
                             <div className="flex flex-col gap-3">
                                 <div className="relative">
                                     <span aria-hidden className="m-ring pointer-events-none absolute inset-0 rounded-full border-2 border-black" />

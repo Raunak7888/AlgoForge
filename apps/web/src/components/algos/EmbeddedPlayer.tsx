@@ -2,12 +2,11 @@
 /* R10-MANAGED: an interactive visualization on a public page. Each player owns a private visualizer store (persist: false)
  * and, when the algorithm has ForgeCode, its own Forge state. It never reads or writes the dashboard's visualizer, never needs a
  * sign-in, and never calls the API. Keyboard shortcuts work only while focus is inside this player. */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import type { ForgeInputSpec } from "@algoforge/contracts";
 import { VisualizerCanvas } from "@/components/visualizers/canvas";
 import { createVisualizer } from "@/components/visualizers/engine";
-import { InputPanel } from "@/components/visualizers/ui/InputPanel";
 import { PlayerChrome } from "@/components/visualizers/ui/PlayerChrome";
 import { createLibraryForge } from "@/lib/forge/library";
 
@@ -31,6 +30,7 @@ export function EmbeddedPlayer({ script, title, forge = null }: EmbeddedPlayerPr
   const [active, setActive] = useState(false);
   const compiled = useStore(store, (s) => s.compiled);
   const hasScript = typeof script === "string" && script.trim() !== "";
+  const inputs = useMemo(() => (lib ? { forge: lib.forge, onRun: lib.run, repair: false } : undefined), [lib]);
 
   useEffect(() => {
     if (script && script.trim() !== "") store.getState().loadScriptText(script);
@@ -67,11 +67,10 @@ export function EmbeddedPlayer({ script, title, forge = null }: EmbeddedPlayerPr
           This visualization could not be loaded. The rest of the page still works.
         </p>
       )}
-      {lib && <InputPanel store={store} forge={lib.forge} onRun={lib.run} onSchedule={lib.schedule} repair={false} />}
       <div className="flex min-h-[320px] flex-col">
         <VisualizerCanvas store={store} className={CANVAS_CLASS} />
       </div>
-      <PlayerChrome store={store} showVisualize={false} fidelity="recorded" hotkeys={active} />
+      <PlayerChrome store={store} showVisualize={false} fidelity="recorded" hotkeys={active} inputs={inputs} />
     </div>
   );
 }

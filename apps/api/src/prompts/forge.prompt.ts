@@ -1,13 +1,13 @@
 /* R5-MANAGED: the ForgeCode generation prompt. The recorder API reference comes from the shared operationReference(). */
 import { randomBytes } from "crypto";
-import { operationReference } from "@algoforge/visualizer-core";
+import { FORGE_LIMITS, operationReference } from "@algoforge/visualizer-core";
 import { FORGE_INPUT_LIMITS, LIMITS, type AnalysisLanguage, type ForgeInputSpec } from "@algoforge/contracts";
 import type { AIMessage } from "../services/providers/ai-provider";
 import { FORBIDDEN_IDENTIFIERS } from "../services/forge/static-check";
 import { escapeDelimiters, neutralizeControlChars } from "./analysis.prompt";
 
 /** Bump whenever the rules or the expected output shape change. */
-export const FORGE_PROMPT_VERSION = "forge-v2";
+export const FORGE_PROMPT_VERSION = "forge-v3";
 
 const LABELS: Record<AnalysisLanguage, string> = { javascript: "JavaScript", python: "Python" };
 
@@ -44,7 +44,7 @@ export const WORKED_FORGE_EXAMPLE: WorkedExample = {
   inputs: { arr: [5, 3, 8, 1] },
 };
 
-/** Example 2: recursion shown with a tree, plus marks, arrows, colours and human narration. Also validated by tests. */
+/** Example 2: recursion shown with a tree, plus marks, arrows, colours and human narration. Every step stays at 12 operations or fewer, also for the largest input its specification allows (8 numbers): tests run it that way. */
 export const WORKED_FORGE_EXAMPLE_RECURSIVE: WorkedExample = {
   forgeCode: [
     "const values = inputs.arr.slice();",
@@ -68,9 +68,13 @@ export const WORKED_FORGE_EXAMPLE_RECURSIVE: WorkedExample = {
     "  const leftId = 'n' + (nodeCount + 1);",
     "  const rightId = 'n' + (nodeCount + 2);",
     "  nodeCount += 2;",
+    "  // Split step: 11 operations. Only the ends of each half are colored: painting every cell of an 8 cell range would cost 8 operations by itself.",
     "  viz.step();",
     "  A.clearHighlight();",
-    "  for (let k = lo; k <= hi; k++) A.highlight(k, k < lo + mid ? '#2196F3' : '#9C27B0');",
+    "  A.highlight(lo, '#2196F3');",
+    "  A.highlight(lo + mid - 1, '#2196F3');",
+    "  A.highlight(lo + mid, '#9C27B0');",
+    "  A.highlight(hi, '#9C27B0');",
     "  A.moveMarkTo(lo, 'lo');",
     "  A.moveMarkTo(hi, 'hi');",
     "  T.insertNode(id, 'left', leftArr.join(' '));",
@@ -83,13 +87,16 @@ export const WORKED_FORGE_EXAMPLE_RECURSIVE: WorkedExample = {
     "  const out = [];",
     "  let i = 0;",
     "  let j = 0;",
+    "  // Merge start: 5 operations. Reinitializing the helper arrays is one operation each, whatever they held before.",
     "  viz.step();",
     "  L.initialize(left);",
     "  R.initialize(right);",
+    "  O.initialize([]);",
     "  T.clearHighlights();",
     "  T.highlight('#FF9800', id);",
     "  viz.say('Both halves are sorted. Merge [' + left.join(' ') + '] and [' + right.join(' ') + ']: always take the smaller front number.');",
     "  while (i < left.length && j < right.length) {",
+    "    // Two steps per comparison, 8 and 2 operations.",
     "    viz.step();",
     "    L.clearHighlight();",
     "    R.clearHighlight();",
@@ -115,33 +122,29 @@ export const WORKED_FORGE_EXAMPLE_RECURSIVE: WorkedExample = {
     "      j++;",
     "    }",
     "  }",
+    "  // Leftover step: 2 operations plus at most 4 appends.",
     "  viz.step();",
     "  L.clearArrows();",
     "  R.clearArrows();",
     "  viz.say(i < left.length ? 'The right side is finished, so the rest of the left side is copied as it is.' : 'The left side is finished, so the rest of the right side is copied as it is.');",
     "  while (i < left.length) { out.push(left[i]); O.append(left[i]); i++; }",
     "  while (j < right.length) { out.push(right[j]); O.append(right[j]); j++; }",
+    "  // Write back: at most 8 updates plus 2 operations.",
     "  viz.step();",
     "  for (let k = 0; k < out.length; k++) A.update(lo + k, out[k]);",
     "  T.update(id, out.join(' '));",
-    "  T.clearHighlights();",
     "  T.highlight('#4CAF50', id);",
-    "  L.clear();",
-    "  R.clear();",
-    "  O.clear();",
-    "  A.clearHighlight();",
-    "  for (let k = lo; k <= hi; k++) A.highlight(k, '#4CAF50');",
-    "  A.moveMarkTo(lo, 'lo');",
-    "  A.moveMarkTo(hi, 'hi');",
     "  viz.say('The merged result [' + out.join(' ') + '] is written back into A at positions ' + lo + ' to ' + hi + '.');",
     "  return out;",
     "};",
     "sortPart(values.slice(), 0, 'n1');",
+    "// Final step: 3 + 1 + at most 8 operations.",
     "viz.step();",
+    "L.initialize([]);",
+    "R.initialize([]);",
+    "O.initialize([]);",
     "A.clearHighlight();",
     "for (let k = 0; k < n; k++) A.highlight(k, '#4CAF50');",
-    "A.moveMarkTo(0, 'lo');",
-    "A.moveMarkTo(n - 1, 'hi');",
     "viz.say('Done! Every merge produced a sorted piece, so the whole array is sorted.');",
   ].join("\n"),
   inputSpec: [
@@ -154,6 +157,8 @@ export const WORKED_FORGE_EXAMPLES: WorkedExample[] = [WORKED_FORGE_EXAMPLE, WOR
 
 function rules(): string {
   const L = FORGE_INPUT_LIMITS;
+  const HARD = FORGE_LIMITS.operationsPerStep;
+  const SOFT = 12;
   return `You turn source code into ForgeCode: a short JavaScript program that RECORDS what the algorithm really does, step by step, plus a description of the inputs the algorithm takes. The browser runs ForgeCode in a sandbox and the recorded operations become the animation. You do NOT write the animation itself. Your goal is an animation that a beginner can follow without reading the code.
 
 Security rules:
@@ -200,9 +205,19 @@ The recorder (viz):
 - Each constructor returns the structure. Call its operations as methods with POSITIONAL arguments in the order the reference lists them: arr.swap(0, 1), arr.highlight(2, "#FF430F"), map.set("a", 1). Optional arguments can be left out.
 - Graph vertices are named v1, v2, ... in order; tree and linked-list nodes n1, n2, ... in creation order. Operations that take a vertex or node id use those names.
 - Values must be plain data: finite numbers, strings, booleans, null, arrays, plain objects. Never undefined, NaN, Map, Set or functions. append / push / enqueue / add take ONE value per call.
-- viz.step() starts a new visible step with the next recorded operation. Call it between meaningful moments, not after every operation. At most 20 operations per step.
+- viz.step() starts a new visible step with the next recorded operation. Call it between meaningful moments, not after every operation. A step may hold at most ${HARD} operations and should hold ${SOFT} or fewer (see STEP BUDGET).
 - viz.say(text) adds a short narration (under 120 characters) to the current step.
-- Limits: 12 structures, 5000 recorded entries and 2000 steps in total. On the DEFAULT inputs aim for 60 steps or fewer, with 4 to 8 elements (4 to 6 vertices).
+- Limits: 12 structures, 5000 recorded entries and 2000 steps in total. On the DEFAULT inputs aim for 60 steps or fewer, with 4 to 8 elements (4 to 6 vertices). The largest input the specification allows must stay inside every limit as well.
+
+STEP BUDGET (the most common reason a recording fails):
+- The recorder rejects the WHOLE run when one step holds more than ${HARD} operations. Every method call on a structure is one operation: highlight, clearHighlight, swap, update, append, initialize, moveMarkTo, insertNode and so on. viz.step() and viz.say() are not operations.
+- A viz call inside a loop counts once per iteration. Highlighting a range of 8 cells is 8 operations; clearing it and painting it again is 16.
+- Budget every step at ${SOFT} operations or fewer, and count them BEFORE you write the step. ${HARD} is a wall, not a target.
+- Count for the LARGEST input the specification allows (maxLength, maxVertices, maxEdges), not for the default. A visitor can type any value the specification accepts, and that run must succeed as well.
+- Never paint, update or clear a whole range cell by cell in one step. Instead: (a) show a range with two marks (createMark once, then moveMarkTo) or color only its ends; (b) put viz.step() inside the loop so each step holds a few cells; or (c) split the work over two steps.
+- A loop that calls viz in its body and can run more than ${SOFT} times must call viz.step() inside the loop body.
+- To empty a structure, reinitialize it with an empty list (one operation) instead of removing its items one by one.
+
 
 ARGUMENT ORDER CHEAT SHEET (the most common mistake is mixing these up):
 - array: highlight(index, color), clearHighlight(index?), pointArrow(index, color?), clearArrows(), createMark(name, index), moveMarkTo(index, name), removeMark(name), swap(i, j), update(index, value).
@@ -240,6 +255,7 @@ PATTERNS:
 - Early finish: when the algorithm stops early (found, no swaps), say so in a final step.
 
 COMMON MISTAKES (never do these):
+- More than ${SOFT} operations in one step: a loop that highlights, updates or clears every cell of a range counts once per cell. Check the largest allowed input, not only the default.
 - Calling highlight with the wrong argument order (see the cheat sheet).
 - Forgetting viz.step(): all operations would land in one blink. Forgetting viz.say(): the learner sees movement but no explanation.
 - A viz.say longer than 120 characters, or with code-like text.
@@ -253,7 +269,7 @@ COMMON MISTAKES (never do these):
 
 inputSpec: a list of at most ${L.maxFields} fields (use as few as the algorithm needs). Every field has "kind", "name" (letters, digits and _, the property you read as inputs.<name>), "label" (short, shown to people), an optional "description", and "default". Kinds:
 - { "kind": "int", "min": 0, "max": 99, "default": 7 }  a whole number
-- { "kind": "intArray", "minLength": 2, "maxLength": 8, "min": -99, "max": 99, "sorted": false, "unique": false, "default": [5, 3, 8, 1] }  a list of whole numbers. Set "sorted": true when the algorithm needs ascending input (binary search), "unique": true when values must differ. Keep maxLength at 12 or less so recordings stay short (the limit is ${L.maxArrayLength}).
+- { "kind": "intArray", "minLength": 2, "maxLength": 8, "min": -99, "max": 99, "sorted": false, "unique": false, "default": [5, 3, 8, 1] }  a list of whole numbers. Set "sorted": true when the algorithm needs ascending input (binary search), "unique": true when values must differ. Keep maxLength at 8 or less so every input a visitor can type stays inside the step budget (the limit is ${L.maxArrayLength}).
 - { "kind": "string", "maxLength": 12, "default": "abc" }  text of at most ${L.maxStringChars} characters
 - { "kind": "bool", "default": true }
 - { "kind": "graph", "maxVertices": 6, "maxEdges": 10, "directed": false, "weighted": false, "default": { "vertices": ["A", "B", "C", "D"], "edges": [[0, 1], [0, 2], [1, 3]] } }  up to ${L.maxVertices} vertices and ${L.maxEdges} edges; edges are [from, to] (or [from, to, weight] when "weighted" is true)
@@ -274,6 +290,7 @@ FINAL CHECKLIST (verify before answering):
 5. Old highlights and arrows are cleared; finished parts turn green; the last step says Done.
 6. inputs matches inputSpec names and defaults; defaults are small and make every branch happen.
 7. forgeCode is at most ${LIMITS.forge.codeMaxChars} characters and the default run is about 60 steps or fewer.
+8. Step budget: for the LARGEST input the specification allows, no step holds more than ${SOFT} operations (the wall is ${HARD}), and every loop that calls viz either has viz.step() inside it or runs at most a few times.
 
 Worked example 1 (simple loops). Code: a bubble sort over arr.
 ${JSON.stringify(WORKED_FORGE_EXAMPLE)}
@@ -302,7 +319,7 @@ export function buildForgeMessages(input: ForgePromptInput): AIMessage[] {
     { role: "system", content: rules() },
     {
       role: "user",
-      content: `Convert the ${LABELS[input.language]} code between the markers into ForgeCode with its input specification. Follow the stages, use a tree for recursion, use arrows, marks and highlights, and write friendly human narration. Return only the JSON object.\n\n<<<BEGIN_CODE_${nonce}>>>\n${code}\n<<<END_CODE_${nonce}>>>\n${repairBlock(input.repair, nonce)}`,
+      content: `Convert the ${LABELS[input.language]} code between the markers into ForgeCode with its input specification. Follow the stages, use a tree for recursion, use arrows, marks and highlights, and write friendly human narration. Keep every step inside the operation budget, even for the largest input your specification allows. Return only the JSON object.\n\n<<<BEGIN_CODE_${nonce}>>>\n${code}\n<<<END_CODE_${nonce}>>>\n${repairBlock(input.repair, nonce)}`,
     },
   ];
   if (input.previous) {
@@ -335,6 +352,7 @@ ${defang(repair.error)}
 Write corrected ForgeCode:
 - Keep the original algorithm's intent and keep the input field names and types the failed code used, where possible.
 - Fix invalid operation names or arguments and wrong recorder (viz) usage that the error points to. Check the argument order cheat sheet first: highlight takes (index, color) on arrays but (color, id) on trees, graphs, stacks, queues and lists.
+- If the error says a step has too many operations, split that step: call viz.step() inside the loop, color only the ends of a range, or reinitialize a structure instead of clearing it item by item.
 - Keep the friendly narration, arrows, marks and highlights; only repair what is broken.
 - Return the full JSON object (forgeCode, inputSpec, inputs) with a valid input specification and matching default inputs.
 `;

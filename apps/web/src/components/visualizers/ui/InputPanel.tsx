@@ -16,7 +16,7 @@ const small = `${btn} h-6 px-2 text-xs`;
 const errCls = "text-xs text-destructive";
 
 /** One readable problem per field, from the shared validator (the single source of truth). */
-function problemsByField(spec: ForgeInputSpec, inputs: ForgeInputValues): Record<string, string> {
+export function problemsByField(spec: ForgeInputSpec, inputs: ForgeInputValues): Record<string, string> {
   const out: Record<string, string> = {};
   const checked = validateForgeInputs(spec, inputs);
   if (checked.ok) return out;
@@ -170,7 +170,7 @@ function GraphControl({ field, value, onCommit }: { field: FieldOf<"graph">; val
   );
 }
 
-function FieldView({ field, value, error, onCommit }: { field: ForgeInputField; value: unknown; error?: string; onCommit: Commit }) {
+export function FieldView({ field, value, error, onCommit }: { field: ForgeInputField; value: unknown; error?: string; onCommit: Commit }) {
   let control: ReactNode;
   switch (field.kind) {
     case "int":

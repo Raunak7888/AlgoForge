@@ -88,6 +88,15 @@ export const analysisRepository = {
     });
   },
 
+  /** The newest analysis of exactly this code (same language and prompt version) that this user already has. */
+  findLatestByHash(userId: string, language: string, code: string, promptVersion: string) {
+    return prisma.analysis.findFirst({
+      where: { userId, language, codeHash: hashCode(code), promptVersion },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: detailSelect,
+    });
+  },
+
   findOneByUser(userId: string, analysisId: string) {
     return prisma.analysis.findFirst({ where: { id: analysisId, userId }, select: detailSelect });
   },

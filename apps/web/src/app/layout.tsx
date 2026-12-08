@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import {
-    Alan_Sans,
     JetBrains_Mono,
     Playfair_Display,
     Chango,
     Inter,
 } from "next/font/google";
+import { Toaster } from "sonner";
 import { cn } from "@/lib/utils";
 import MotionProvider from "@/components/MotionProvider";
 import { QueryProvider } from "@/lib/query/QueryProvider";
@@ -15,11 +15,6 @@ import { SITE_URL } from "@/lib/siteUrl";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
-const alan = Alan_Sans({
-    subsets: ["latin"],
-    variable: "--font-alan",
-    weight: ["300", "400", "500", "600", "700", "800", "900"],
-});
 
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
@@ -51,7 +46,7 @@ export const metadata: Metadata = {
 };
 
 // All font variables live on <html>, so :root can reference them.
-const fontVars = [inter, alan, mono, playfair, chango].map((f) => f.variable).join(" ");
+const fontVars = [inter, mono, playfair, chango].map((f) => f.variable).join(" ");
 
 export default function RootLayout({
     children,
@@ -74,6 +69,12 @@ export default function RootLayout({
                         <AuthProvider>{children}</AuthProvider>
                     </QueryProvider>
                 </MotionProvider>
+                <Toaster
+                    position="bottom-right"
+                    theme="dark"
+                    richColors
+                    closeButton
+                />
             </body>
         </html>
     );

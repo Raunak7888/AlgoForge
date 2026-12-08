@@ -361,3 +361,20 @@ model WorkspaceDraft {
   @@map("workspace_drafts")
 }
 
+
+// Durable store of generated ForgeCode. One row per (language, SHA-256 of the normalized code).
+model ForgeCache {
+  id            String   @id @default(cuid())
+  language      String
+  codeHash      String   @map("code_hash")
+  forgeCode     String   @map("forge_code")
+  inputSpec     Json     @map("input_spec")
+  inputs        Json
+  promptVersion String   @map("prompt_version")
+  hits          Int      @default(0)
+  createdAt     DateTime @default(now()) @map("created_at")
+  lastUsedAt    DateTime @default(now()) @map("last_used_at")
+
+  @@unique([language, codeHash])
+  @@map("forge_cache")
+}
