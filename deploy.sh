@@ -92,7 +92,7 @@ ensure_project() { # name rootDir framework(json: null or "nextjs") -> prints id
 set_env() { # id name value
   [ -n "$3" ] || return 0
   vc "$1" env rm "$2" production --yes >/dev/null 2>&1 || true
-  printf '%s' "$3" | vc "$1" env add "$2" production >/dev/null
+  printf '%s' "$3" | vc "$1" env add "$2" production ${4:+--type "$4"} >/dev/null
   echo "  set $2"
 }
 
@@ -110,8 +110,8 @@ cmd_env() {
   set_env "$API_ID" SESSION_CLEANUP_ENABLED "false"   # cron endpoint replaces the timer
   for k in "${OPTIONAL_API[@]}"; do set_env "$API_ID" "$k" "${!k:-}"; done
   echo ">> WEB env (NEXT_PUBLIC_API_URL / STREAM / MOCK_DATA are intentionally NOT set)"
-  set_env "$WEB_ID" API_URL "$API_ORIGIN"
-  set_env "$WEB_ID" NEXT_PUBLIC_SITE_URL "$WEB_URL"
+  set_env "$WEB_ID" API_URL "$API_ORIGIN" config
+  set_env "$WEB_ID" NEXT_PUBLIC_SITE_URL "$WEB_URL" config
 }
 
 cmd_migrate() { pnpm install --frozen-lockfile; echo ">> migrate"; DATABASE_URL="$DIRECT_URL" pnpm db:migrate:deploy; }
