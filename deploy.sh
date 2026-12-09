@@ -137,9 +137,7 @@ cmd_init() {
 deploy_one() { # id label
   echo ">> deploying $2"
   rm -rf .vercel
-  vc "$1" pull --yes --environment=production
-  vc "$1" build --prod
-  vc "$1" deploy --prebuilt --prod
+  vc "$1" deploy --prod --yes
   rm -rf .vercel
 }
 
