@@ -43,3 +43,8 @@ deploy_dump.txt
 algoforge-dump.txt
 .fix-backup/
 s.sh
+.vercel
+.deploy
+.deploy-backup
+deploy-dump.txt
+.env.deploy

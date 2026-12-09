@@ -4,7 +4,7 @@ import { defineConfig } from "tsup";
 // TypeScript source, so they are inlined. Everything listed in this package's
 // "dependencies" (express, zod, @prisma/client, ...) stays external.
 export default defineConfig({
-  entry: ["src/server.ts"],
+  entry: ["src/server.ts", "src/vercel.ts"],
   format: ["cjs"],
   platform: "node",
   target: "node24",

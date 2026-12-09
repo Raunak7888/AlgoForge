@@ -5,6 +5,11 @@ let _client: Redis | null = null;
 let _healthy = false;
 
 export function getRedisClient(): Redis {
+  // After ioredis gives up retrying (status "end") the client never recovers: recreate it.
+  if (_client && _client.status === "end") {
+    _client = null;
+    _healthy = false;
+  }
   if (!_client) {
     _client = new Redis(env.redis.url, {
       maxRetriesPerRequest: 2,

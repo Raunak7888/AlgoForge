@@ -23,6 +23,7 @@ import searchRouter from "./routes/search";
 import explanationSessionRouter from "./routes/explanation-session";
 import shareManageRouter from "./routes/shares";
 import draftRouter from "./routes/drafts";
+import cronRouter from "./routes/cron";
 
 const app = express();
 
@@ -64,6 +65,9 @@ app.use("/api/shares", shareManageRouter); // owner: create / revoke / list
 app.use("/api/drafts", draftRouter);
 app.use("/api/share", shareRouter);        // public: resolve
 app.use("/api/admin", adminRouter);
+
+// Vercel Cron target (guarded by CRON_SECRET).
+app.use("/api/internal/cron", cronRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
