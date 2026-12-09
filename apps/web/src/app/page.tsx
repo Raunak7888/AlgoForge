@@ -14,7 +14,7 @@ import Footer from "@/components/LandingPage/Footer";
 export default function Home() {
     const isMobile = useIsMobile(); // null on the server and first paint
 
-    // Until the browser answers, both trees are in the HTML and CSS shows the right one.
+    // Until the browser answers, both trees are in the HTML and CSS shows the right one. bruhhhhhh
     // Once it answers, only the matching tree stays mounted (no hidden GSAP/Lenis work).
     const showMobile = isMobile !== false;
     const showDesktop = isMobile !== true;
