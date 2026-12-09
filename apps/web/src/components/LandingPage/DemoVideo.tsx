@@ -75,10 +75,10 @@ export default function DemoVideo({ lite = false }: { lite?: boolean }) {
                 </div>
             </div>
             {/* Page */}
-            <div className="relative aspect-video bg-black">
+            <div className="relative bg-black">
                 <video
                     ref={video}
-                    className="pointer-events-none h-full w-full object-cover"
+                    className="pointer-events-none h-full w-full"
                     src={DEMO_VIDEO_SRC}
                     muted
                     loop
