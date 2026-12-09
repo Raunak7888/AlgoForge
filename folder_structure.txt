@@ -672,16 +672,20 @@
 │   │   │   ├── backfills
 │   │   │   │   ├── phase5_backfill.sql
 │   │   │   ├── catalog
-│   │   │   │   ├── binary-search.ts
-│   │   │   │   ├── breadth-first-search.ts
-│   │   │   │   ├── bubble-sort.ts
+│   │   │   │   ├── array-techniques.ts
+│   │   │   │   ├── build.ts
 │   │   │   │   ├── categories.ts
 │   │   │   │   ├── cli.ts
-│   │   │   │   ├── depth-first-search.ts
+│   │   │   │   ├── dynamic-programming.ts
+│   │   │   │   ├── graph.ts
+│   │   │   │   ├── hash.ts
 │   │   │   │   ├── index.ts
-│   │   │   │   ├── linear-search.ts
-│   │   │   │   ├── merge-sort.ts
+│   │   │   │   ├── linked-list.ts
+│   │   │   │   ├── searching.ts
 │   │   │   │   ├── seed-catalog.ts
+│   │   │   │   ├── sorting.ts
+│   │   │   │   ├── stack-queue.ts
+│   │   │   │   ├── tree-bst.ts
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── verify.ts
 │   │   │   ├── make-admin.ts
@@ -715,6 +719,7 @@
 │   │   │   ├── schema.prisma
 │   │   │   ├── seed.ts
 │   │   │   ├── verify-catalog.ts
+│   │   │   ├── verify-forge.ts
 │   │   │   ├── verify-phase5.ts
 │   │   ├── src
 │   │   │   ├── index.ts

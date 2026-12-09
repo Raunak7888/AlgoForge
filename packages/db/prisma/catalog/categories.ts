@@ -8,12 +8,13 @@ export interface CatalogCategory {
 }
 
 export const CATEGORIES: readonly CatalogCategory[] = [
-  { id: "sorting", label: "Sorting", description: "Put items in order.", iconName: "sort", sortOrder: 1 },
-  { id: "searching", label: "Searching", description: "Find items in a collection.", iconName: "search", sortOrder: 2 },
-  { id: "graph-traversal", label: "Graph traversal", description: "Visit the vertices of a graph.", iconName: "graph", sortOrder: 3 },
-  { id: "data-structures", label: "Data structures", description: "Stacks, queues and linked lists in action.", iconName: "data-structure", sortOrder: 4 },
-  { id: "hashing", label: "Hashing", description: "Hash tables, collisions and resizing.", iconName: "hash", sortOrder: 5 },
-  { id: "trees", label: "Trees", description: "Binary search trees and their operations.", iconName: "tree", sortOrder: 6 },
-  { id: "dynamic-programming", label: "Dynamic programming", description: "Solve big problems from remembered small ones.", iconName: "table", sortOrder: 7 },
-  { id: "two-pointers", label: "Two pointers", description: "Two pointers and sliding windows over arrays.", iconName: "pointers", sortOrder: 8 },
+  { id: "searching", label: "Searching", description: "Find an item in a collection.", iconName: "search", sortOrder: 1 },
+  { id: "sorting", label: "Sorting", description: "Put items in order.", iconName: "sort", sortOrder: 2 },
+  { id: "array-techniques", label: "Array Techniques", description: "Pointers, windows and running sums over arrays.", iconName: "pointers", sortOrder: 3 },
+  { id: "linked-list", label: "Linked List", description: "Rewire and walk linked nodes.", iconName: "data-structure", sortOrder: 4 },
+  { id: "stack-queue", label: "Stack and Queue", description: "Last-in-first-out and first-in-first-out problems.", iconName: "data-structure", sortOrder: 5 },
+  { id: "tree-bst", label: "Tree and BST", description: "Binary search trees and tree traversals.", iconName: "tree", sortOrder: 6 },
+  { id: "graph", label: "Graph", description: "Traversal, shortest paths, ordering and connectivity.", iconName: "graph", sortOrder: 7 },
+  { id: "hash", label: "Hash", description: "Hash maps, hash sets and hash tables.", iconName: "hash", sortOrder: 8 },
+  { id: "dynamic-programming", label: "Dynamic Programming", description: "Solve big problems from remembered small ones.", iconName: "table", sortOrder: 9 },
 ];

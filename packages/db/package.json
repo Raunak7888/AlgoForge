@@ -16,7 +16,8 @@
         "make-admin": "tsx prisma/make-admin.ts",
         "verify:phase5": "tsx prisma/verify-phase5.ts",
         "backfill:phase5": "tsx prisma/run-backfill.ts",
-        "verify:catalog": "tsx prisma/verify-catalog.ts --min 6"
+        "verify:catalog": "tsx prisma/verify-catalog.ts --min 41",
+        "verify:forge": "tsx prisma/verify-forge.ts"
     },
     "dependencies": {
         "@algoforge/contracts": "workspace:*",

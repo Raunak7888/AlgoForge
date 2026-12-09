@@ -1,11 +1,12 @@
-/* R9-MANAGED: the command behind `pnpm db:verify:catalog`. Returns the exit code; never throws on a bad catalog. */
+/* The command behind `pnpm db:verify:catalog`. Returns the exit code; never throws on a bad catalog. */
 import { CATALOG, CATEGORIES } from "./index";
+import { BUILD_ERRORS } from "./build";
 import type { CatalogCategory } from "./categories";
 import type { CatalogEntry } from "./types";
 import { formatReport, verifyCatalog } from "./verify";
 
-/** The long-term goal. The enforced minimum is the --min flag, raised as batches land. */
-export const TARGET_ALGORITHMS = 40;
+/** The number of algorithms the catalog is meant to hold. */
+export const TARGET_ALGORITHMS = 41;
 
 export function runCli(
   argv: readonly string[],
@@ -24,5 +25,7 @@ export function runCli(
   }
   const report = verifyCatalog(entries, categories, { min });
   for (const line of formatReport(report, TARGET_ALGORITHMS)) out(line);
-  return report.ok ? 0 : 1;
+  const forgeProblems = entries === CATALOG ? BUILD_ERRORS : [];
+  for (const p of forgeProblems) out("  [forge] " + p);
+  return report.ok && forgeProblems.length === 0 ? 0 : 1;
 }

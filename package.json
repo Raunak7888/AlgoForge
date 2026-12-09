@@ -30,7 +30,8 @@
     "test": "pnpm --filter @algoforge/contracts test && pnpm --filter api test && pnpm --filter @algoforge/web test && pnpm --filter @algoforge/visualizer-core test",
     "test:contracts": "pnpm --filter @algoforge/contracts test",
     "test:visualizer-core": "pnpm --filter @algoforge/visualizer-core test",
-    "db:verify:catalog": "pnpm --filter @algoforge/db verify:catalog"
+    "db:verify:catalog": "pnpm --filter @algoforge/db verify:catalog",
+    "db:verify:forge": "pnpm --filter @algoforge/db verify:forge"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",

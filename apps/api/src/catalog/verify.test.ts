@@ -46,7 +46,7 @@ describe("verifyCatalog", () => {
     expect(messages({ ...good, script: dirty }).join("\n")).toContain("rejected operation");
   });
   it("checks ForgeCode: all or none, and the static check", () => {
-    expect(messages({ ...good, forgeCode: "const a = 1;" }).join("\n")).toContain("must be set together");
+    expect(messages({ ...good, inputSpec: undefined }).join("\n")).toContain("must be set together");
     const spec = [{ kind: "intArray" as const, name: "arr", label: "Array", minLength: 2, maxLength: 5, min: 0, max: 9, default: [3, 1, 2] }];
     const text = messages({ ...good, forgeCode: 'fetch("/x");', inputSpec: spec as never, defaultInputs: { arr: [3, 1, 2] } }).join("\n");
     expect(text).toContain("forgeCode");
