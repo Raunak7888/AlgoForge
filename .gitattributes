@@ -1,0 +1,5 @@
+
+# AlgoForge deploy: shell scripts and Dockerfile must keep LF endings
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker/start.sh text eol=lf
